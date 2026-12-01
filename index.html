@@ -9916,7 +9916,7 @@
 
     </div>
 
-   <!-- ========================================================================= -->
+    <!-- ========================================================================= -->
     <!-- ANEXO INTEGRADO: CONTROL DE REVISIÓN Y VALIDACIÓN DE PLANTILLAS 2027     -->
     <!-- ========================================================================= -->
     <style>
@@ -10000,69 +10000,6 @@
             width: 220px;
             background: #ffffff;
         }
-
-        .ctrl-crud-panel {
-            display: none;
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-left: 4px solid #7c3aed;
-            border-radius: 10px;
-            padding: 14px 16px;
-            margin-bottom: 18px;
-        }
-        .ctrl-crud-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 10px;
-            font-size: 0.92rem;
-            font-weight: 800;
-            color: #0A2540;
-        }
-        .ctrl-crud-grid {
-            display: grid;
-            grid-template-columns: 130px 1fr 1fr auto;
-            gap: 8px;
-            align-items: center;
-        }
-        .ctrl-crud-grid input {
-            padding: 8px 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 0.86rem;
-            background: #ffffff;
-            color: #0f172a;
-            width: 100%;
-            box-sizing: border-box;
-        }
-        .ctrl-crud-btns {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-        .btn-crud-add { background: #7c3aed; color: #ffffff; }
-        .btn-crud-add:hover { background: #6d28d9; }
-        .fila-acciones-ce {
-            display: flex;
-            gap: 6px;
-            margin-top: 6px;
-            flex-wrap: wrap;
-        }
-        .btn-fila-ce {
-            border: none;
-            padding: 4px 8px;
-            border-radius: 5px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .btn-fila-edit { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
-        .btn-fila-edit:hover { background: #bae6fd; }
-        .btn-fila-del { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-        .btn-fila-del:hover { background: #fecaca; }
-
         .ctrl-kpi-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
@@ -10187,19 +10124,13 @@
             border-radius: 99px;
             transition: width 0.3s ease;
         }
-
-        @media (max-width: 820px) {
-            .ctrl-crud-grid {
-                grid-template-columns: 1fr;
-            }
-        }
     </style>
 
     <div class="ctrl-doc-anexo">
         <div class="ctrl-doc-header">
             <div>
                 <h4>📊 Cuadro de Control de Revisión y Validación Documental (2027)</h4>
-                <p>Monitoreo del uso y entrega oficial de plantillas por institución educativa (<span id="ctrl-total-texto">23</span> centros educativos).</p>
+                <p>Monitoreo del uso y entrega oficial de plantillas por institución educativa (25 centros educativos).</p>
             </div>
             <div class="ctrl-doc-actions">
                 <button type="button" id="btn-pdf-validacion" class="btn-ctrl btn-ctrl-pdf" onclick="if(window.exportarInformePDFDocumentos) window.exportarInformePDFDocumentos();">
@@ -10232,49 +10163,31 @@
             </div>
         </div>
 
-        <!-- Panel para agregar o modificar instituciones en Modo Edición -->
-        <div id="ctrl-crud-panel" class="ctrl-crud-panel">
-            <div class="ctrl-crud-head">
-                <span id="ctrl-crud-titulo">➕ Agregar institución educativa al cuadro</span>
-                <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">Al terminar, pulsa "Guardar Cambios" para actualizar Google Sheets</span>
-            </div>
-            <input type="hidden" id="crud-edit-idx" value="-1">
-            <div class="ctrl-crud-grid">
-                <input type="text" id="crud-input-codigo" placeholder="Código (Ej. 11031)" maxlength="15">
-                <input type="text" id="crud-input-nombre" placeholder="Nombre de la Institución Educativa">
-                <input type="text" id="crud-input-director" placeholder="Director/a (opcional)">
-                <div class="ctrl-crud-btns">
-                    <button type="button" id="btn-crud-guardar" class="btn-ctrl btn-crud-add" onclick="if(window.guardarInstitucionEnControl) window.guardarInstitucionEnControl();">➕ Agregar</button>
-                    <button type="button" id="btn-crud-cancelar" class="btn-ctrl btn-ctrl-close" style="display: none;" onclick="if(window.resetearFormularioInstitucion) window.resetearFormularioInstitucion();">Cancelar</button>
-                </div>
-            </div>
-        </div>
-
         <!-- Tarjetas de resumen -->
         <div class="ctrl-kpi-grid">
             <div class="ctrl-kpi-card">
-                <div class="ctrl-kpi-num" id="kpi-val-total">23</div>
+                <div class="ctrl-kpi-num" id="kpi-val-total">25</div>
                 <div class="ctrl-kpi-lbl">Instituciones</div>
             </div>
             <div class="ctrl-kpi-card kpi-gold">
-                <div class="ctrl-kpi-num" id="kpi-val-pea">0 / 23</div>
+                <div class="ctrl-kpi-num" id="kpi-val-pea">0 / 25</div>
                 <div class="ctrl-kpi-lbl">PEA 2027</div>
             </div>
             <div class="ctrl-kpi-card kpi-blue">
-                <div class="ctrl-kpi-num" id="kpi-val-ppe">0 / 23</div>
+                <div class="ctrl-kpi-num" id="kpi-val-ppe">0 / 25</div>
                 <div class="ctrl-kpi-lbl">Plan Protección Escolar</div>
             </div>
             <div class="ctrl-kpi-card kpi-green">
-                <div class="ctrl-kpi-num" id="kpi-val-planta">0 / 23</div>
+                <div class="ctrl-kpi-num" id="kpi-val-planta">0 / 25</div>
                 <div class="ctrl-kpi-lbl">Planta Docente 2027</div>
             </div>
             <div class="ctrl-kpi-card kpi-purple">
-                <div class="ctrl-kpi-num" id="kpi-val-consejo">0 / 23</div>
+                <div class="ctrl-kpi-num" id="kpi-val-consejo">0 / 25</div>
                 <div class="ctrl-kpi-lbl">Pres. Consejo Estudiantil</div>
             </div>
         </div>
 
-        <!-- Tabla de Instituciones -->
+        <!-- Tabla de las 25 Instituciones sin filtros -->
         <div class="ctrl-table-wrap">
             <table class="ctrl-table">
                 <thead>
@@ -10293,10 +10206,8 @@
         </div>
     </div>
 
-    <script>
-    (function() {
-        var CODIGOS_EXCLUIDOS = { "11233": true, "68126": true };
-
+    <!-- Motor autoejecutable al cargar el módulo en el DOM -->
+    <textarea id="ctrl-docs-engine-src" style="display:none;">
         window.modoEdicionDocumentos = false;
 
         window.padronBaseDocumentos = [
@@ -10325,48 +10236,32 @@
             { codigo: "68123", nombre: "CENTRO ESCOLAR CANTÓN SITIO GRANDE", director: "DANIEL OMAR MELGAR RODRIGUEZ", pea2027: "pendiente", ppe: "pendiente", planta2027: "pendiente", consejo: "pendiente" }
         ];
 
-        window.guardarCacheControlDocumentos = function() {
-            try {
-                localStorage.setItem("opico_control_docs_2027", JSON.stringify(window.datosControlDocumentos));
-            } catch (e) {}
-        };
-
         window.datosControlDocumentos = (function() {
             try {
                 var guardado = localStorage.getItem("opico_control_docs_2027");
                 if (guardado) {
                     var parsed = JSON.parse(guardado);
                     if (Array.isArray(parsed) && parsed.length > 0) {
-                        var mapaBase = {};
-                        for (var b = 0; b < window.padronBaseDocumentos.length; b++) {
-                            mapaBase[window.padronBaseDocumentos[b].codigo] = window.padronBaseDocumentos[b];
-                        }
-                        var listaFinal = [];
-                        var vistos = {};
+                        var mapaLocal = {};
                         for (var i = 0; i < parsed.length; i++) {
-                            var row = parsed[i];
-                            var cod = row && row.codigo ? String(row.codigo).trim() : "";
-                            if (!cod || CODIGOS_EXCLUIDOS[cod] || vistos[cod]) continue;
-                            vistos[cod] = true;
-                            var baseRef = mapaBase[cod];
-                            listaFinal.push({
-                                codigo: cod,
-                                nombre: (row.nombre || (baseRef ? baseRef.nombre : "")).trim(),
-                                director: (row.director || (baseRef ? baseRef.director : "DIRECTOR(A) AUTORIZADO(A)")).trim(),
-                                pea2027: row.pea2027 || "pendiente",
-                                ppe: row.ppe || "pendiente",
-                                planta2027: row.planta2027 || "pendiente",
-                                consejo: row.consejo || "pendiente"
-                            });
-                        }
-                        for (var k = 0; k < window.padronBaseDocumentos.length; k++) {
-                            var itemBase = window.padronBaseDocumentos[k];
-                            if (!vistos[itemBase.codigo]) {
-                                listaFinal.push(JSON.parse(JSON.stringify(itemBase)));
+                            if (parsed[i] && parsed[i].codigo) {
+                                mapaLocal[String(parsed[i].codigo).trim()] = parsed[i];
                             }
                         }
-                        localStorage.setItem("opico_control_docs_2027", JSON.stringify(listaFinal));
-                        return listaFinal;
+                        var combinado = window.padronBaseDocumentos.map(function(base) {
+                            var prev = mapaLocal[base.codigo];
+                            return prev ? {
+                                codigo: base.codigo,
+                                nombre: base.nombre,
+                                director: base.director,
+                                pea2027: prev.pea2027 || "pendiente",
+                                ppe: prev.ppe || "pendiente",
+                                planta2027: prev.planta2027 || "pendiente",
+                                consejo: prev.consejo || "pendiente"
+                            } : base;
+                        });
+                        localStorage.setItem("opico_control_docs_2027", JSON.stringify(combinado));
+                        return combinado;
                     }
                 }
             } catch (e) {}
@@ -10401,10 +10296,9 @@
             var index = parseInt(selectEl.getAttribute("data-idx"), 10);
             var campo = selectEl.getAttribute("data-campo");
             var nuevoValor = selectEl.value;
-            if (!window.datosControlDocumentos[index]) return;
             window.datosControlDocumentos[index][campo] = nuevoValor;
             selectEl.className = "ctrl-select-estado sel-" + nuevoValor;
-            window.guardarCacheControlDocumentos();
+            try { localStorage.setItem("opico_control_docs_2027", JSON.stringify(window.datosControlDocumentos)); } catch (e) {}
             window.actualizarKpisYAvanceDoc();
         };
 
@@ -10434,12 +10328,11 @@
                 }
             }
 
-            if (document.getElementById("ctrl-total-texto"))  document.getElementById("ctrl-total-texto").innerText = total;
-            if (document.getElementById("kpi-val-total"))     document.getElementById("kpi-val-total").innerText = total;
-            if (document.getElementById("kpi-val-pea"))       document.getElementById("kpi-val-pea").innerText = cPea + " / " + total;
-            if (document.getElementById("kpi-val-ppe"))       document.getElementById("kpi-val-ppe").innerText = cPpe + " / " + total;
-            if (document.getElementById("kpi-val-planta"))    document.getElementById("kpi-val-planta").innerText = cPlanta + " / " + total;
-            if (document.getElementById("kpi-val-consejo"))   document.getElementById("kpi-val-consejo").innerText = cConsejo + " / " + total;
+            if (document.getElementById("kpi-val-total"))   document.getElementById("kpi-val-total").innerText = total;
+            if (document.getElementById("kpi-val-pea"))     document.getElementById("kpi-val-pea").innerText = cPea + " / " + total;
+            if (document.getElementById("kpi-val-ppe"))     document.getElementById("kpi-val-ppe").innerText = cPpe + " / " + total;
+            if (document.getElementById("kpi-val-planta"))  document.getElementById("kpi-val-planta").innerText = cPlanta + " / " + total;
+            if (document.getElementById("kpi-val-consejo")) document.getElementById("kpi-val-consejo").innerText = cConsejo + " / " + total;
         };
 
         window.renderizarControlDocumentos = function() {
@@ -10449,17 +10342,10 @@
             tbody.innerHTML = "";
             for (var index = 0; index < window.datosControlDocumentos.length; index++) {
                 var item = window.datosControlDocumentos[index];
-                var botonesFila = window.modoEdicionDocumentos
-                    ? '<div class="fila-acciones-ce">' +
-                        '<button type="button" class="btn-fila-ce btn-fila-edit" onclick="window.editarInstitucionEnControl(' + index + ')">✏️ Editar</button>' +
-                        '<button type="button" class="btn-fila-ce btn-fila-del" onclick="window.eliminarInstitucionEnControl(' + index + ')">🗑️ Eliminar</button>' +
-                      '</div>'
-                    : '';
-
                 var tr = document.createElement("tr");
                 tr.innerHTML =
                     '<td style="font-weight: 800; color: #0A2540;">' + item.codigo + '</td>' +
-                    '<td><span class="ce-nombre-cell">' + item.nombre + '</span><span class="ce-director-sub">Dir.: ' + item.director + '</span>' + botonesFila + '</td>' +
+                    '<td><span class="ce-nombre-cell">' + item.nombre + '</span><span class="ce-director-sub">Dir.: ' + item.director + '</span></td>' +
                     '<td style="text-align: center;">' + window.renderizarCeldaDocumento(index, "pea2027", item.pea2027) + '</td>' +
                     '<td style="text-align: center;">' + window.renderizarCeldaDocumento(index, "ppe", item.ppe) + '</td>' +
                     '<td style="text-align: center;">' + window.renderizarCeldaDocumento(index, "planta2027", item.planta2027) + '</td>' +
@@ -10468,93 +10354,6 @@
                 tbody.appendChild(tr);
             }
             window.actualizarKpisYAvanceDoc();
-        };
-
-        window.resetearFormularioInstitucion = function() {
-            var idxEl = document.getElementById("crud-edit-idx");
-            var codEl = document.getElementById("crud-input-codigo");
-            var nomEl = document.getElementById("crud-input-nombre");
-            var dirEl = document.getElementById("crud-input-director");
-            var titEl = document.getElementById("ctrl-crud-titulo");
-            var btnSave = document.getElementById("btn-crud-guardar");
-            var btnCancel = document.getElementById("btn-crud-cancelar");
-            if (idxEl) idxEl.value = "-1";
-            if (codEl) codEl.value = "";
-            if (nomEl) nomEl.value = "";
-            if (dirEl) dirEl.value = "";
-            if (titEl) titEl.innerText = "➕ Agregar institución educativa al cuadro";
-            if (btnSave) btnSave.innerText = "➕ Agregar";
-            if (btnCancel) btnCancel.style.display = "none";
-        };
-
-        window.editarInstitucionEnControl = function(index) {
-            var item = window.datosControlDocumentos[index];
-            if (!item) return;
-            document.getElementById("crud-edit-idx").value = String(index);
-            document.getElementById("crud-input-codigo").value = item.codigo;
-            document.getElementById("crud-input-nombre").value = item.nombre;
-            document.getElementById("crud-input-director").value = item.director;
-            document.getElementById("ctrl-crud-titulo").innerText = "✏️ Editando institución: " + item.codigo;
-            document.getElementById("btn-crud-guardar").innerText = "💾 Actualizar";
-            document.getElementById("btn-crud-cancelar").style.display = "inline-flex";
-            document.getElementById("crud-input-codigo").focus();
-        };
-
-        window.guardarInstitucionEnControl = function() {
-            var idxEdit = parseInt(document.getElementById("crud-edit-idx").value, 10);
-            var cod = (document.getElementById("crud-input-codigo").value || "").trim();
-            var nom = (document.getElementById("crud-input-nombre").value || "").trim().toUpperCase();
-            var dir = (document.getElementById("crud-input-director").value || "").trim().toUpperCase();
-
-            if (!cod || !nom) {
-                alert("⚠️ Completa el código y el nombre de la institución educativa.");
-                return;
-            }
-            if (!dir) dir = "DIRECTOR(A) AUTORIZADO(A)";
-
-            for (var i = 0; i < window.datosControlDocumentos.length; i++) {
-                if (i !== idxEdit && String(window.datosControlDocumentos[i].codigo).trim() === cod) {
-                    alert("⚠️ Ya existe una institución con el código " + cod + ".");
-                    return;
-                }
-            }
-
-            if (idxEdit >= 0 && window.datosControlDocumentos[idxEdit]) {
-                window.datosControlDocumentos[idxEdit].codigo = cod;
-                window.datosControlDocumentos[idxEdit].nombre = nom;
-                window.datosControlDocumentos[idxEdit].director = dir;
-            } else {
-                window.datosControlDocumentos.push({
-                    codigo: cod,
-                    nombre: nom,
-                    director: dir,
-                    pea2027: "pendiente",
-                    ppe: "pendiente",
-                    planta2027: "pendiente",
-                    consejo: "pendiente"
-                });
-            }
-
-            window.guardarCacheControlDocumentos();
-            window.resetearFormularioInstitucion();
-            window.renderizarControlDocumentos();
-        };
-
-        window.eliminarInstitucionEnControl = function(index) {
-            var item = window.datosControlDocumentos[index];
-            if (!item) return;
-            if (!confirm("¿Eliminar a \"" + item.nombre + "\" (" + item.codigo + ") del cuadro de control?")) return;
-
-            window.datosControlDocumentos.splice(index, 1);
-            var idxEdit = parseInt(document.getElementById("crud-edit-idx").value, 10);
-            if (idxEdit === index) {
-                window.resetearFormularioInstitucion();
-            } else if (idxEdit > index) {
-                document.getElementById("crud-edit-idx").value = String(idxEdit - 1);
-            }
-
-            window.guardarCacheControlDocumentos();
-            window.renderizarControlDocumentos();
         };
 
         window.mostrarBarraClaveDoc = function() {
@@ -10571,11 +10370,9 @@
             if (clave === "Monitor2026*") {
                 window.modoEdicionDocumentos = true;
                 document.getElementById("ctrl-doc-auth-bar").style.display = "none";
-                document.getElementById("ctrl-crud-panel").style.display = "block";
                 document.getElementById("btn-abrir-edicion-doc").style.display = "none";
                 document.getElementById("btn-guardar-edicion-doc").style.display = "inline-flex";
                 document.getElementById("btn-cerrar-edicion-doc").style.display = "inline-flex";
-                window.resetearFormularioInstitucion();
                 window.renderizarControlDocumentos();
             } else {
                 alert("❌ Contraseña maestra incorrecta.");
@@ -10585,11 +10382,9 @@
 
         window.bloquearEdicionDoc = function() {
             window.modoEdicionDocumentos = false;
-            document.getElementById("ctrl-crud-panel").style.display = "none";
             document.getElementById("btn-abrir-edicion-doc").style.display = "inline-flex";
             document.getElementById("btn-guardar-edicion-doc").style.display = "none";
             document.getElementById("btn-cerrar-edicion-doc").style.display = "none";
-            window.resetearFormularioInstitucion();
             window.renderizarControlDocumentos();
         };
 
@@ -10597,7 +10392,7 @@
             var btn = document.getElementById("btn-guardar-edicion-doc");
             if (btn) { btn.innerText = "⏳ Guardando..."; btn.disabled = true; }
 
-            window.guardarCacheControlDocumentos();
+            try { localStorage.setItem("opico_control_docs_2027", JSON.stringify(window.datosControlDocumentos)); } catch (e) {}
 
             if (typeof URL_API_GOOGLE === "undefined" || !URL_API_GOOGLE) {
                 if (btn) { btn.innerText = "💾 Guardar Cambios"; btn.disabled = false; }
@@ -10630,37 +10425,23 @@
                 .then(function(resp) {
                     if (btn && !silencioso) { btn.innerText = "🔄 Actualizar Datos"; btn.disabled = false; }
                     if (resp.status === "success" && Array.isArray(resp.data) && resp.data.length > 0) {
-                        var mapaBase = {};
-                        for (var b = 0; b < window.padronBaseDocumentos.length; b++) {
-                            mapaBase[window.padronBaseDocumentos[b].codigo] = window.padronBaseDocumentos[b];
-                        }
-                        var mapaLocal = {};
-                        for (var l = 0; l < window.datosControlDocumentos.length; l++) {
-                            mapaLocal[String(window.datosControlDocumentos[l].codigo).trim()] = window.datosControlDocumentos[l];
-                        }
+                        var mapaNube = {};
+                        resp.data.forEach(function(r) { mapaNube[String(r.codigo).trim()] = r; });
 
-                        var sincronizada = [];
-                        var vistosNube = {};
-                        for (var i = 0; i < resp.data.length; i++) {
-                            var r = resp.data[i];
-                            var cod = r && r.codigo ? String(r.codigo).trim() : "";
-                            if (!cod || CODIGOS_EXCLUIDOS[cod] || vistosNube[cod]) continue;
-                            vistosNube[cod] = true;
-                            var baseRef = mapaBase[cod];
-                            var locRef = mapaLocal[cod];
-                            sincronizada.push({
-                                codigo: cod,
-                                nombre: (r.nombre || (locRef ? locRef.nombre : "") || (baseRef ? baseRef.nombre : "")).trim(),
-                                director: (r.director || (locRef ? locRef.director : "") || (baseRef ? baseRef.director : "DIRECTOR(A) AUTORIZADO(A)")).trim(),
-                                pea2027: r.pea2027 || "pendiente",
-                                ppe: r.ppe || "pendiente",
-                                planta2027: r.planta2027 || "pendiente",
-                                consejo: r.consejo || "pendiente"
-                            });
-                        }
+                        window.datosControlDocumentos = window.padronBaseDocumentos.map(function(base) {
+                            var nube = mapaNube[base.codigo];
+                            return nube ? {
+                                codigo: base.codigo,
+                                nombre: base.nombre,
+                                director: base.director,
+                                pea2027: nube.pea2027 || "pendiente",
+                                ppe: nube.ppe || "pendiente",
+                                planta2027: nube.planta2027 || "pendiente",
+                                consejo: nube.consejo || "pendiente"
+                            } : base;
+                        });
 
-                        window.datosControlDocumentos = sincronizada;
-                        window.guardarCacheControlDocumentos();
+                        try { localStorage.setItem("opico_control_docs_2027", JSON.stringify(window.datosControlDocumentos)); } catch (e) {}
                         window.renderizarControlDocumentos();
                         if (!silencioso) alert("✅ Cuadro de control actualizado desde Google Sheets.");
                     } else if (!silencioso) {
@@ -10830,8 +10611,6 @@
 
         window.renderizarControlDocumentos();
         window.sincronizarControlDocumentos(true);
-    })();
-    </script>
     </textarea>
     <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none;" onload="try{(new Function(document.getElementById('ctrl-docs-engine-src').value))();}catch(e){console.error(e);}">
 </div>
