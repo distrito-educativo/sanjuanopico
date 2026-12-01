@@ -10290,6 +10290,41 @@
                     </tr>
                 </thead>
                 <tbody id="tbody-control-validacion"></tbody>
+<script>
+(function() {
+  function iniciarMotorControlDocs2027() {
+    var tbody = document.getElementById("tbody-control-validacion");
+    if (!tbody) {
+      setTimeout(iniciarMotorControlDocs2027, 150);
+      return;
+    }
+
+    if (window.__motorControlDocsInicializado) {
+      if (typeof window.renderizarControlDocumentos === "function") {
+        window.renderizarControlDocumentos();
+      }
+      return;
+    }
+    window.__motorControlDocsInicializado = true;
+
+    var srcEl = document.getElementById("ctrl-docs-engine-src");
+    if (srcEl && srcEl.value) {
+      try {
+        (new Function(srcEl.value))();
+      } catch (err) {
+        console.error("Error al iniciar motor de control:", err);
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciarMotorControlDocs2027);
+  } else {
+    iniciarMotorControlDocs2027();
+  }
+  setTimeout(iniciarMotorControlDocs2027, 300);
+})();
+</script>
             </table>
         </div>
     </div>
