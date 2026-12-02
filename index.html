@@ -10807,8 +10807,8 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div> <!-- CIERRE DEL DASHBOARD MENU -->
 
  <!-- ========================================== -->
- <!-- MODULO ESPOSA -->
- <!-- ========================================== -->
+<!-- MODULO ESPOSA -->
+<!-- ========================================== -->
 
 <div id="modulo-estudiantes-esposa" class="dde-container-box" style="border-left-color: #0284c7; background-color: #f0f9ff; margin-top: 24px;">
     <h3 style="color: #0369a1; border-bottom: 2px solid #e0f2fe; padding-bottom: 10px; margin-top: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">🔐 Acceso Privado: Seguimiento de Estudiantes</h3>
@@ -10821,15 +10821,167 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
     </div>
 
     <div id="contenido-desbloqueado-esposa" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid #bae6fd;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
             <span style="font-weight: 700; color: #0369a1;">✅ Acceso concedido. Listo para configurar el formulario, la tabla y su Google Sheets independiente.</span>
             <button type="button" onclick="if(window.bloquearModuloEsposa) window.bloquearModuloEsposa();" style="padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.84rem;">🔒 Bloquear</button>
         </div>
+
+        <div id="modulo-seguimiento-estudiantes" style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+                <div>
+                    <strong style="color: #0f172a; font-size: 0.98rem;">Centro Escolar Gustavo Vides Valdes</strong>
+                    <div style="color: #475569; font-size: 0.86rem;">
+                        Código de infraestructura: <strong>11031</strong> · Municipio de La Libertad Oeste, Distrito de Colón
+                    </div>
+                </div>
+                <span id="estado-edicion-esposa" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
+                    Modo: Nuevo registro
+                </span>
+            </div>
+
+            <form id="form-seguimiento-esposa" onsubmit="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 18px;">
+                <input type="hidden" id="esposa-registro-id" value="">
+
+                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                    Datos del Estudiante
+                </h4>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                    <div>
+                        <label for="est-nie" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">NIE *</label>
+                        <input type="text" id="est-nie" required placeholder="Ej. 1234567" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-primer-nombre" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Primer Nombre *</label>
+                        <input type="text" id="est-primer-nombre" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-segundo-nombre" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Segundo Nombre</label>
+                        <input type="text" id="est-segundo-nombre" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-primer-apellido" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Primer Apellido *</label>
+                        <input type="text" id="est-primer-apellido" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-segundo-apellido" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Segundo Apellido</label>
+                        <input type="text" id="est-segundo-apellido" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-fecha-nac" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Fecha de Nacimiento *</label>
+                        <input type="date" id="est-fecha-nac" required onchange="if(window.calcularEdadEsposa) window.calcularEdadEsposa();" oninput="if(window.calcularEdadEsposa) window.calcularEdadEsposa();" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-edad" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Edad</label>
+                        <input type="text" id="est-edad" readonly placeholder="Se calcula automáticamente" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-weight: 700; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-sexo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Sexo *</label>
+                        <select id="est-sexo" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;">
+                            <option value="">Seleccione...</option>
+                            <option value="Femenino">Femenino</option>
+                            <option value="Masculino">Masculino</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="est-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico</label>
+                        <input type="email" id="est-correo" placeholder="correo@ejemplo.com" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                    Datos del Responsable
+                </h4>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                    <div>
+                        <label for="resp-nombre-completo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Nombre completo del responsable *</label>
+                        <input type="text" id="resp-nombre-completo" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-parentesco" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Parentesco con el menor *</label>
+                        <input type="text" id="resp-parentesco" required placeholder="Ej. Madre, Padre, Abuela" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-tel-principal" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono principal con WhatsApp *</label>
+                        <input type="tel" id="resp-tel-principal" required placeholder="Ej. 7000-0000" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-tel-alternativo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono alternativo</label>
+                        <input type="tel" id="resp-tel-alternativo" placeholder="Opcional" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico</label>
+                        <input type="email" id="resp-correo" placeholder="responsable@ejemplo.com" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-persona-retiro" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Persona autorizada a retirar al menor *</label>
+                        <input type="text" id="resp-persona-retiro" required placeholder="Nombre completo" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <div id="msg-form-esposa" style="min-height: 20px; margin-bottom: 10px; font-size: 0.88rem; font-weight: 700; color: #0f766e;"></div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <button type="submit" id="btn-guardar-esposa" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">💾 Guardar registro</button>
+                    <button type="button" id="btn-actualizar-esposa" onclick="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="display: none; padding: 9px 16px; border: none; border-radius: 6px; background: #0d9488; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">✏️ Actualizar registro</button>
+                    <button type="button" id="btn-cancelar-esposa" onclick="if(window.limpiarFormularioEsposa) window.limpiarFormularioEsposa();" style="padding: 9px 16px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.88rem;">🧹 Limpiar / Cancelar</button>
+                </div>
+            </form>
+
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <h4 style="margin: 0; color: #0f172a;">
+                        Tabla de Control de Estudiantes (<span id="contador-registros-esposa">0</span>)
+                    </h4>
+                    <input type="search" id="buscar-registro-esposa" oninput="if(window.renderizarTablaEsposa) window.renderizarTablaEsposa();" placeholder="Buscar por NIE, nombre o responsable..." style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 240px;">
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
+                        <thead>
+                            <tr style="background: #f1f5f9; text-align: left; color: #334155;">
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">NIE</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Estudiante</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">F. Nac.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Edad</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Sexo</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Est.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Responsable / Parentesco</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Tel. WhatsApp / Alt.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Resp.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Autorizado Retiro</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-tabla-esposa">
+                            <tr>
+                                <td colspan="11" style="padding: 14px; text-align: center; color: #64748b;">Aún no hay registros ingresados.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
- <!-- ========================================== -->
- <!-- FIN MODULO ESPOSA -->
- <!-- ========================================== -->
+
+<!-- ========================================== -->
+<!-- FIN MODULO ESPOSA -->
+<!-- ========================================== -->
 
                     <!-- ========================================== -->
                     <!-- FORMULARIOS (Ocultos inicialmente)         -->
@@ -15461,6 +15613,7 @@ function reproducirShort(idContenedor, idVideo) {
   }
 }
 </script>
+
 <script>
 window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
 
