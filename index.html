@@ -10807,6 +10807,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div> <!-- CIERRE DEL DASHBOARD MENU -->
 
  <!-- ========================================== -->
+<!-- ========================================== -->
 <!-- MODULO ESPOSA -->
 <!-- ========================================== -->
 
@@ -10989,7 +10990,21 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 
                     <div>
                         <label for="resp-parentesco" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Parentesco con el menor *</label>
-                        <input type="text" id="resp-parentesco" required placeholder="Ej. Madre, Padre, Abuela" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="text" id="resp-parentesco" list="lista-sugerencias-parentesco" required placeholder="Elija o escriba parentesco..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <datalist id="lista-sugerencias-parentesco">
+                            <option value="Madre"></option>
+                            <option value="Padre"></option>
+                            <option value="Abuela"></option>
+                            <option value="Abuelo"></option>
+                            <option value="Tía"></option>
+                            <option value="Tío"></option>
+                            <option value="Madrastra"></option>
+                            <option value="Padrastro"></option>
+                            <option value="Hermana"></option>
+                            <option value="Hermano"></option>
+                            <option value="Tutor/a legal"></option>
+                            <option value="Otro"></option>
+                        </datalist>
                     </div>
 
                     <div>
@@ -15761,6 +15776,21 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         turnos: ["Matutino", "Vespertino"]
     };
 
+    var parentescosPorDefecto = [
+        "Madre",
+        "Padre",
+        "Abuela",
+        "Abuelo",
+        "Tía",
+        "Tío",
+        "Madrastra",
+        "Padrastro",
+        "Hermana",
+        "Hermano",
+        "Tutor/a legal",
+        "Otro"
+    ];
+
     function obtenerConfigSecciones() {
         try {
             var raw = localStorage.getItem(CONFIG_SECCIONES_KEY);
@@ -15849,6 +15879,21 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             .replace(/"/g, "&quot;");
     }
 
+    window.actualizarSugerenciasParentescoEsposa = function(extraValor) {
+        var dl = document.getElementById("lista-sugerencias-parentesco");
+        if (!dl) return;
+
+        var lista = parentescosPorDefecto.slice();
+        obtenerRegistros().forEach(function(r) {
+            if (r && r.parentesco) agregarUnico(lista, r.parentesco);
+        });
+        if (extraValor) agregarUnico(lista, extraValor);
+
+        dl.innerHTML = lista.map(function(op) {
+            return '<option value="' + escaparTexto(op) + '"></option>';
+        }).join("");
+    };
+
     window.actualizarCorreoEstudianteEsposa = function() {
         var nieInput = document.getElementById("est-nie");
         var correoInput = document.getElementById("est-correo");
@@ -15876,6 +15921,8 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         poblarSelect("filtro-grado-esposa", cfg.grados, true, "Todos los grados");
         poblarSelect("filtro-seccion-esposa", cfg.secciones, true, "Todas las secciones");
         poblarSelect("filtro-turno-esposa", cfg.turnos, true, "Todos los turnos");
+
+        window.actualizarSugerenciasParentescoEsposa();
 
         var chipsEl = document.getElementById("chips-opciones-esposa");
         if (!chipsEl) return;
@@ -16006,6 +16053,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         var seccionVal = (document.getElementById("est-seccion").value || "").trim();
         var turnoVal = (document.getElementById("est-turno").value || "").trim();
         var nieVal = (document.getElementById("est-nie").value || "").trim().replace(/\s+/g, "");
+        var parentescoVal = (document.getElementById("resp-parentesco").value || "").trim();
 
         var cfg = obtenerConfigSecciones();
         var cfgCambio = false;
@@ -16033,7 +16081,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             sexo: (document.getElementById("est-sexo").value || "").trim(),
             correoEstudiante: correoGenerado || (nieVal ? nieVal + "@clases.edu.sv" : ""),
             nombreResponsable: (document.getElementById("resp-nombre-completo").value || "").trim(),
-            parentesco: (document.getElementById("resp-parentesco").value || "").trim(),
+            parentesco: parentescoVal,
             telefonoPrincipal: (document.getElementById("resp-tel-principal").value || "").trim(),
             telefonoAlternativo: (document.getElementById("resp-tel-alternativo").value || "").trim(),
             correoResponsable: (document.getElementById("resp-correo").value || "").trim(),
@@ -16061,6 +16109,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         guardarRegistros(lista);
         window.limpiarFormularioEsposa();
         window.renderizarOpcionesSeccionesEsposa();
+        window.actualizarSugerenciasParentescoEsposa(parentescoVal);
         window.renderizarTablaEsposa();
 
         if (msgEl) {
@@ -16094,6 +16143,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             seccion: encontrado.seccion || "",
             turno: encontrado.turno || ""
         });
+        window.actualizarSugerenciasParentescoEsposa(encontrado.parentesco || "");
 
         document.getElementById("esposa-registro-id").value = encontrado.id;
         document.getElementById("est-grado").value = encontrado.grado || "";
@@ -16146,6 +16196,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             window.limpiarFormularioEsposa();
         }
 
+        window.actualizarSugerenciasParentescoEsposa();
         window.renderizarTablaEsposa();
 
         var msgEl = document.getElementById("msg-form-esposa");
