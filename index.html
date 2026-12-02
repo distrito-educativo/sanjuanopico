@@ -15712,763 +15712,554 @@ function reproducirShort(idContenedor, idVideo) {
 </script>
 
 <script>
-window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
-window.URL_PORTAL_DISTRITAL_GS = "https://script.google.com/macros/s/AKfycbyHJ2NmRMrIiXsje0E4FeqcHsBgfAum67rj9mFqJvWzchRrx3oPCkr-0HOVGIFxkTrmvw/exec";
+// =========================================================================
+// LÓGICA COMPLETA: SEGUIMIENTO DE ESTUDIANTES (MÓDULO ESPOSA - CE 11031)
+// =========================================================================
+window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
-(function() {
-    var STORAGE_KEY_ESPOSA = "seguimiento_estudiantes_11031_v2";
-    var CONFIG_SECCIONES_KEY = "config_secciones_11031_v1";
+(function () {
+  const STORAGE_KEY_REGISTROS = "portal_opico_estudiantes_11031_v1";
+  const STORAGE_KEY_OPCIONES  = "portal_opico_opciones_11031_v1";
 
-    var datosCentroEsposa = {
-        centroEscolar: "Centro Escolar Gustavo Vides Valdes",
-        codigoInfraestructura: "11031",
-        municipio: "La Libertad Oeste",
-        distrito: "Colón"
-    };
+  const OPCIONES_POR_DEFECTO = [
+    { grado: "1° Grado", seccion: "A", turno: "Matutino" }
+  ];
 
-    var configPorDefecto = {
-        grados: ["1° Grado", "2° Grado", "3° Grado", "4° Grado", "5° Grado", "6° Grado"],
-        secciones: ["A", "B"],
-        turnos: ["Matutino", "Vespertino"]
-    };
+  window.registrosEsposa = window.registrosEsposa || [];
+  window.opcionesAsignadasEsposa = window.opcionesAsignadasEsposa || [];
 
-    var parentescosPorDefecto = [
-        "Madre",
-        "Padre",
-        "Abuela",
-        "Abuelo",
-        "Tía",
-        "Tío",
-        "Madrastra",
-        "Padrastro",
-        "Hermana",
-        "Hermano",
-        "Tutor/a legal",
-        "Otro"
-    ];
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
 
-    function enviarEstudianteSheetEsposa(payload) {
-        var url = window.URL_PORTAL_DISTRITAL_GS;
-        if (!url || url.indexOf("http") !== 0) return;
+  function normalizarTexto(str) {
+    return String(str || "")
+      .toLowerCase()
+      .trim()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
 
-        var cuerpo = Object.assign({
-            tipoFormulario: "seguimiento_estudiantes",
-            modulo: "estudiantes_esposa"
-        }, payload || {});
+  function obtenerUrlApi() {
+    if (typeof URL_API_GOOGLE !== "undefined" && URL_API_GOOGLE) {
+      return URL_API_GOOGLE;
+    }
+    if (window.URL_API_GOOGLE) {
+      return window.URL_API_GOOGLE;
+    }
+    return "";
+  }
 
-        try {
-            fetch(url, {
-                method: "POST",
-                mode: "no-cors",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(cuerpo)
-            }).catch(function(err) {
-                console.error("Error enviando a Google Sheets:", err);
-            });
-        } catch (e) {
-            console.error("Excepción enviando a Google Sheets:", e);
+  function cargarEstadoLocal() {
+    try {
+      const rawReg = localStorage.getItem(STORAGE_KEY_REGISTROS);
+      if (rawReg) {
+        const parsed = JSON.parse(rawReg);
+        if (Array.isArray(parsed)) {
+          window.registrosEsposa = parsed;
         }
+      }
+    } catch (e) {}
+
+    try {
+      const rawOpc = localStorage.getItem(STORAGE_KEY_OPCIONES);
+      if (rawOpc) {
+        const parsedOpc = JSON.parse(rawOpc);
+        if (Array.isArray(parsedOpc) && parsedOpc.length > 0) {
+          window.opcionesAsignadasEsposa = parsedOpc;
+        }
+      }
+    } catch (e) {}
+
+    if (!Array.isArray(window.opcionesAsignadasEsposa) || window.opcionesAsignadasEsposa.length === 0) {
+      window.opcionesAsignadasEsposa = OPCIONES_POR_DEFECTO.slice();
+    }
+  }
+
+  function guardarEstadoLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY_REGISTROS, JSON.stringify(window.registrosEsposa));
+    } catch (e) {}
+
+    try {
+      localStorage.setItem(STORAGE_KEY_OPCIONES, JSON.stringify(window.opcionesAsignadasEsposa));
+    } catch (e) {}
+  }
+
+  function construirNombreCompleto(p1, p2, a1, a2) {
+    return [p1, p2, a1, a2]
+      .map(v => String(v || "").trim())
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  function calcularEdadDesdeFecha(fechaStr) {
+    if (!fechaStr) return "";
+    const partes = String(fechaStr).split("-");
+    let nacimiento;
+    if (partes.length === 3) {
+      nacimiento = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+    } else {
+      nacimiento = new Date(fechaStr);
+    }
+    if (isNaN(nacimiento.getTime())) return "";
+
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - nacimiento.getFullYear();
+    const m = hoy.getMonth() - nacimiento.getMonth();
+    if (m < 0 || (m === 0 && hoy.getDate() < nacimiento.getDate())) {
+      edad--;
+    }
+    return edad >= 0 ? edad + " años" : "";
+  }
+
+  window.calcularEdadEsposa = function () {
+    const inputFecha = document.getElementById("est-fecha-nac");
+    const inputEdad  = document.getElementById("est-edad");
+    if (!inputFecha || !inputEdad) return;
+    inputEdad.value = calcularEdadDesdeFecha(inputFecha.value);
+  };
+
+  function sincronizarSelectsOpciones() {
+    const selGrado = document.getElementById("est-grado");
+    const selSeccion = document.getElementById("est-seccion");
+    const selTurno = document.getElementById("est-turno");
+
+    const fltGrado = document.getElementById("filtro-grado-esposa");
+    const fltSeccion = document.getElementById("filtro-seccion-esposa");
+    const fltTurno = document.getElementById("filtro-turno-esposa");
+
+    const grados = [...new Set([
+      ...window.opcionesAsignadasEsposa.map(o => o.grado),
+      ...window.registrosEsposa.map(r => r.grado)
+    ].filter(Boolean))];
+
+    const secciones = [...new Set([
+      ...window.opcionesAsignadasEsposa.map(o => o.seccion),
+      ...window.registrosEsposa.map(r => r.seccion)
+    ].filter(Boolean))];
+
+    const turnos = [...new Set([
+      ...window.opcionesAsignadasEsposa.map(o => o.turno),
+      ...window.registrosEsposa.map(r => r.turno)
+    ].filter(Boolean))];
+
+    if (selGrado) {
+      const actual = selGrado.value;
+      selGrado.innerHTML = '<option value="">Seleccione grado...</option>' +
+        grados.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+      if (actual && grados.includes(actual)) selGrado.value = actual;
+      else if (grados.length > 0 && !selGrado.value) selGrado.value = grados[0];
     }
 
-    function obtenerConfigSecciones() {
-        try {
-            var raw = localStorage.getItem(CONFIG_SECCIONES_KEY);
-            if (!raw) return {
-                grados: configPorDefecto.grados.slice(),
-                secciones: configPorDefecto.secciones.slice(),
-                turnos: configPorDefecto.turnos.slice()
-            };
-            var parsed = JSON.parse(raw);
-            return {
-                grados: Array.isArray(parsed.grados) && parsed.grados.length ? parsed.grados : configPorDefecto.grados.slice(),
-                secciones: Array.isArray(parsed.secciones) && parsed.secciones.length ? parsed.secciones : configPorDefecto.secciones.slice(),
-                turnos: Array.isArray(parsed.turnos) && parsed.turnos.length ? parsed.turnos : configPorDefecto.turnos.slice()
-            };
-        } catch (e) {
-            return {
-                grados: configPorDefecto.grados.slice(),
-                secciones: configPorDefecto.secciones.slice(),
-                turnos: configPorDefecto.turnos.slice()
-            };
-        }
+    if (selSeccion) {
+      const actual = selSeccion.value;
+      selSeccion.innerHTML = '<option value="">Seleccione sección...</option>' +
+        secciones.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      if (actual && secciones.includes(actual)) selSeccion.value = actual;
+      else if (secciones.length > 0 && !selSeccion.value) selSeccion.value = secciones[0];
     }
 
-    function guardarConfigSecciones(cfg) {
-        try {
-            localStorage.setItem(CONFIG_SECCIONES_KEY, JSON.stringify(cfg));
-        } catch (e) {}
+    if (selTurno) {
+      const actual = selTurno.value;
+      selTurno.innerHTML = '<option value="">Seleccione turno...</option>' +
+        turnos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      if (actual && turnos.includes(actual)) selTurno.value = actual;
+      else if (turnos.length > 0 && !selTurno.value) selTurno.value = turnos[0];
     }
 
-    function agregarUnico(lista, valor) {
-        var limpio = String(valor || "").trim();
-        if (!limpio) return false;
-        var existe = lista.some(function(item) {
-            return item.toLowerCase() === limpio.toLowerCase();
-        });
-        if (!existe) {
-            lista.push(limpio);
-            return true;
-        }
-        return false;
+    if (fltGrado) {
+      const valFlt = fltGrado.value;
+      fltGrado.innerHTML = '<option value="">Todos los grados</option>' +
+        grados.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+      fltGrado.value = valFlt;
     }
 
-    function poblarSelect(selectId, opciones, incluirTodos, textoTodos, valorActual) {
-        var sel = document.getElementById(selectId);
-        if (!sel) return;
-        var previo = valorActual !== undefined ? valorActual : sel.value;
-        var html = "";
-        if (incluirTodos) {
-            html += '<option value="">' + escaparTexto(textoTodos) + '</option>';
-        } else {
-            html += '<option value="">Seleccione...</option>';
-        }
-        opciones.forEach(function(op) {
-            html += '<option value="' + escaparTexto(op) + '">' + escaparTexto(op) + '</option>';
-        });
-        sel.innerHTML = html;
-        if (previo) {
-            var match = Array.prototype.some.call(sel.options, function(o) {
-                return o.value === previo;
-            });
-            if (match) sel.value = previo;
-        }
+    if (fltSeccion) {
+      const valFlt = fltSeccion.value;
+      fltSeccion.innerHTML = '<option value="">Todas las secciones</option>' +
+        secciones.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      fltSeccion.value = valFlt;
     }
 
-    function obtenerRegistros() {
-        try {
-            var raw = localStorage.getItem(STORAGE_KEY_ESPOSA);
-            var parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (e) {
-            return [];
-        }
+    if (fltTurno) {
+      const valFlt = fltTurno.value;
+      fltTurno.innerHTML = '<option value="">Todos los turnos</option>' +
+        turnos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      fltTurno.value = valFlt;
     }
 
-    function guardarRegistros(lista) {
-        try {
-            localStorage.setItem(STORAGE_KEY_ESPOSA, JSON.stringify(lista));
-        } catch (e) {}
+    renderizarChipsOpciones();
+  }
+
+  function renderizarChipsOpciones() {
+    const cont = document.getElementById("chips-opciones-esposa");
+    if (!cont) return;
+
+    if (!window.opcionesAsignadasEsposa.length) {
+      cont.innerHTML = '<span style="font-size: 0.82rem; color: #64748b;">Sin combinaciones configuradas.</span>';
+      return;
     }
 
-    function escaparTexto(valor) {
-        return String(valor || "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
+    cont.innerHTML = window.opcionesAsignadasEsposa.map((op, idx) => `
+      <span style="display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
+        ${escapeHtml(op.grado)} · Sec. ${escapeHtml(op.seccion)} · ${escapeHtml(op.turno)}
+        <button type="button" onclick="window.eliminarOpcionSeccionEsposa(${idx});" title="Quitar opción" style="border: none; background: transparent; color: #0369a1; font-weight: 800; cursor: pointer; padding: 0 2px; font-size: 0.85rem;">×</button>
+      </span>
+    `).join("");
+  }
+
+  window.agregarOpcionSeccionEsposa = function () {
+    const inpGrado = document.getElementById("cfg-grado");
+    const inpSeccion = document.getElementById("cfg-seccion");
+    const selTurno = document.getElementById("cfg-turno");
+
+    const grado = (inpGrado?.value || "").trim();
+    const seccion = (inpSeccion?.value || "").trim();
+    const turno = (selTurno?.value || "").trim();
+
+    if (!grado || !seccion || !turno) {
+      alert("Completa Grado, Sección y Turno para agregar la opción.");
+      return;
     }
 
-    function extraer8Digitos(valor) {
-        return String(valor || "").replace(/\D+/g, "").slice(0, 8);
+    const existe = window.opcionesAsignadasEsposa.some(
+      o => normalizarTexto(o.grado) === normalizarTexto(grado) &&
+           normalizarTexto(o.seccion) === normalizarTexto(seccion) &&
+           normalizarTexto(o.turno) === normalizarTexto(turno)
+    );
+
+    if (!existe) {
+      window.opcionesAsignadasEsposa.push({ grado, seccion, turno });
+      guardarEstadoLocal();
     }
 
-    function formatear8Digitos(digitos) {
-        var d = extraer8Digitos(digitos);
-        if (!d) return "";
-        if (d.length <= 4) return d;
-        return d.slice(0, 4) + "-" + d.slice(4);
+    sincronizarSelectsOpciones();
+
+    if (document.getElementById("est-grado")) document.getElementById("est-grado").value = grado;
+    if (document.getElementById("est-seccion")) document.getElementById("est-seccion").value = seccion;
+    if (document.getElementById("est-turno")) document.getElementById("est-turno").value = turno;
+
+    if (inpGrado) inpGrado.value = "";
+    if (inpSeccion) inpSeccion.value = "";
+  };
+
+  window.eliminarOpcionSeccionEsposa = function (idx) {
+    if (window.opcionesAsignadasEsposa.length <= 1) {
+      alert("Debe mantenerse al menos una opción de grado/sección/turno.");
+      return;
+    }
+    window.opcionesAsignadasEsposa.splice(idx, 1);
+    guardarEstadoLocal();
+    sincronizarSelectsOpciones();
+  };
+
+  window.desbloquearModuloEsposa = function () {
+    const inputClave = document.getElementById("input-clave-esposa");
+    const msgClave = document.getElementById("msg-clave-esposa");
+    const bloqueClave = document.getElementById("bloque-clave-esposa");
+    const contenido = document.getElementById("contenido-desbloqueado-esposa");
+
+    const claveIngresada = (inputClave?.value || "").trim();
+    if (claveIngresada === window.CLAVE_MODULO_ESPOSA) {
+      if (msgClave) msgClave.textContent = "";
+      if (bloqueClave) bloqueClave.style.display = "none";
+      if (contenido) contenido.style.display = "block";
+      if (inputClave) inputClave.value = "";
+
+      cargarEstadoLocal();
+      sincronizarSelectsOpciones();
+      window.renderizarTablaEsposa();
+    } else {
+      if (msgClave) msgClave.textContent = "Contraseña incorrecta. Intente nuevamente.";
+    }
+  };
+
+  window.bloquearModuloEsposa = function () {
+    const bloqueClave = document.getElementById("bloque-clave-esposa");
+    const contenido = document.getElementById("contenido-desbloqueado-esposa");
+    const inputClave = document.getElementById("input-clave-esposa");
+    const msgClave = document.getElementById("msg-clave-esposa");
+
+    if (contenido) contenido.style.display = "none";
+    if (bloqueClave) bloqueClave.style.display = "flex";
+    if (inputClave) inputClave.value = "";
+    if (msgClave) msgClave.textContent = "";
+    window.limpiarFormularioEsposa();
+  };
+
+  window.limpiarFormularioEsposa = function () {
+    const form = document.getElementById("form-seguimiento-esposa");
+    if (form) form.reset();
+
+    const idInput = document.getElementById("esposa-registro-id");
+    if (idInput) idInput.value = "";
+
+    const edadInput = document.getElementById("est-edad");
+    if (edadInput) edadInput.value = "";
+
+    const badgeModo = document.getElementById("estado-edicion-esposa");
+    if (badgeModo) badgeModo.textContent = "Modo: Nuevo registro";
+
+    const btnGuardar = document.getElementById("btn-guardar-esposa");
+    const btnActualizar = document.getElementById("btn-actualizar-esposa");
+    if (btnGuardar) btnGuardar.style.display = "inline-block";
+    if (btnActualizar) btnActualizar.style.display = "none";
+
+    const msgForm = document.getElementById("msg-form-esposa");
+    if (msgForm) msgForm.textContent = "";
+
+    sincronizarSelectsOpciones();
+  };
+
+  function enviarASheetsEsposa(accion, payloadExtra) {
+    const url = obtenerUrlApi();
+    if (!url) return Promise.resolve();
+
+    const body = Object.assign({
+      modulo: "estudiantes_esposa",
+      tipoFormulario: "seguimiento_estudiantes",
+      accion: accion
+    }, payloadExtra || {});
+
+    return fetch(url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body)
+    }).catch(() => {});
+  }
+
+  window.guardarRegistroEsposa = function (event) {
+    if (event && event.preventDefault) event.preventDefault();
+
+    const form = document.getElementById("form-seguimiento-esposa");
+    if (form && !form.reportValidity()) return;
+
+    window.calcularEdadEsposa();
+
+    const idExistente = (document.getElementById("esposa-registro-id")?.value || "").trim();
+    const esEdicion = Boolean(idExistente);
+    const idFinal = idExistente || ("EST-" + Date.now() + "-" + Math.floor(Math.random() * 1000));
+
+    const primerNombre = (document.getElementById("est-primer-nombre")?.value || "").trim();
+    const segundoNombre = (document.getElementById("est-segundo-nombre")?.value || "").trim();
+    const primerApellido = (document.getElementById("est-primer-apellido")?.value || "").trim();
+    const segundoApellido = (document.getElementById("est-segundo-apellido")?.value || "").trim();
+
+    const registro = {
+      id: idFinal,
+      actualizadoEn: new Date().toISOString(),
+      centroEscolar: "Centro Escolar Gustavo Vides Valdes",
+      codigoInfraestructura: "11031",
+      municipio: "La Libertad Oeste",
+      distrito: "Colón",
+      grado: (document.getElementById("est-grado")?.value || "").trim(),
+      seccion: (document.getElementById("est-seccion")?.value || "").trim(),
+      turno: (document.getElementById("est-turno")?.value || "").trim(),
+      nie: (document.getElementById("est-nie")?.value || "").trim(),
+      primerNombre: primerNombre,
+      segundoNombre: segundoNombre,
+      primerApellido: primerApellido,
+      segundoApellido: segundoApellido,
+      nombreCompleto: construirNombreCompleto(primerNombre, segundoNombre, primerApellido, segundoApellido),
+      fechaNacimiento: (document.getElementById("est-fecha-nac")?.value || "").trim(),
+      edad: (document.getElementById("est-edad")?.value || "").trim(),
+      sexo: (document.getElementById("est-sexo")?.value || "").trim(),
+      correoEstudiante: (document.getElementById("est-correo")?.value || "").trim(),
+      nombreResponsable: (document.getElementById("resp-nombre-completo")?.value || "").trim(),
+      duiResponsable: (document.getElementById("resp-dui")?.value || "").trim(),
+      parentesco: (document.getElementById("resp-parentesco")?.value || "").trim(),
+      telefonoPrincipal: (document.getElementById("resp-tel-principal")?.value || "").trim(),
+      telefonoAlternativo: (document.getElementById("resp-tel-alternativo")?.value || "").trim(),
+      correoResponsable: (document.getElementById("resp-correo")?.value || "").trim(),
+      personaAutorizadaRetiro: (document.getElementById("resp-persona-retiro")?.value || "").trim()
+    };
+
+    const idx = window.registrosEsposa.findIndex(r => String(r.id) === idFinal);
+    if (idx >= 0) {
+      window.registrosEsposa[idx] = registro;
+    } else {
+      window.registrosEsposa.unshift(registro);
     }
 
-    window.restringirTeclaTelefono8 = function(e, inputEl) {
-        if (!e || !inputEl) return;
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
+    guardarEstadoLocal();
+    sincronizarSelectsOpciones();
+    window.renderizarTablaEsposa();
 
-        var teclasPermitidas = [
-            "Backspace",
-            "Delete",
-            "Tab",
-            "Escape",
-            "Enter",
-            "ArrowLeft",
-            "ArrowRight",
-            "ArrowUp",
-            "ArrowDown",
-            "Home",
-            "End"
-        ];
-        if (teclasPermitidas.indexOf(e.key) !== -1) return;
+    enviarASheetsEsposa(esEdicion ? "actualizar" : "guardar", { registro: registro });
 
-        if (!/^\d$/.test(e.key)) {
-            e.preventDefault();
-            return;
-        }
-
-        var seleccion = "";
-        if (typeof inputEl.selectionStart === "number" && typeof inputEl.selectionEnd === "number") {
-            seleccion = inputEl.value.slice(inputEl.selectionStart, inputEl.selectionEnd);
-        }
-        var digitosSeleccionados = extraer8Digitos(seleccion).length;
-        var digitosActuales = extraer8Digitos(inputEl.value).length;
-
-        if ((digitosActuales - digitosSeleccionados) >= 8) {
-            e.preventDefault();
-        }
-    };
-
-    window.formatearTelefono8 = function(inputEl) {
-        if (!inputEl) return "";
-        var formateado = formatear8Digitos(inputEl.value);
-        if (inputEl.value !== formateado) {
-            inputEl.value = formateado;
-        }
-        return formateado;
-    };
-
-    function mostrarAdvertenciaFormulario(mensaje, campoEnfocar) {
-        var msgEl = document.getElementById("msg-form-esposa");
-        if (msgEl) {
-            msgEl.style.color = "#b91c1c";
-            msgEl.textContent = "⚠️ " + mensaje;
-        }
-        if (campoEnfocar && typeof campoEnfocar.focus === "function") {
-            campoEnfocar.focus();
-            if (typeof campoEnfocar.scrollIntoView === "function") {
-                campoEnfocar.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
-        }
+    const msgForm = document.getElementById("msg-form-esposa");
+    if (msgForm) {
+      msgForm.textContent = esEdicion
+        ? "✅ Registro actualizado y enviado a sincronización."
+        : "✅ Registro guardado y enviado a sincronización.";
     }
 
-    window.actualizarSugerenciasParentescoEsposa = function(extraValor) {
-        var dl = document.getElementById("lista-sugerencias-parentesco");
-        if (!dl) return;
+    window.limpiarFormularioEsposa();
+    if (msgForm) {
+      msgForm.textContent = esEdicion
+        ? "✅ Registro actualizado correctamente."
+        : "✅ Registro guardado correctamente.";
+    }
+  };
 
-        var lista = parentescosPorDefecto.slice();
-        obtenerRegistros().forEach(function(r) {
-            if (r && r.parentesco) agregarUnico(lista, r.parentesco);
-        });
-        if (extraValor) agregarUnico(lista, extraValor);
+  window.editarRegistroEsposa = function (id) {
+    const reg = window.registrosEsposa.find(r => String(r.id) === String(id));
+    if (!reg) return;
 
-        dl.innerHTML = lista.map(function(op) {
-            return '<option value="' + escaparTexto(op) + '"></option>';
-        }).join("");
+    cargarEstadoLocal();
+    sincronizarSelectsOpciones();
+
+    const setVal = (idEl, val) => {
+      const el = document.getElementById(idEl);
+      if (el) el.value = val || "";
     };
 
-    window.actualizarCorreoEstudianteEsposa = function() {
-        var nieInput = document.getElementById("est-nie");
-        var correoInput = document.getElementById("est-correo");
-        if (!nieInput || !correoInput) return "";
-
-        var nieLimpio = (nieInput.value || "").trim().replace(/\s+/g, "");
-        if (!nieLimpio) {
-            correoInput.value = "";
-            return "";
-        }
-
-        var correoGenerado = nieLimpio + "@clases.edu.sv";
-        correoInput.value = correoGenerado;
-        return correoGenerado;
-    };
-
-    window.renderizarOpcionesSeccionesEsposa = function(valoresForm) {
-        var cfg = obtenerConfigSecciones();
-        var v = valoresForm || {};
-
-        poblarSelect("est-grado", cfg.grados, false, "", v.grado);
-        poblarSelect("est-seccion", cfg.secciones, false, "", v.seccion);
-        poblarSelect("est-turno", cfg.turnos, false, "", v.turno);
-
-        poblarSelect("filtro-grado-esposa", cfg.grados, true, "Todos los grados");
-        poblarSelect("filtro-seccion-esposa", cfg.secciones, true, "Todas las secciones");
-        poblarSelect("filtro-turno-esposa", cfg.turnos, true, "Todos los turnos");
-
-        window.actualizarSugerenciasParentescoEsposa();
-
-        var chipsEl = document.getElementById("chips-opciones-esposa");
-        if (!chipsEl) return;
-
-        var partes = [];
-        cfg.grados.forEach(function(g) {
-            partes.push('<span style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:3px 8px;border-radius:999px;font-size:0.78rem;font-weight:600;">Grado: ' + escaparTexto(g) + '</span>');
-        });
-        cfg.secciones.forEach(function(s) {
-            partes.push('<span style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:3px 8px;border-radius:999px;font-size:0.78rem;font-weight:600;">Sección: ' + escaparTexto(s) + '</span>');
-        });
-        cfg.turnos.forEach(function(t) {
-            partes.push('<span style="background:#fefce8;color:#a16207;border:1px solid #fef08a;padding:3px 8px;border-radius:999px;font-size:0.78rem;font-weight:600;">Turno: ' + escaparTexto(t) + '</span>');
-        });
-        chipsEl.innerHTML = partes.join("");
-    };
-
-    window.agregarOpcionSeccionEsposa = function() {
-        var gInput = document.getElementById("cfg-grado");
-        var sInput = document.getElementById("cfg-seccion");
-        var tInput = document.getElementById("cfg-turno");
-        var msgEl = document.getElementById("msg-form-esposa");
-
-        var cfg = obtenerConfigSecciones();
-        var agregado = false;
-
-        if (gInput && gInput.value.trim()) {
-            if (agregarUnico(cfg.grados, gInput.value)) agregado = true;
-        }
-        if (sInput && sInput.value.trim()) {
-            if (agregarUnico(cfg.secciones, sInput.value)) agregado = true;
-        }
-        if (tInput && tInput.value.trim()) {
-            if (agregarUnico(cfg.turnos, tInput.value)) agregado = true;
-        }
-
-        guardarConfigSecciones(cfg);
-        window.renderizarOpcionesSeccionesEsposa({
-            grado: gInput && gInput.value.trim() ? gInput.value.trim() : undefined,
-            seccion: sInput && sInput.value.trim() ? sInput.value.trim() : undefined,
-            turno: tInput && tInput.value.trim() ? tInput.value.trim() : undefined
-        });
-
-        if (gInput) gInput.value = "";
-        if (sInput) sInput.value = "";
-
-        if (msgEl) {
-            msgEl.style.color = "#0369a1";
-            msgEl.textContent = agregado
-                ? "Opciones actualizadas y disponibles en el formulario y filtros."
-                : "La opción ingresada ya estaba registrada o no se escribió un valor nuevo.";
-        }
-    };
-
-    window.calcularEdadEsposa = function() {
-        var fechaInput = document.getElementById("est-fecha-nac");
-        var edadInput = document.getElementById("est-edad");
-        if (!fechaInput || !edadInput) return "";
-
-        var valorFecha = fechaInput.value;
-        if (!valorFecha) {
-            edadInput.value = "";
-            return "";
-        }
-
-        var partes = valorFecha.split("-");
-        if (partes.length !== 3) {
-            edadInput.value = "";
-            return "";
-        }
-
-        var anio = parseInt(partes[0], 10);
-        var mes = parseInt(partes[1], 10) - 1;
-        var dia = parseInt(partes[2], 10);
-
-        var nacimiento = new Date(anio, mes, dia);
-        var hoy = new Date();
-        if (isNaN(nacimiento.getTime()) || nacimiento > hoy) {
-            edadInput.value = "";
-            return "";
-        }
-
-        var edad = hoy.getFullYear() - nacimiento.getFullYear();
-        var diffMes = hoy.getMonth() - nacimiento.getMonth();
-        if (diffMes < 0 || (diffMes === 0 && hoy.getDate() < nacimiento.getDate())) {
-            edad--;
-        }
-
-        var textoEdad = edad + (edad === 1 ? " año" : " años");
-        edadInput.value = textoEdad;
-        return textoEdad;
-    };
-
-    window.limpiarFormularioEsposa = function() {
-        var form = document.getElementById("form-seguimiento-esposa");
-        if (form) form.reset();
-
-        var idEl = document.getElementById("esposa-registro-id");
-        var edadEl = document.getElementById("est-edad");
-        var correoEl = document.getElementById("est-correo");
-        var telPrincipalEl = document.getElementById("resp-tel-principal");
-        var telAltEl = document.getElementById("resp-tel-alternativo");
-        var badgeEl = document.getElementById("estado-edicion-esposa");
-        var btnGuardar = document.getElementById("btn-guardar-esposa");
-        var btnActualizar = document.getElementById("btn-actualizar-esposa");
-
-        if (idEl) idEl.value = "";
-        if (edadEl) edadEl.value = "";
-        if (correoEl) correoEl.value = "";
-        if (telPrincipalEl) telPrincipalEl.value = "";
-        if (telAltEl) telAltEl.value = "";
-        if (badgeEl) {
-            badgeEl.textContent = "Modo: Nuevo registro";
-            badgeEl.style.background = "#e0f2fe";
-            badgeEl.style.color = "#0369a1";
-        }
-        if (btnGuardar) btnGuardar.style.display = "inline-block";
-        if (btnActualizar) btnActualizar.style.display = "none";
-    };
-
-    window.guardarRegistroEsposa = function(event) {
-        if (event && typeof event.preventDefault === "function") {
-            event.preventDefault();
-        }
-
-        var camposObligatorios = [
-            { el: document.getElementById("est-grado"), etiqueta: "Grado" },
-            { el: document.getElementById("est-seccion"), etiqueta: "Sección" },
-            { el: document.getElementById("est-turno"), etiqueta: "Turno" },
-            { el: document.getElementById("est-nie"), etiqueta: "NIE" },
-            { el: document.getElementById("est-primer-nombre"), etiqueta: "Primer Nombre" },
-            { el: document.getElementById("est-primer-apellido"), etiqueta: "Primer Apellido" },
-            { el: document.getElementById("est-fecha-nac"), etiqueta: "Fecha de Nacimiento" },
-            { el: document.getElementById("est-sexo"), etiqueta: "Sexo" },
-            { el: document.getElementById("resp-nombre-completo"), etiqueta: "Nombre completo del responsable" },
-            { el: document.getElementById("resp-parentesco"), etiqueta: "Parentesco con el menor" },
-            { el: document.getElementById("resp-persona-retiro"), etiqueta: "Persona autorizada a retirar al menor" }
-        ];
-
-        for (var i = 0; i < camposObligatorios.length; i++) {
-            var item = camposObligatorios[i];
-            if (!item.el || !String(item.el.value || "").trim()) {
-                mostrarAdvertenciaFormulario(
-                    'Aún faltan campos requeridos por completar. Revisa "' + item.etiqueta + '" antes de guardar.',
-                    item.el
-                );
-                return;
-            }
-        }
-
-        var telPrincipalEl = document.getElementById("resp-tel-principal");
-        var digitosPrincipal = extraer8Digitos(telPrincipalEl ? telPrincipalEl.value : "");
-        if (digitosPrincipal.length !== 8) {
-            mostrarAdvertenciaFormulario(
-                "El teléfono principal debe llevar 8 dígitos (ejemplo: 7759-8631).",
-                telPrincipalEl
-            );
-            return;
-        }
-
-        var telAltEl = document.getElementById("resp-tel-alternativo");
-        var digitosAlt = extraer8Digitos(telAltEl ? telAltEl.value : "");
-        if (digitosAlt.length > 0 && digitosAlt.length !== 8) {
-            mostrarAdvertenciaFormulario(
-                "Si escribes el teléfono alternativo, debe llevar 8 dígitos (ejemplo: 7759-8631) o dejarse vacío.",
-                telAltEl
-            );
-            return;
-        }
-
-        var telPrincipalFormateado = formatear8Digitos(digitosPrincipal);
-        var telAltFormateado = digitosAlt.length === 8 ? formatear8Digitos(digitosAlt) : "";
-        if (telPrincipalEl) telPrincipalEl.value = telPrincipalFormateado;
-        if (telAltEl) telAltEl.value = telAltFormateado;
-
-        var edadCalculada = window.calcularEdadEsposa();
-        if (!edadCalculada) {
-            mostrarAdvertenciaFormulario(
-                "Verifica que la Fecha de Nacimiento sea válida y no corresponda a una fecha futura.",
-                document.getElementById("est-fecha-nac")
-            );
-            return;
-        }
-
-        var idActual = (document.getElementById("esposa-registro-id") || {}).value || "";
-        var gradoVal = (document.getElementById("est-grado").value || "").trim();
-        var seccionVal = (document.getElementById("est-seccion").value || "").trim();
-        var turnoVal = (document.getElementById("est-turno").value || "").trim();
-        var nieVal = (document.getElementById("est-nie").value || "").trim().replace(/\s+/g, "");
-
-        var listaActual = obtenerRegistros();
-        var nieDuplicadoEnMismaSeccion = listaActual.some(function(item) {
-            if (!item || item.id === idActual) return false;
-            return (
-                String(item.nie || "").trim().toLowerCase() === nieVal.toLowerCase() &&
-                String(item.grado || "").trim().toLowerCase() === gradoVal.toLowerCase() &&
-                String(item.seccion || "").trim().toLowerCase() === seccionVal.toLowerCase() &&
-                String(item.turno || "").trim().toLowerCase() === turnoVal.toLowerCase()
-            );
-        });
-
-        if (nieDuplicadoEnMismaSeccion) {
-            mostrarAdvertenciaFormulario(
-                'El NIE "' + nieVal + '" ya fue registrado en ' + gradoVal + ' · Sección ' + seccionVal + ' · Turno ' + turnoVal + '.',
-                document.getElementById("est-nie")
-            );
-            return;
-        }
-
-        var correoGenerado = window.actualizarCorreoEstudianteEsposa();
-        var msgEl = document.getElementById("msg-form-esposa");
-        var parentescoVal = (document.getElementById("resp-parentesco").value || "").trim();
-
-        var cfg = obtenerConfigSecciones();
-        var cfgCambio = false;
-        if (agregarUnico(cfg.grados, gradoVal)) cfgCambio = true;
-        if (agregarUnico(cfg.secciones, seccionVal)) cfgCambio = true;
-        if (agregarUnico(cfg.turnos, turnoVal)) cfgCambio = true;
-        if (cfgCambio) guardarConfigSecciones(cfg);
-
-        var registro = {
-            id: idActual || ("est_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
-            centroEscolar: datosCentroEsposa.centroEscolar,
-            codigoInfraestructura: datosCentroEsposa.codigoInfraestructura,
-            municipio: datosCentroEsposa.municipio,
-            distrito: datosCentroEsposa.distrito,
-            grado: gradoVal,
-            seccion: seccionVal,
-            turno: turnoVal,
-            nie: nieVal,
-            primerNombre: (document.getElementById("est-primer-nombre").value || "").trim(),
-            segundoNombre: (document.getElementById("est-segundo-nombre").value || "").trim(),
-            primerApellido: (document.getElementById("est-primer-apellido").value || "").trim(),
-            segundoApellido: (document.getElementById("est-segundo-apellido").value || "").trim(),
-            fechaNacimiento: (document.getElementById("est-fecha-nac").value || "").trim(),
-            edad: edadCalculada,
-            sexo: (document.getElementById("est-sexo").value || "").trim(),
-            correoEstudiante: correoGenerado || (nieVal ? nieVal + "@clases.edu.sv" : ""),
-            nombreResponsable: (document.getElementById("resp-nombre-completo").value || "").trim(),
-            parentesco: parentescoVal,
-            telefonoPrincipal: telPrincipalFormateado,
-            telefonoAlternativo: telAltFormateado,
-            correoResponsable: (document.getElementById("resp-correo").value || "").trim(),
-            personaAutorizadaRetiro: (document.getElementById("resp-persona-retiro").value || "").trim(),
-            actualizadoEn: new Date().toISOString()
-        };
-
-        var lista = listaActual.slice();
-        var esEdicion = false;
-
-        if (idActual) {
-            lista = lista.map(function(item) {
-                if (item.id === idActual) {
-                    esEdicion = true;
-                    return registro;
-                }
-                return item;
-            });
-        }
-
-        if (!esEdicion) {
-            lista.unshift(registro);
-        }
-
-        guardarRegistros(lista);
-        enviarEstudianteSheetEsposa({
-            accion: esEdicion ? "actualizar" : "guardar",
-            registro: registro
-        });
-
-        window.limpiarFormularioEsposa();
-        window.renderizarOpcionesSeccionesEsposa();
-        window.actualizarSugerenciasParentescoEsposa(parentescoVal);
-        window.renderizarTablaEsposa();
-
-        if (msgEl) {
-            msgEl.style.color = "#0f766e";
-            msgEl.textContent = esEdicion
-                ? "Registro actualizado correctamente."
-                : "Registro guardado correctamente en la tabla.";
-        }
-    };
-
-    window.editarRegistroEsposa = function(id) {
-        var lista = obtenerRegistros();
-        var encontrado = null;
-        for (var i = 0; i < lista.length; i++) {
-            if (lista[i].id === id) {
-                encontrado = lista[i];
-                break;
-            }
-        }
-        if (!encontrado) return;
-
-        var cfg = obtenerConfigSecciones();
-        var cfgMod = false;
-        if (encontrado.grado && agregarUnico(cfg.grados, encontrado.grado)) cfgMod = true;
-        if (encontrado.seccion && agregarUnico(cfg.secciones, encontrado.seccion)) cfgMod = true;
-        if (encontrado.turno && agregarUnico(cfg.turnos, encontrado.turno)) cfgMod = true;
-        if (cfgMod) guardarConfigSecciones(cfg);
-
-        window.renderizarOpcionesSeccionesEsposa({
-            grado: encontrado.grado || "",
-            seccion: encontrado.seccion || "",
-            turno: encontrado.turno || ""
-        });
-        window.actualizarSugerenciasParentescoEsposa(encontrado.parentesco || "");
-
-        document.getElementById("esposa-registro-id").value = encontrado.id;
-        document.getElementById("est-grado").value = encontrado.grado || "";
-        document.getElementById("est-seccion").value = encontrado.seccion || "";
-        document.getElementById("est-turno").value = encontrado.turno || "";
-        document.getElementById("est-nie").value = encontrado.nie || "";
-        document.getElementById("est-primer-nombre").value = encontrado.primerNombre || "";
-        document.getElementById("est-segundo-nombre").value = encontrado.segundoNombre || "";
-        document.getElementById("est-primer-apellido").value = encontrado.primerApellido || "";
-        document.getElementById("est-segundo-apellido").value = encontrado.segundoApellido || "";
-        document.getElementById("est-fecha-nac").value = encontrado.fechaNacimiento || "";
-        document.getElementById("est-sexo").value = encontrado.sexo || "";
-        document.getElementById("resp-nombre-completo").value = encontrado.nombreResponsable || "";
-        document.getElementById("resp-parentesco").value = encontrado.parentesco || "";
-
-        var telP = document.getElementById("resp-tel-principal");
-        var telA = document.getElementById("resp-tel-alternativo");
-        if (telP) telP.value = formatear8Digitos(encontrado.telefonoPrincipal);
-        if (telA) telA.value = formatear8Digitos(encontrado.telefonoAlternativo);
-
-        document.getElementById("resp-correo").value = encontrado.correoResponsable || "";
-        document.getElementById("resp-persona-retiro").value = encontrado.personaAutorizadaRetiro || "";
-
-        window.calcularEdadEsposa();
-        window.actualizarCorreoEstudianteEsposa();
-
-        var badgeEl = document.getElementById("estado-edicion-esposa");
-        var btnGuardar = document.getElementById("btn-guardar-esposa");
-        var btnActualizar = document.getElementById("btn-actualizar-esposa");
-        if (badgeEl) {
-            badgeEl.textContent = "Modo: Editando registro";
-            badgeEl.style.background = "#fef3c7";
-            badgeEl.style.color = "#92400e";
-        }
-        if (btnGuardar) btnGuardar.style.display = "none";
-        if (btnActualizar) btnActualizar.style.display = "inline-block";
-
-        var formEl = document.getElementById("form-seguimiento-esposa");
-        if (formEl && typeof formEl.scrollIntoView === "function") {
-            formEl.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-    };
-
-    window.eliminarRegistroEsposa = function(id) {
-        if (!confirm("¿Deseas eliminar este registro de estudiante?")) return;
-
-        var lista = obtenerRegistros().filter(function(item) {
-            return item.id !== id;
-        });
-        guardarRegistros(lista);
-        enviarEstudianteSheetEsposa({
-            accion: "eliminar",
-            id: id
-        });
-
-        var idActual = (document.getElementById("esposa-registro-id") || {}).value || "";
-        if (idActual === id) {
-            window.limpiarFormularioEsposa();
-        }
-
-        window.actualizarSugerenciasParentescoEsposa();
-        window.renderizarTablaEsposa();
-
-        var msgEl = document.getElementById("msg-form-esposa");
-        if (msgEl) {
-            msgEl.style.color = "#b91c1c";
-            msgEl.textContent = "Registro eliminado.";
-        }
-    };
-
-    window.renderizarTablaEsposa = function() {
-        var tbody = document.getElementById("cuerpo-tabla-esposa");
-        var contadorEl = document.getElementById("contador-registros-esposa");
-        var filtroEl = document.getElementById("buscar-registro-esposa");
-        var fGradoEl = document.getElementById("filtro-grado-esposa");
-        var fSeccionEl = document.getElementById("filtro-seccion-esposa");
-        var fTurnoEl = document.getElementById("filtro-turno-esposa");
-        if (!tbody) return;
-
-        var filtroTexto = filtroEl ? (filtroEl.value || "").trim().toLowerCase() : "";
-        var fGrado = fGradoEl ? (fGradoEl.value || "").trim() : "";
-        var fSeccion = fSeccionEl ? (fSeccionEl.value || "").trim() : "";
-        var fTurno = fTurnoEl ? (fTurnoEl.value || "").trim() : "";
-
-        var lista = obtenerRegistros().filter(function(r) {
-            if (fGrado && r.grado !== fGrado) return false;
-            if (fSeccion && r.seccion !== fSeccion) return false;
-            if (fTurno && r.turno !== fTurno) return false;
-
-            if (!filtroTexto) return true;
-            var texto = [
-                r.grado,
-                r.seccion,
-                r.turno,
-                r.nie,
-                r.correoEstudiante,
-                r.primerNombre,
-                r.segundoNombre,
-                r.primerApellido,
-                r.segundoApellido,
-                r.nombreResponsable,
-                r.parentesco,
-                r.telefonoPrincipal,
-                r.telefonoAlternativo,
-                r.personaAutorizadaRetiro
-            ].join(" ").toLowerCase();
-            return texto.indexOf(filtroTexto) !== -1;
-        });
-
-        if (contadorEl) contadorEl.textContent = String(lista.length);
-
-        if (lista.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="12" style="padding: 14px; text-align: center; color: #64748b;">Aún no hay registros que coincidan con el filtro.</td></tr>';
-            return;
-        }
-
-        var filas = lista.map(function(r) {
-            var nombreEst = [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido]
-                .filter(Boolean)
-                .join(" ");
-            var telP = formatear8Digitos(r.telefonoPrincipal) || r.telefonoPrincipal || "";
-            var telA = formatear8Digitos(r.telefonoAlternativo) || r.telefonoAlternativo || "";
-            var telComb = telP + (telA ? " / " + telA : "");
-            var respComb = r.nombreResponsable + (r.parentesco ? " (" + r.parentesco + ")" : "");
-            var ubicacionComb = [r.grado, r.seccion ? "Sec. " + r.seccion : "", r.turno]
-                .filter(Boolean)
-                .join(" · ");
-            var correoEst = r.correoEstudiante || (r.nie ? r.nie + "@clases.edu.sv" : "—");
-
-            return (
-                '<tr style="border-bottom: 1px solid #e2e8f0;">' +
-                    '<td style="padding: 8px; font-weight: 700; color: #0369a1;">' + escaparTexto(ubicacionComb || "—") + '</td>' +
-                    '<td style="padding: 8px; font-weight: 700;">' + escaparTexto(r.nie) + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(nombreEst) + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(r.fechaNacimiento) + '</td>' +
-                    '<td style="padding: 8px; font-weight: 700;">' + escaparTexto(r.edad) + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(r.sexo) + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(correoEst) + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(respComb) + '</td>' +
-                    '<td style="padding: 8px; white-space: nowrap;">' + escaparTexto(telComb) + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(r.correoResponsable || "—") + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(r.personaAutorizadaRetiro) + '</td>' +
-                    '<td style="padding: 8px; white-space: nowrap;">' +
-                        '<button type="button" onclick="window.editarRegistroEsposa(\'' + escaparTexto(r.id) + '\')" style="background: #f59e0b; color: #ffffff; border: none; padding: 5px 9px; border-radius: 5px; cursor: pointer; margin-right: 4px; font-size: 0.8rem;">Editar</button>' +
-                        '<button type="button" onclick="window.eliminarRegistroEsposa(\'' + escaparTexto(r.id) + '\')" style="background: #dc2626; color: #ffffff; border: none; padding: 5px 9px; border-radius: 5px; cursor: pointer; font-size: 0.8rem;">Eliminar</button>' +
-                    '</td>' +
-                '</tr>'
-            );
-        });
-
-        tbody.innerHTML = filas.join("");
-    };
-
-    window.desbloquearModuloEsposa = function() {
-        var inputEl = document.getElementById("input-clave-esposa");
-        var msgEl = document.getElementById("msg-clave-esposa");
-        var barClave = document.getElementById("bloque-clave-esposa");
-        var areaPrivada = document.getElementById("contenido-desbloqueado-esposa");
-        if (!inputEl || !barClave || !areaPrivada) return;
-
-        var claveIngresada = inputEl.value.trim();
-        if (claveIngresada === window.CLAVE_MODULO_ESPOSA) {
-            inputEl.value = "";
-            if (msgEl) msgEl.textContent = "";
-            barClave.style.display = "none";
-            areaPrivada.style.display = "block";
-            window.renderizarOpcionesSeccionesEsposa();
-            window.renderizarTablaEsposa();
-        } else {
-            if (msgEl) msgEl.textContent = "❌ Contraseña incorrecta.";
-            inputEl.value = "";
-            inputEl.focus();
-        }
-    };
-
-    window.bloquearModuloEsposa = function() {
-        var inputEl = document.getElementById("input-clave-esposa");
-        var msgEl = document.getElementById("msg-clave-esposa");
-        var barClave = document.getElementById("bloque-clave-esposa");
-        var areaPrivada = document.getElementById("contenido-desbloqueado-esposa");
-        if (areaPrivada) areaPrivada.style.display = "none";
-        if (barClave) barClave.style.display = "flex";
-        if (msgEl) msgEl.textContent = "";
-        if (inputEl) inputEl.value = "";
-    };
-
-    document.addEventListener("DOMContentLoaded", function() {
-        window.renderizarOpcionesSeccionesEsposa();
-        window.renderizarTablaEsposa();
+    setVal("esposa-registro-id", reg.id);
+    setVal("est-grado", reg.grado);
+    setVal("est-seccion", reg.seccion);
+    setVal("est-turno", reg.turno);
+    setVal("est-nie", reg.nie);
+    setVal("est-primer-nombre", reg.primerNombre);
+    setVal("est-segundo-nombre", reg.segundoNombre);
+    setVal("est-primer-apellido", reg.primerApellido);
+    setVal("est-segundo-apellido", reg.segundoApellido);
+    setVal("est-fecha-nac", reg.fechaNacimiento);
+    setVal("est-edad", reg.edad || calcularEdadDesdeFecha(reg.fechaNacimiento));
+    setVal("est-sexo", reg.sexo);
+    setVal("est-correo", reg.correoEstudiante);
+    setVal("resp-nombre-completo", reg.nombreResponsable);
+    setVal("resp-dui", reg.duiResponsable);
+    setVal("resp-parentesco", reg.parentesco);
+    setVal("resp-tel-principal", reg.telefonoPrincipal);
+    setVal("resp-tel-alternativo", reg.telefonoAlternativo);
+    setVal("resp-correo", reg.correoResponsable);
+    setVal("resp-persona-retiro", reg.personaAutorizadaRetiro);
+
+    const badgeModo = document.getElementById("estado-edicion-esposa");
+    if (badgeModo) badgeModo.textContent = "Modo: Editando registro";
+
+    const btnGuardar = document.getElementById("btn-guardar-esposa");
+    const btnActualizar = document.getElementById("btn-actualizar-esposa");
+    if (btnGuardar) btnGuardar.style.display = "none";
+    if (btnActualizar) btnActualizar.style.display = "inline-block";
+
+    const msgForm = document.getElementById("msg-form-esposa");
+    if (msgForm) msgForm.textContent = "✏️ Editando registro de " + (reg.nombreCompleto || reg.nie || "estudiante") + ".";
+
+    const formEl = document.getElementById("form-seguimiento-esposa");
+    if (formEl && formEl.scrollIntoView) {
+      formEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  };
+
+  window.eliminarRegistroEsposa = function (id) {
+    const reg = window.registrosEsposa.find(r => String(r.id) === String(id));
+    const etiqueta = reg ? (reg.nombreCompleto || reg.nie || id) : id;
+    if (!confirm("¿Desea eliminar el registro de " + etiqueta + "?")) return;
+
+    window.registrosEsposa = window.registrosEsposa.filter(r => String(r.id) !== String(id));
+    guardarEstadoLocal();
+    window.renderizarTablaEsposa();
+
+    enviarASheetsEsposa("eliminar", { id: String(id) });
+
+    const msgForm = document.getElementById("msg-form-esposa");
+    if (msgForm) msgForm.textContent = "🗑️ Registro eliminado.";
+  };
+
+  window.renderizarTablaEsposa = function () {
+    const tbody = document.getElementById("cuerpo-tabla-esposa");
+    const contador = document.getElementById("contador-registros-esposa");
+    if (!tbody) return;
+
+    const fGrado = normalizarTexto(document.getElementById("filtro-grado-esposa")?.value || "");
+    const fSeccion = normalizarTexto(document.getElementById("filtro-seccion-esposa")?.value || "");
+    const fTurno = normalizarTexto(document.getElementById("filtro-turno-esposa")?.value || "");
+    const textoBuscado = normalizarTexto(document.getElementById("buscar-registro-esposa")?.value || "");
+
+    const filtrados = window.registrosEsposa.filter(r => {
+      if (fGrado && normalizarTexto(r.grado) !== fGrado) return false;
+      if (fSeccion && normalizarTexto(r.seccion) !== fSeccion) return false;
+      if (fTurno && normalizarTexto(r.turno) !== fTurno) return false;
+
+      if (textoBuscado) {
+        const bolsa = normalizarTexto([
+          r.grado,
+          r.seccion,
+          r.turno,
+          r.nie,
+          r.nombreCompleto,
+          r.primerNombre,
+          r.segundoNombre,
+          r.primerApellido,
+          r.segundoApellido,
+          r.nombreResponsable,
+          r.duiResponsable,
+          r.parentesco,
+          r.telefonoPrincipal,
+          r.personaAutorizadaRetiro
+        ].join(" "));
+        if (!bolsa.includes(textoBuscado)) return false;
+      }
+      return true;
     });
+
+    if (contador) contador.textContent = filtrados.length;
+
+    if (!filtrados.length) {
+      tbody.innerHTML = '<tr><td colspan="12" style="padding: 14px; text-align: center; color: #64748b;">No hay registros que coincidan con el filtro actual.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtrados.map(r => {
+      const nombreEst = r.nombreCompleto || construirNombreCompleto(r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido) || "—";
+      const edadCalc = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
+      const telCombinado = r.telefonoAlternativo
+        ? `${escapeHtml(r.telefonoPrincipal)} / ${escapeHtml(r.telefonoAlternativo)}`
+        : escapeHtml(r.telefonoPrincipal || "—");
+
+      return `
+        <tr style="border-bottom: 1px solid #e2e8f0;">
+          <td style="padding: 8px; white-space: nowrap;">
+            <strong>${escapeHtml(r.grado || "—")}</strong><br>
+            <span style="color: #475569; font-size: 0.78rem;">Sec. ${escapeHtml(r.seccion || "—")} · ${escapeHtml(r.turno || "—")}</span>
+          </td>
+          <td style="padding: 8px; font-weight: 700; color: #0f172a;">${escapeHtml(r.nie || "—")}</td>
+          <td style="padding: 8px;">${escapeHtml(nombreEst)}</td>
+          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(r.fechaNacimiento || "—")}</td>
+          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(edadCalc)}</td>
+          <td style="padding: 8px;">${escapeHtml(r.sexo || "—")}</td>
+          <td style="padding: 8px;">${escapeHtml(r.correoEstudiante || "—")}</td>
+          <td style="padding: 8px;">
+            <strong>${escapeHtml(r.nombreResponsable || "—")}</strong><br>
+            <span style="color: #0369a1; font-size: 0.78rem; font-weight: 600;">DUI: ${escapeHtml(r.duiResponsable || "—")}</span><br>
+            <span style="color: #475569; font-size: 0.78rem;">${escapeHtml(r.parentesco || "—")}</span>
+          </td>
+          <td style="padding: 8px;">${telCombinado}</td>
+          <td style="padding: 8px;">${escapeHtml(r.correoResponsable || "—")}</td>
+          <td style="padding: 8px;">${escapeHtml(r.personaAutorizadaRetiro || "—")}</td>
+          <td style="padding: 8px; white-space: nowrap;">
+            <button type="button" onclick="window.editarRegistroEsposa('${escapeHtml(r.id)}');" style="padding: 4px 8px; border: 1px solid #0284c7; border-radius: 5px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem; margin-right: 4px;">Editar</button>
+            <button type="button" onclick="window.eliminarRegistroEsposa('${escapeHtml(r.id)}');" style="padding: 4px 8px; border: 1px solid #fca5a5; border-radius: 5px; background: #fef2f2; color: #b91c1c; font-weight: 700; cursor: pointer; font-size: 0.78rem;">Eliminar</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  };
+
+  cargarEstadoLocal();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", sincronizarSelectsOpciones);
+  } else {
+    sincronizarSelectsOpciones();
+  }
 })();
 </script>
 </body>
