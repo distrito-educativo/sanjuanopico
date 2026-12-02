@@ -10804,7 +10804,6 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                             </div>
                         </div>
 <!-- ========================================== -->
-<!-- ========================================== -->
 <!-- MODULO ESPOSA -->
 <!-- ========================================== -->
 
@@ -16682,10 +16681,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       },
       correoResponsable: { label: "Correo Responsable", render: r => escapeHtml(r.correoResponsable || "—") },
       personaAutorizadaRetiro: { label: "Autorizado Retiro", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
-      firma: {
-        label: "Firma",
-        render: () => `<div style="min-width: 120px; height: 22px; border-bottom: 1px solid #475569;"></div>`
-      }
+      firma: { label: "Firma", render: () => `<span style="display: inline-block; min-width: 110px;">&nbsp;</span>` }
     };
 
     const colsActivas = seleccionados.map(key => definicionColumnas[key]).filter(Boolean);
