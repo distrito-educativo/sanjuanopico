@@ -10814,6 +10814,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 <!-- ========================================== -->
 <!-- ========================================== -->
 <!-- ========================================== -->
+<!-- ========================================== -->
 <!-- MODULO ESPOSA -->
 <!-- ========================================== -->
 
@@ -11015,12 +11016,12 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 
                     <div>
                         <label for="resp-tel-principal" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono principal con WhatsApp *</label>
-                        <input type="tel" id="resp-tel-principal" required placeholder="+503 7759-8631" onfocus="if(window.bloquearDigitosTelefonoSV) window.bloquearDigitosTelefonoSV(this, true);" onkeydown="if(window.restringirTeclaTelefonoSV) window.restringirTeclaTelefonoSV(event, this);" oninput="if(window.bloquearDigitosTelefonoSV) window.bloquearDigitosTelefonoSV(this, true);" onblur="if(window.bloquearDigitosTelefonoSV) window.bloquearDigitosTelefonoSV(this, false);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="tel" id="resp-tel-principal" required maxlength="9" inputmode="numeric" placeholder="7759-8631" onkeydown="if(window.restringirTeclaTelefono8) window.restringirTeclaTelefono8(event, this);" oninput="if(window.formatearTelefono8) window.formatearTelefono8(this);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
                         <label for="resp-tel-alternativo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono alternativo</label>
-                        <input type="tel" id="resp-tel-alternativo" placeholder="+503 7000-0000" onfocus="if(window.bloquearDigitosTelefonoSV) window.bloquearDigitosTelefonoSV(this, true);" onkeydown="if(window.restringirTeclaTelefonoSV) window.restringirTeclaTelefonoSV(event, this);" oninput="if(window.bloquearDigitosTelefonoSV) window.bloquearDigitosTelefonoSV(this, true);" onblur="if(window.bloquearDigitosTelefonoSV) window.bloquearDigitosTelefonoSV(this, false);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="tel" id="resp-tel-alternativo" maxlength="9" inputmode="numeric" placeholder="7000-0000" onkeydown="if(window.restringirTeclaTelefono8) window.restringirTeclaTelefono8(event, this);" oninput="if(window.formatearTelefono8) window.formatearTelefono8(this);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
@@ -11095,7 +11096,6 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 <!-- ========================================== -->
 <!-- FIN MODULO ESPOSA -->
 <!-- ========================================== -->
-
                     <!-- ========================================== -->
                     <!-- FORMULARIOS (Ocultos inicialmente)         -->
                     <!-- ========================================== -->
@@ -15850,28 +15850,18 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             .replace(/"/g, "&quot;");
     }
 
-    function extraer8DigitosSV(valor) {
-        var raw = String(valor || "").trim();
-        if (!raw || raw === "+503") return "";
-        var soloDigitos = raw.replace(/\D+/g, "");
-        if (soloDigitos.indexOf("503") === 0 && soloDigitos.length > 8) {
-            soloDigitos = soloDigitos.slice(3);
-        }
-        return soloDigitos.slice(0, 8);
+    function extraer8Digitos(valor) {
+        return String(valor || "").replace(/\D+/g, "").slice(0, 8);
     }
 
-    function formatear8DigitosSV(digitos8, mantenerPrefijoVacio) {
-        var d = String(digitos8 || "").replace(/\D+/g, "").slice(0, 8);
-        if (!d) {
-            return mantenerPrefijoVacio ? "+503 " : "";
-        }
-        if (d.length <= 4) {
-            return "+503 " + d;
-        }
-        return "+503 " + d.slice(0, 4) + "-" + d.slice(4);
+    function formatear8Digitos(digitos) {
+        var d = extraer8Digitos(digitos);
+        if (!d) return "";
+        if (d.length <= 4) return d;
+        return d.slice(0, 4) + "-" + d.slice(4);
     }
 
-    window.restringirTeclaTelefonoSV = function(e, inputEl) {
+    window.restringirTeclaTelefono8 = function(e, inputEl) {
         if (!e || !inputEl) return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -15899,18 +15889,17 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         if (typeof inputEl.selectionStart === "number" && typeof inputEl.selectionEnd === "number") {
             seleccion = inputEl.value.slice(inputEl.selectionStart, inputEl.selectionEnd);
         }
-        var digitosSeleccionados = extraer8DigitosSV(seleccion).length;
-        var digitosActuales = extraer8DigitosSV(inputEl.value).length;
+        var digitosSeleccionados = extraer8Digitos(seleccion).length;
+        var digitosActuales = extraer8Digitos(inputEl.value).length;
 
         if ((digitosActuales - digitosSeleccionados) >= 8) {
             e.preventDefault();
         }
     };
 
-    window.bloquearDigitosTelefonoSV = function(inputEl, mantenerPrefijoVacio) {
+    window.formatearTelefono8 = function(inputEl) {
         if (!inputEl) return "";
-        var digitos = extraer8DigitosSV(inputEl.value);
-        var formateado = formatear8DigitosSV(digitos, mantenerPrefijoVacio);
+        var formateado = formatear8Digitos(inputEl.value);
         if (inputEl.value !== formateado) {
             inputEl.value = formateado;
         }
@@ -16126,33 +16115,27 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         }
 
         var telPrincipalEl = document.getElementById("resp-tel-principal");
-        var digitosPrincipal = extraer8DigitosSV(telPrincipalEl ? telPrincipalEl.value : "");
+        var digitosPrincipal = extraer8Digitos(telPrincipalEl ? telPrincipalEl.value : "");
         if (digitosPrincipal.length !== 8) {
-            if (telPrincipalEl) {
-                telPrincipalEl.value = formatear8DigitosSV(digitosPrincipal, true);
-            }
             mostrarAdvertenciaFormulario(
-                "El teléfono principal debe llevar 8 dígitos (ejemplo: +503 7759-8631).",
+                "El teléfono principal debe llevar 8 dígitos (ejemplo: 7759-8631).",
                 telPrincipalEl
             );
             return;
         }
 
         var telAltEl = document.getElementById("resp-tel-alternativo");
-        var digitosAlt = extraer8DigitosSV(telAltEl ? telAltEl.value : "");
+        var digitosAlt = extraer8Digitos(telAltEl ? telAltEl.value : "");
         if (digitosAlt.length > 0 && digitosAlt.length !== 8) {
-            if (telAltEl) {
-                telAltEl.value = formatear8DigitosSV(digitosAlt, true);
-            }
             mostrarAdvertenciaFormulario(
-                "Si escribes el teléfono alternativo, debe llevar 8 dígitos (ejemplo: +503 7759-8631) o dejarse vacío.",
+                "Si escribes el teléfono alternativo, debe llevar 8 dígitos (ejemplo: 7759-8631) o dejarse vacío.",
                 telAltEl
             );
             return;
         }
 
-        var telPrincipalFormateado = formatear8DigitosSV(digitosPrincipal, false);
-        var telAltFormateado = digitosAlt.length === 8 ? formatear8DigitosSV(digitosAlt, false) : "";
+        var telPrincipalFormateado = formatear8Digitos(digitosPrincipal);
+        var telAltFormateado = digitosAlt.length === 8 ? formatear8Digitos(digitosAlt) : "";
         if (telPrincipalEl) telPrincipalEl.value = telPrincipalFormateado;
         if (telAltEl) telAltEl.value = telAltFormateado;
 
@@ -16300,8 +16283,8 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
 
         var telP = document.getElementById("resp-tel-principal");
         var telA = document.getElementById("resp-tel-alternativo");
-        if (telP) telP.value = formatear8DigitosSV(extraer8DigitosSV(encontrado.telefonoPrincipal), false) || encontrado.telefonoPrincipal || "";
-        if (telA) telA.value = formatear8DigitosSV(extraer8DigitosSV(encontrado.telefonoAlternativo), false) || encontrado.telefonoAlternativo || "";
+        if (telP) telP.value = formatear8Digitos(encontrado.telefonoPrincipal);
+        if (telA) telA.value = formatear8Digitos(encontrado.telefonoAlternativo);
 
         document.getElementById("resp-correo").value = encontrado.correoResponsable || "";
         document.getElementById("resp-persona-retiro").value = encontrado.personaAutorizadaRetiro || "";
@@ -16399,8 +16382,8 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             var nombreEst = [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido]
                 .filter(Boolean)
                 .join(" ");
-            var telP = formatear8DigitosSV(extraer8DigitosSV(r.telefonoPrincipal), false) || r.telefonoPrincipal || "";
-            var telA = formatear8DigitosSV(extraer8DigitosSV(r.telefonoAlternativo), false) || r.telefonoAlternativo || "";
+            var telP = formatear8Digitos(r.telefonoPrincipal) || r.telefonoPrincipal || "";
+            var telA = formatear8Digitos(r.telefonoAlternativo) || r.telefonoAlternativo || "";
             var telComb = telP + (telA ? " / " + telA : "");
             var respComb = r.nombreResponsable + (r.parentesco ? " (" + r.parentesco + ")" : "");
             var ubicacionComb = [r.grado, r.seccion ? "Sec. " + r.seccion : "", r.turno]
