@@ -10622,28 +10622,34 @@
         body * {
             visibility: hidden;
         }
-        #modulo-estudiantes-esposa,
-        #modulo-estudiantes-esposa *,
         #dashboard-menu,
         #dashboard-menu *,
+        #contenedor-formulario,
+        #contenedor-formulario *,
+        #modulo-asistencia,
+        #modulo-asistencia *,
+        #modulo-estadisticas,
+        #modulo-estadisticas *,
+        #contenedor-incidencias,
+        #contenedor-incidencias *,
         .no-print,
         .no-print * {
             display: none !important;
             visibility: hidden !important;
         }
-        #area-imprimible-est,
-        #area-imprimible-est * {
+        #modulo-estudiantes-esposa,
+        #modulo-estudiantes-esposa * {
             visibility: visible;
         }
-        #area-imprimible-est {
+        #modulo-estudiantes-esposa {
             display: block !important;
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            margin: 0;
-            padding: 15px;
-            box-shadow: none;
+            position: static !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 15px !important;
+            border: none !important;
+            background: #ffffff !important;
+            box-shadow: none !important;
         }
     }
 </style>
@@ -10654,7 +10660,7 @@
                                 <span class="badge" style="background: #D4AF37; color: #0A2540; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">DIARIO</span>
                                 <h3 style="margin-top: 10px; color: #0A2540;">Reporte de Asistencia</h3>
                                 <p style="color: var(--text-muted); font-size: 10pt; margin-top: 10px;">Informe sobre el control de asistencia del personal docente y validación de justificaciones correspondientes.</p>
-                                <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('modulo-estudiantes-esposa').style.display='none'; document.getElementById('modulo-asistencia').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #0A2540; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;">
+                                <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('modulo-asistencia').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #0A2540; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;">
                                     📝 Iniciar Reporte
                                 </button>
                             </div>
@@ -10663,7 +10669,7 @@
                                 <span class="badge" style="background: #0A2540; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">ACOMPAÑAMIENTO</span>
                                 <h3 style="margin-top: 10px; color: #0A2540;">Rendimiento Distrital</h3>
                                 <p style="color: var(--text-muted); font-size: 10pt; margin-top: 10px;">Consulta gráficas estadísticas de asistencia por rangos de fecha y exporta el reporte a PDF oficial.</p>
-                                <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('modulo-estudiantes-esposa').style.display='none'; document.getElementById('modulo-estadisticas').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #0A2540; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;">
+                                <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('modulo-estadisticas').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #0A2540; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;">
                                     📊 Ver Estadísticas
                                 </button>
                             </div>
@@ -10672,7 +10678,7 @@
                                 <span class="badge" style="background: #D4AF37; color: #0A2540; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">URGENTE</span>
                                 <h3 style="margin-top: 10px; color: #0A2540;">Reporte de Lluvias</h3>
                                 <p style="color: var(--text-muted); font-size: 10pt; margin-top: 10px;">Informe oficial de incidencias en infraestructura y daños por eventos climáticos.</p>
-                                <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('modulo-estudiantes-esposa').style.display='none'; document.getElementById('contenedor-formulario').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #0A2540; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;">
+                                <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('contenedor-formulario').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #0A2540; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;">
                                     📝 Iniciar Reporte
                                 </button>
                             </div>
@@ -10681,7 +10687,7 @@
     <span class="badge" style="background: #ea580c; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">PRIORIDAD ALTA</span>
     <h3 style="margin-top: 10px; color: #0A2540;">Alerta de Incidencias</h3>
     <p style="color: var(--text-muted); font-size: 10pt; margin-top: 10px;">Reporte inmediato (desde las 6:45 a.m.) sobre situaciones críticas o eventos que requieran intervención distrital urgente.</p>
-    <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('modulo-estudiantes-esposa').style.display='none'; document.getElementById('contenedor-incidencias').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #ea580c; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;" onmouseover="this.style.background='#c2410c'" onmouseout="this.style.background='#ea580c'">
+    <button type="button" onclick="document.getElementById('dashboard-menu').style.display='none'; document.getElementById('contenedor-incidencias').style.display='block'; window.scrollTo(0,0);" style="margin-top: 15px; background: #ea580c; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s;" onmouseover="this.style.background='#c2410c'" onmouseout="this.style.background='#ea580c'">
         🚨 Iniciar Alerta
     </button>
 </div>
@@ -10841,18 +10847,23 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 <!-- MODULO ESPOSA -->
 <!-- ========================================== -->
 
-<div id="modulo-estudiantes-esposa" class="dde-container-box no-print" style="display: none; border-left-color: #0284c7; background-color: #f0f9ff; margin-top: 24px;">
-    <h3 style="color: #0369a1; border-bottom: 2px solid #e0f2fe; padding-bottom: 10px; margin-top: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">🔐 Acceso Privado: Seguimiento de Estudiantes</h3>
-    <p style="color: #0c4a6e; margin-bottom: 16px; font-size: 0.95rem; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">Espacio protegido con contraseña individual para el registro y control de estudiantes asignados del año escolar.</p>
+<div id="modulo-estudiantes-esposa" class="dde-container-box" style="border-left-color: #0284c7; background-color: #f0f9ff; margin-top: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 2px solid #e0f2fe; padding-bottom: 10px; margin-bottom: 12px;">
+        <h3 style="color: #0369a1; margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">🔐 Acceso Privado: Seguimiento de Estudiantes</h3>
+        <button type="button" class="no-print" onclick="window.print()" style="padding: 7px 14px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.85rem;">
+            🖨️ Imprimir Módulo
+        </button>
+    </div>
+    <p class="no-print" style="color: #0c4a6e; margin-bottom: 16px; font-size: 0.95rem; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">Espacio protegido con contraseña individual para el registro y control de estudiantes asignados del año escolar.</p>
 
-    <div id="bloque-clave-esposa" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+    <div id="bloque-clave-esposa" class="no-print" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
         <input type="password" id="input-clave-esposa" placeholder="Ingrese contraseña de acceso" onkeypress="if(event.key==='Enter'){ event.preventDefault(); if(window.desbloquearModuloEsposa) window.desbloquearModuloEsposa(); }" style="padding: 9px 12px; border: 1px solid #7dd3fc; border-radius: 6px; background: #ffffff; color: #0f172a; font-size: 0.92rem; min-width: 240px;">
         <button type="button" onclick="if(window.desbloquearModuloEsposa) window.desbloquearModuloEsposa();" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.9rem;">🔓 Desbloquear Módulo</button>
         <span id="msg-clave-esposa" style="font-size: 0.86rem; font-weight: 700; color: #b91c1c;"></span>
     </div>
 
     <div id="contenido-desbloqueado-esposa" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid #bae6fd;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+        <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
             <span style="font-weight: 700; color: #0369a1;">✅ Acceso concedido. Listo para configurar el formulario, la tabla y su Google Sheets independiente.</span>
             <button type="button" onclick="if(window.bloquearModuloEsposa) window.bloquearModuloEsposa();" style="padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.84rem;">🔒 Bloquear</button>
         </div>
@@ -10865,13 +10876,13 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                         Código de infraestructura: <strong>11031</strong> · Municipio de La Libertad Oeste, Distrito de Colón
                     </div>
                 </div>
-                <span id="estado-edicion-esposa" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
+                <span id="estado-edicion-esposa" class="no-print" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
                     Modo: Nuevo registro
                 </span>
             </div>
 
             <!-- Configuración de grados, secciones y turnos atendidos por la docente -->
-            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
+            <div class="no-print" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
                     <h4 style="margin: 0; color: #0369a1; font-size: 0.95rem;">
                         ⚙️ Programación de Grados, Secciones y Turnos Asignados
@@ -10935,7 +10946,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                 <div id="chips-opciones-esposa" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;"></div>
             </div>
 
-            <form id="form-seguimiento-esposa" novalidate onsubmit="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 18px;">
+            <form id="form-seguimiento-esposa" class="no-print" novalidate onsubmit="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 18px;">
                 <input type="hidden" id="esposa-registro-id" value="">
 
                 <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
@@ -11072,7 +11083,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     <h4 style="margin: 0; color: #0f172a;">
                         Tabla de Control de Estudiantes (<span id="contador-registros-esposa">0</span>)
                     </h4>
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                    <div class="no-print" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
                         <select id="filtro-grado-esposa" onchange="if(window.renderizarTablaEsposa) window.renderizarTablaEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
                             <option value="">Todos los grados</option>
                         </select>
@@ -11101,7 +11112,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                                 <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Tel. WhatsApp / Alt.</th>
                                 <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Resp.</th>
                                 <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Autorizado Retiro</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Acciones</th>
+                                <th class="no-print" style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="cuerpo-tabla-esposa">
