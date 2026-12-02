@@ -10804,6 +10804,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                             </div>
                         </div>
 <!-- ========================================== -->
+<!-- ========================================== -->
 <!-- MODULO ESPOSA -->
 <!-- ========================================== -->
 
@@ -11189,7 +11190,9 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correlativo" checked> N.°</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="nie" checked> NIE</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="apellidosNombres" checked> Apellidos y Nombres</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="seccionTurno" checked> Grado / Sección / Turno</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="grado" checked> Grado</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="seccion" checked> Sección</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="turno" checked> Turno</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="fechaNacimiento"> Fecha de nacimiento</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="edad"> Edad</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="sexo"> Sexo</label>
@@ -16573,7 +16576,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
   };
 
   window.marcarColumnasPdfEsposa = function (modo) {
-    const camposBasicos = ["correlativo", "nie", "apellidosNombres", "seccionTurno", "edad", "sexo", "correoEstudiante"];
+    const camposBasicos = ["correlativo", "nie", "apellidosNombres", "grado", "seccion", "turno", "edad", "sexo", "correoEstudiante"];
     document.querySelectorAll(".chk-campo-pdf-esposa").forEach(chk => {
       if (modo === true) {
         chk.checked = true;
@@ -16659,7 +16662,9 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       correlativo: { label: "N.°", render: (_, idx) => String(idx + 1) },
       nie: { label: "NIE", render: r => escapeHtml(r.nie || "—") },
       apellidosNombres: { label: "Apellidos y Nombres", render: r => `<strong>${escapeHtml(formatearApellidosYNombres(r))}</strong>` },
-      seccionTurno: { label: "Grado / Sec. / Turno", render: r => `${escapeHtml(r.grado || "—")} · ${escapeHtml(r.seccion || "—")} (${escapeHtml(r.turno || "—")})` },
+      grado: { label: "Grado", render: r => escapeHtml(r.grado || "—") },
+      seccion: { label: "Sección", render: r => escapeHtml(r.seccion || "—") },
+      turno: { label: "Turno", render: r => escapeHtml(r.turno || "—") },
       fechaNacimiento: { label: "F. Nac.", render: r => escapeHtml(r.fechaNacimiento || "—") },
       edad: { label: "Edad", render: r => escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—") },
       sexo: { label: "Sexo", render: r => escapeHtml(r.sexo || "—") },
