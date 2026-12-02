@@ -15729,6 +15729,7 @@ function reproducirShort(idContenedor, idVideo) {
 
 <script>
 window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
+window.URL_PORTAL_DISTRITAL_GS = "https://script.google.com/macros/s/AKfycbyHJ2NmRMrIiXsje0E4FeqcHsBgfAum67rj9mFqJvWzchRrx3oPCkr-0HOVGIFxkTrmvw/exec";
 
 (function() {
     var STORAGE_KEY_ESPOSA = "seguimiento_estudiantes_11031_v2";
@@ -15761,6 +15762,29 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         "Tutor/a legal",
         "Otro"
     ];
+
+    function enviarEstudianteSheetEsposa(payload) {
+        var url = window.URL_PORTAL_DISTRITAL_GS;
+        if (!url || url.indexOf("http") !== 0) return;
+
+        var cuerpo = Object.assign({
+            tipoFormulario: "seguimiento_estudiantes",
+            modulo: "estudiantes_esposa"
+        }, payload || {});
+
+        try {
+            fetch(url, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(cuerpo)
+            }).catch(function(err) {
+                console.error("Error enviando a Google Sheets:", err);
+            });
+        } catch (e) {
+            console.error("Excepción enviando a Google Sheets:", e);
+        }
+    }
 
     function obtenerConfigSecciones() {
         try {
@@ -16229,6 +16253,11 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         }
 
         guardarRegistros(lista);
+        enviarEstudianteSheetEsposa({
+            accion: esEdicion ? "actualizar" : "guardar",
+            registro: registro
+        });
+
         window.limpiarFormularioEsposa();
         window.renderizarOpcionesSeccionesEsposa();
         window.actualizarSugerenciasParentescoEsposa(parentescoVal);
@@ -16316,6 +16345,10 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             return item.id !== id;
         });
         guardarRegistros(lista);
+        enviarEstudianteSheetEsposa({
+            accion: "eliminar",
+            id: id
+        });
 
         var idActual = (document.getElementById("esposa-registro-id") || {}).value || "";
         if (idActual === id) {
