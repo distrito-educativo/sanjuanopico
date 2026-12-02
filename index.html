@@ -15442,10 +15442,10 @@ window.addEventListener('hashchange', mantenerUrlInmaculada);
     }, 350);
   }
 </script>
+
 <!-- =========================================================================
      FINALIZA ASISTENTE VIRTUAL OFICIAL Y SISTEMA DE NAVEGACIÓN SPA
      ========================================================================= -->
-
 <script>
 function reproducirShort(idContenedor, idVideo) {
   const contenedor = document.getElementById(idContenedor);
@@ -15461,41 +15461,6 @@ function reproducirShort(idContenedor, idVideo) {
     `;
   }
 }
-
-<script>
-window.CLAVE_MODULO_ESPOSA = "Esposa2026*";
-
-window.desbloquearModuloEsposa = function() {
-    var inputEl = document.getElementById("input-clave-esposa");
-    var msgEl = document.getElementById("msg-clave-esposa");
-    var barClave = document.getElementById("bloque-clave-esposa");
-    var areaPrivada = document.getElementById("contenido-desbloqueado-esposa");
-    if (!inputEl || !barClave || !areaPrivada) return;
-
-    var claveIngresada = inputEl.value.trim();
-    if (claveIngresada === window.CLAVE_MODULO_ESPOSA) {
-        inputEl.value = "";
-        if (msgEl) msgEl.textContent = "";
-        barClave.style.display = "none";
-        areaPrivada.style.display = "block";
-    } else {
-        if (msgEl) msgEl.textContent = "❌ Contraseña incorrecta.";
-        inputEl.value = "";
-        inputEl.focus();
-    }
-};
-
-window.bloquearModuloEsposa = function() {
-    var inputEl = document.getElementById("input-clave-esposa");
-    var msgEl = document.getElementById("msg-clave-esposa");
-    var barClave = document.getElementById("bloque-clave-esposa");
-    var areaPrivada = document.getElementById("contenido-desbloqueado-esposa");
-    if (areaPrivada) areaPrivada.style.display = "none";
-    if (barClave) barClave.style.display = "flex";
-    if (msgEl) msgEl.textContent = "";
-    if (inputEl) inputEl.value = "";
-};
-</script>
 </script>
 </body>
 </html>
