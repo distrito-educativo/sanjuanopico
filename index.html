@@ -15774,6 +15774,19 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     return "";
   }
 
+  function generarCorreoDesdeNie(nieValor) {
+    const nieLimpio = String(nieValor || "").trim().replace(/\s+/g, "");
+    if (!nieLimpio) return "";
+    return `${nieLimpio}@clases.edu.sv`;
+  }
+
+  window.actualizarCorreoEstudianteEsposa = function () {
+    const inputNie = document.getElementById("est-nie");
+    const inputCorreo = document.getElementById("est-correo");
+    if (!inputNie || !inputCorreo) return;
+    inputCorreo.value = generarCorreoDesdeNie(inputNie.value);
+  };
+
   function cargarEstadoLocal() {
     try {
       const rawReg = localStorage.getItem(STORAGE_KEY_REGISTROS);
@@ -15993,6 +16006,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
       cargarEstadoLocal();
       sincronizarSelectsOpciones();
+      window.actualizarCorreoEstudianteEsposa();
       window.renderizarTablaEsposa();
     } else {
       if (msgClave) msgClave.textContent = "Contraseña incorrecta. Intente nuevamente.";
@@ -16021,6 +16035,9 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     const edadInput = document.getElementById("est-edad");
     if (edadInput) edadInput.value = "";
+
+    const correoInput = document.getElementById("est-correo");
+    if (correoInput) correoInput.value = "";
 
     const badgeModo = document.getElementById("estado-edicion-esposa");
     if (badgeModo) badgeModo.textContent = "Modo: Nuevo registro";
@@ -16057,10 +16074,11 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
   window.guardarRegistroEsposa = function (event) {
     if (event && event.preventDefault) event.preventDefault();
 
+    window.actualizarCorreoEstudianteEsposa();
+    window.calcularEdadEsposa();
+
     const form = document.getElementById("form-seguimiento-esposa");
     if (form && !form.reportValidity()) return;
-
-    window.calcularEdadEsposa();
 
     const idExistente = (document.getElementById("esposa-registro-id")?.value || "").trim();
     const esEdicion = Boolean(idExistente);
@@ -16070,6 +16088,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     const segundoNombre = (document.getElementById("est-segundo-nombre")?.value || "").trim();
     const primerApellido = (document.getElementById("est-primer-apellido")?.value || "").trim();
     const segundoApellido = (document.getElementById("est-segundo-apellido")?.value || "").trim();
+    const nieValor = (document.getElementById("est-nie")?.value || "").trim();
+    const correoAuto = generarCorreoDesdeNie(nieValor);
 
     const registro = {
       id: idFinal,
@@ -16081,7 +16101,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       grado: (document.getElementById("est-grado")?.value || "").trim(),
       seccion: (document.getElementById("est-seccion")?.value || "").trim(),
       turno: (document.getElementById("est-turno")?.value || "").trim(),
-      nie: (document.getElementById("est-nie")?.value || "").trim(),
+      nie: nieValor,
       primerNombre: primerNombre,
       segundoNombre: segundoNombre,
       primerApellido: primerApellido,
@@ -16090,7 +16110,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       fechaNacimiento: (document.getElementById("est-fecha-nac")?.value || "").trim(),
       edad: (document.getElementById("est-edad")?.value || "").trim(),
       sexo: (document.getElementById("est-sexo")?.value || "").trim(),
-      correoEstudiante: (document.getElementById("est-correo")?.value || "").trim(),
+      correoEstudiante: correoAuto,
       nombreResponsable: (document.getElementById("resp-nombre-completo")?.value || "").trim(),
       duiResponsable: (document.getElementById("resp-dui")?.value || "").trim(),
       parentesco: (document.getElementById("resp-parentesco")?.value || "").trim(),
@@ -16114,12 +16134,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     enviarASheetsEsposa(esEdicion ? "actualizar" : "guardar", { registro: registro });
 
     const msgForm = document.getElementById("msg-form-esposa");
-    if (msgForm) {
-      msgForm.textContent = esEdicion
-        ? "✅ Registro actualizado y enviado a sincronización."
-        : "✅ Registro guardado y enviado a sincronización.";
-    }
-
     window.limpiarFormularioEsposa();
     if (msgForm) {
       msgForm.textContent = esEdicion
@@ -16152,7 +16166,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     setVal("est-fecha-nac", reg.fechaNacimiento);
     setVal("est-edad", reg.edad || calcularEdadDesdeFecha(reg.fechaNacimiento));
     setVal("est-sexo", reg.sexo);
-    setVal("est-correo", reg.correoEstudiante);
+    setVal("est-correo", reg.correoEstudiante || generarCorreoDesdeNie(reg.nie));
     setVal("resp-nombre-completo", reg.nombreResponsable);
     setVal("resp-dui", reg.duiResponsable);
     setVal("resp-parentesco", reg.parentesco);
@@ -16214,6 +16228,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
           r.seccion,
           r.turno,
           r.nie,
+          r.correoEstudiante || generarCorreoDesdeNie(r.nie),
           r.nombreCompleto,
           r.primerNombre,
           r.segundoNombre,
@@ -16240,6 +16255,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     tbody.innerHTML = filtrados.map(r => {
       const nombreEst = r.nombreCompleto || construirNombreCompleto(r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido) || "—";
       const edadCalc = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
+      const correoEst = r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—";
       const telCombinado = r.telefonoAlternativo
         ? `${escapeHtml(r.telefonoPrincipal)} / ${escapeHtml(r.telefonoAlternativo)}`
         : escapeHtml(r.telefonoPrincipal || "—");
@@ -16255,7 +16271,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
           <td style="padding: 8px; white-space: nowrap;">${escapeHtml(r.fechaNacimiento || "—")}</td>
           <td style="padding: 8px; white-space: nowrap;">${escapeHtml(edadCalc)}</td>
           <td style="padding: 8px;">${escapeHtml(r.sexo || "—")}</td>
-          <td style="padding: 8px;">${escapeHtml(r.correoEstudiante || "—")}</td>
+          <td style="padding: 8px;">${escapeHtml(correoEst)}</td>
           <td style="padding: 8px;">
             <strong>${escapeHtml(r.nombreResponsable || "—")}</strong><br>
             <span style="color: #0369a1; font-size: 0.78rem; font-weight: 600;">DUI: ${escapeHtml(r.duiResponsable || "—")}</span><br>
