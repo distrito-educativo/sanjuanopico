@@ -10812,6 +10812,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 <!-- ========================================== -->
 <!-- ========================================== -->
 <!-- ========================================== -->
+<!-- ========================================== -->
 <!-- MODULO ESPOSA -->
 <!-- ========================================== -->
 
@@ -11013,12 +11014,12 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 
                     <div>
                         <label for="resp-tel-principal" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono principal con WhatsApp *</label>
-                        <input type="tel" id="resp-tel-principal" required placeholder="+503 7759-8631" onfocus="if(window.prepararPrefijo503) window.prepararPrefijo503(this);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="tel" id="resp-tel-principal" required placeholder="+503 7759-8631" onfocus="if(window.aplicarMascaraTelefonoSV) window.aplicarMascaraTelefonoSV(this, true);" oninput="if(window.aplicarMascaraTelefonoSV) window.aplicarMascaraTelefonoSV(this, true);" onblur="if(window.aplicarMascaraTelefonoSV) window.aplicarMascaraTelefonoSV(this, false);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
                         <label for="resp-tel-alternativo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono alternativo</label>
-                        <input type="tel" id="resp-tel-alternativo" placeholder="+503 7000-0000" onfocus="if(window.prepararPrefijo503) window.prepararPrefijo503(this);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="tel" id="resp-tel-alternativo" placeholder="+503 7000-0000" onfocus="if(window.aplicarMascaraTelefonoSV) window.aplicarMascaraTelefonoSV(this, true);" oninput="if(window.aplicarMascaraTelefonoSV) window.aplicarMascaraTelefonoSV(this, true);" onblur="if(window.aplicarMascaraTelefonoSV) window.aplicarMascaraTelefonoSV(this, false);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
@@ -15847,14 +15848,6 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             .replace(/"/g, "&quot;");
     }
 
-    window.prepararPrefijo503 = function(inputEl) {
-        if (!inputEl) return;
-        var actual = String(inputEl.value || "").trim();
-        if (!actual) {
-            inputEl.value = "+503 ";
-        }
-    };
-
     function extraerDigitosLocalesSV(valor) {
         var raw = String(valor || "").trim();
         if (!raw || raw === "+503") return "";
@@ -15862,14 +15855,29 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         if (soloDigitos.indexOf("503") === 0 && soloDigitos.length > 8) {
             soloDigitos = soloDigitos.slice(3);
         }
-        return soloDigitos;
+        return soloDigitos.slice(0, 8);
     }
 
-    function formatearTelefonoSVParaGuardar(valor) {
-        var digitos = extraerDigitosLocalesSV(valor);
-        if (digitos.length !== 8) return "";
-        return "+503 " + digitos.slice(0, 4) + "-" + digitos.slice(4, 8);
+    function formatearMascaraSV(digitos, mantenerPrefijoVacio) {
+        var d = String(digitos || "").replace(/\D+/g, "").slice(0, 8);
+        if (!d) {
+            return mantenerPrefijoVacio ? "+503 " : "";
+        }
+        if (d.length <= 4) {
+            return "+503 " + d;
+        }
+        return "+503 " + d.slice(0, 4) + "-" + d.slice(4);
     }
+
+    window.aplicarMascaraTelefonoSV = function(inputEl, mantenerPrefijoVacio) {
+        if (!inputEl) return "";
+        var digitos = extraerDigitosLocalesSV(inputEl.value);
+        var formateado = formatearMascaraSV(digitos, mantenerPrefijoVacio);
+        if (inputEl.value !== formateado) {
+            inputEl.value = formateado;
+        }
+        return formateado;
+    };
 
     function mostrarAdvertenciaFormulario(mensaje, campoEnfocar) {
         var msgEl = document.getElementById("msg-form-esposa");
@@ -16082,11 +16090,11 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         var telPrincipalEl = document.getElementById("resp-tel-principal");
         var digitosPrincipal = extraerDigitosLocalesSV(telPrincipalEl ? telPrincipalEl.value : "");
         if (digitosPrincipal.length !== 8) {
-            if (telPrincipalEl && !String(telPrincipalEl.value || "").trim()) {
-                telPrincipalEl.value = "+503 ";
+            if (telPrincipalEl) {
+                telPrincipalEl.value = formatearMascaraSV(digitosPrincipal, true);
             }
             mostrarAdvertenciaFormulario(
-                "El teléfono principal debe tener 8 dígitos (por ejemplo: +503 7759-8631).",
+                "El teléfono principal debe tener 8 dígitos (ejemplo: +503 7759-8631).",
                 telPrincipalEl
             );
             return;
@@ -16095,15 +16103,18 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         var telAltEl = document.getElementById("resp-tel-alternativo");
         var digitosAlt = extraerDigitosLocalesSV(telAltEl ? telAltEl.value : "");
         if (digitosAlt.length > 0 && digitosAlt.length !== 8) {
+            if (telAltEl) {
+                telAltEl.value = formatearMascaraSV(digitosAlt, true);
+            }
             mostrarAdvertenciaFormulario(
-                "Si escribes el teléfono alternativo, debe tener 8 dígitos (por ejemplo: +503 7759-8631) o dejarse vacío.",
+                "Si escribes el teléfono alternativo, debe tener 8 dígitos (ejemplo: +503 7759-8631) o dejarse vacío.",
                 telAltEl
             );
             return;
         }
 
-        var telPrincipalFormateado = formatearTelefonoSVParaGuardar(telPrincipalEl ? telPrincipalEl.value : "");
-        var telAltFormateado = digitosAlt.length === 8 ? formatearTelefonoSVParaGuardar(telAltEl ? telAltEl.value : "") : "";
+        var telPrincipalFormateado = formatearMascaraSV(digitosPrincipal, false);
+        var telAltFormateado = digitosAlt.length === 8 ? formatearMascaraSV(digitosAlt, false) : "";
         if (telPrincipalEl) telPrincipalEl.value = telPrincipalFormateado;
         if (telAltEl) telAltEl.value = telAltFormateado;
 
@@ -16251,8 +16262,8 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
 
         var telP = document.getElementById("resp-tel-principal");
         var telA = document.getElementById("resp-tel-alternativo");
-        if (telP) telP.value = formatearTelefonoSVParaGuardar(encontrado.telefonoPrincipal) || encontrado.telefonoPrincipal || "";
-        if (telA) telA.value = formatearTelefonoSVParaGuardar(encontrado.telefonoAlternativo) || encontrado.telefonoAlternativo || "";
+        if (telP) telP.value = formatearMascaraSV(extraerDigitosLocalesSV(encontrado.telefonoPrincipal), false) || encontrado.telefonoPrincipal || "";
+        if (telA) telA.value = formatearMascaraSV(extraerDigitosLocalesSV(encontrado.telefonoAlternativo), false) || encontrado.telefonoAlternativo || "";
 
         document.getElementById("resp-correo").value = encontrado.correoResponsable || "";
         document.getElementById("resp-persona-retiro").value = encontrado.personaAutorizadaRetiro || "";
@@ -16350,8 +16361,8 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             var nombreEst = [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido]
                 .filter(Boolean)
                 .join(" ");
-            var telP = formatearTelefonoSVParaGuardar(r.telefonoPrincipal) || r.telefonoPrincipal || "";
-            var telA = formatearTelefonoSVParaGuardar(r.telefonoAlternativo) || r.telefonoAlternativo || "";
+            var telP = formatearMascaraSV(extraerDigitosLocalesSV(r.telefonoPrincipal), false) || r.telefonoPrincipal || "";
+            var telA = formatearMascaraSV(extraerDigitosLocalesSV(r.telefonoAlternativo), false) || r.telefonoAlternativo || "";
             var telComb = telP + (telA ? " / " + telA : "");
             var respComb = r.nombreResponsable + (r.parentesco ? " (" + r.parentesco + ")" : "");
             var ubicacionComb = [r.grado, r.seccion ? "Sec. " + r.seccion : "", r.turno]
