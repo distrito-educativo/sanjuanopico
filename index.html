@@ -10929,7 +10929,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 
                     <div>
                         <label for="est-nie" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">NIE *</label>
-                        <input type="text" id="est-nie" required placeholder="Ej. 1234567" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="text" id="est-nie" required placeholder="Ej. 1234567" oninput="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" onchange="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
@@ -10972,8 +10972,8 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div>
 
                     <div>
-                        <label for="est-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico</label>
-                        <input type="email" id="est-correo" placeholder="correo@ejemplo.com" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <label for="est-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico (automático)</label>
+                        <input type="email" id="est-correo" readonly placeholder="NIE@clases.edu.sv" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-weight: 600; box-sizing: border-box;">
                     </div>
                 </div>
 
@@ -15849,6 +15849,22 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             .replace(/"/g, "&quot;");
     }
 
+    window.actualizarCorreoEstudianteEsposa = function() {
+        var nieInput = document.getElementById("est-nie");
+        var correoInput = document.getElementById("est-correo");
+        if (!nieInput || !correoInput) return "";
+
+        var nieLimpio = (nieInput.value || "").trim().replace(/\s+/g, "");
+        if (!nieLimpio) {
+            correoInput.value = "";
+            return "";
+        }
+
+        var correoGenerado = nieLimpio + "@clases.edu.sv";
+        correoInput.value = correoGenerado;
+        return correoGenerado;
+    };
+
     window.renderizarOpcionesSeccionesEsposa = function(valoresForm) {
         var cfg = obtenerConfigSecciones();
         var v = valoresForm || {};
@@ -15959,12 +15975,14 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
 
         var idEl = document.getElementById("esposa-registro-id");
         var edadEl = document.getElementById("est-edad");
+        var correoEl = document.getElementById("est-correo");
         var badgeEl = document.getElementById("estado-edicion-esposa");
         var btnGuardar = document.getElementById("btn-guardar-esposa");
         var btnActualizar = document.getElementById("btn-actualizar-esposa");
 
         if (idEl) idEl.value = "";
         if (edadEl) edadEl.value = "";
+        if (correoEl) correoEl.value = "";
         if (badgeEl) {
             badgeEl.textContent = "Modo: Nuevo registro";
             badgeEl.style.background = "#e0f2fe";
@@ -15980,12 +15998,14 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         }
 
         var edadCalculada = window.calcularEdadEsposa();
+        var correoGenerado = window.actualizarCorreoEstudianteEsposa();
         var idActual = (document.getElementById("esposa-registro-id") || {}).value || "";
         var msgEl = document.getElementById("msg-form-esposa");
 
         var gradoVal = (document.getElementById("est-grado").value || "").trim();
         var seccionVal = (document.getElementById("est-seccion").value || "").trim();
         var turnoVal = (document.getElementById("est-turno").value || "").trim();
+        var nieVal = (document.getElementById("est-nie").value || "").trim().replace(/\s+/g, "");
 
         var cfg = obtenerConfigSecciones();
         var cfgCambio = false;
@@ -16003,7 +16023,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             grado: gradoVal,
             seccion: seccionVal,
             turno: turnoVal,
-            nie: (document.getElementById("est-nie").value || "").trim(),
+            nie: nieVal,
             primerNombre: (document.getElementById("est-primer-nombre").value || "").trim(),
             segundoNombre: (document.getElementById("est-segundo-nombre").value || "").trim(),
             primerApellido: (document.getElementById("est-primer-apellido").value || "").trim(),
@@ -16011,7 +16031,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             fechaNacimiento: (document.getElementById("est-fecha-nac").value || "").trim(),
             edad: edadCalculada,
             sexo: (document.getElementById("est-sexo").value || "").trim(),
-            correoEstudiante: (document.getElementById("est-correo").value || "").trim(),
+            correoEstudiante: correoGenerado || (nieVal ? nieVal + "@clases.edu.sv" : ""),
             nombreResponsable: (document.getElementById("resp-nombre-completo").value || "").trim(),
             parentesco: (document.getElementById("resp-parentesco").value || "").trim(),
             telefonoPrincipal: (document.getElementById("resp-tel-principal").value || "").trim(),
@@ -16086,7 +16106,6 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         document.getElementById("est-segundo-apellido").value = encontrado.segundoApellido || "";
         document.getElementById("est-fecha-nac").value = encontrado.fechaNacimiento || "";
         document.getElementById("est-sexo").value = encontrado.sexo || "";
-        document.getElementById("est-correo").value = encontrado.correoEstudiante || "";
         document.getElementById("resp-nombre-completo").value = encontrado.nombreResponsable || "";
         document.getElementById("resp-parentesco").value = encontrado.parentesco || "";
         document.getElementById("resp-tel-principal").value = encontrado.telefonoPrincipal || "";
@@ -16095,6 +16114,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
         document.getElementById("resp-persona-retiro").value = encontrado.personaAutorizadaRetiro || "";
 
         window.calcularEdadEsposa();
+        window.actualizarCorreoEstudianteEsposa();
 
         var badgeEl = document.getElementById("estado-edicion-esposa");
         var btnGuardar = document.getElementById("btn-guardar-esposa");
@@ -16160,6 +16180,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
                 r.seccion,
                 r.turno,
                 r.nie,
+                r.correoEstudiante,
                 r.primerNombre,
                 r.segundoNombre,
                 r.primerApellido,
@@ -16187,6 +16208,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
             var ubicacionComb = [r.grado, r.seccion ? "Sec. " + r.seccion : "", r.turno]
                 .filter(Boolean)
                 .join(" · ");
+            var correoEst = r.correoEstudiante || (r.nie ? r.nie + "@clases.edu.sv" : "—");
 
             return (
                 '<tr style="border-bottom: 1px solid #e2e8f0;">' +
@@ -16196,7 +16218,7 @@ window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
                     '<td style="padding: 8px;">' + escaparTexto(r.fechaNacimiento) + '</td>' +
                     '<td style="padding: 8px; font-weight: 700;">' + escaparTexto(r.edad) + '</td>' +
                     '<td style="padding: 8px;">' + escaparTexto(r.sexo) + '</td>' +
-                    '<td style="padding: 8px;">' + escaparTexto(r.correoEstudiante || "—") + '</td>' +
+                    '<td style="padding: 8px;">' + escaparTexto(correoEst) + '</td>' +
                     '<td style="padding: 8px;">' + escaparTexto(respComb) + '</td>' +
                     '<td style="padding: 8px;">' + escaparTexto(telComb) + '</td>' +
                     '<td style="padding: 8px;">' + escaparTexto(r.correoResponsable || "—") + '</td>' +
