@@ -11014,13 +11014,13 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div>
 
                     <div>
-                        <label for="resp-tel-principal" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono principal con WhatsApp *</label>
-                        <input type="tel" id="resp-tel-principal" required placeholder="Ej. 7000-0000" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <label for="resp-tel-principal" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono principal con WhatsApp * (8 dígitos)</label>
+                        <input type="tel" id="resp-tel-principal" required inputmode="numeric" maxlength="9" placeholder="Ej. 7759-8631" onkeydown="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" oninput="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
-                        <label for="resp-tel-alternativo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono alternativo</label>
-                        <input type="tel" id="resp-tel-alternativo" placeholder="Opcional" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <label for="resp-tel-alternativo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de teléfono alternativo (8 dígitos)</label>
+                        <input type="tel" id="resp-tel-alternativo" inputmode="numeric" maxlength="9" placeholder="Opcional · Ej. 2200-0000" onkeydown="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" oninput="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
@@ -15774,6 +15774,61 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     return "";
   }
 
+  function soloDigitos8(valor) {
+    return String(valor || "").replace(/\D/g, "").slice(0, 8);
+  }
+
+  function formatear8Digitos(valor) {
+    const digitos = soloDigitos8(valor);
+    if (digitos.length <= 4) return digitos;
+    return `${digitos.slice(0, 4)}-${digitos.slice(4)}`;
+  }
+
+  window.formatearTelefono8Digitos = function (input, event) {
+    if (!input) return;
+
+    if (event && event.type === "keydown") {
+      const tecla = event.key;
+      const teclasControl = [
+        "Backspace", "Delete", "Tab", "Escape", "Enter",
+        "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"
+      ];
+      if (event.ctrlKey || event.metaKey || teclasControl.includes(tecla)) {
+        return;
+      }
+      const seleccion = input.selectionEnd - input.selectionStart;
+      const digitosActuales = soloDigitos8(input.value).length;
+      if (!/^\d$/.test(tecla) || (digitosActuales >= 8 && seleccion === 0)) {
+        event.preventDefault();
+      }
+      return;
+    }
+
+    const formateado = formatear8Digitos(input.value);
+    if (input.value !== formateado) {
+      input.value = formateado;
+    }
+  };
+
+  function mostrarAdvertenciaForm(mensaje, campoEnfocar) {
+    const msgForm = document.getElementById("msg-form-esposa");
+    if (msgForm) {
+      msgForm.style.color = "#b91c1c";
+      msgForm.textContent = mensaje;
+    }
+    if (campoEnfocar && typeof campoEnfocar.focus === "function") {
+      campoEnfocar.focus();
+    }
+  }
+
+  function mostrarExitoForm(mensaje) {
+    const msgForm = document.getElementById("msg-form-esposa");
+    if (msgForm) {
+      msgForm.style.color = "#0f766e";
+      msgForm.textContent = mensaje;
+    }
+  }
+
   function generarCorreoDesdeNie(nieValor) {
     const nieLimpio = String(nieValor || "").trim().replace(/\s+/g, "");
     if (!nieLimpio) return "";
@@ -16048,7 +16103,10 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     if (btnActualizar) btnActualizar.style.display = "none";
 
     const msgForm = document.getElementById("msg-form-esposa");
-    if (msgForm) msgForm.textContent = "";
+    if (msgForm) {
+      msgForm.style.color = "#0f766e";
+      msgForm.textContent = "";
+    }
 
     sincronizarSelectsOpciones();
   };
@@ -16076,6 +16134,24 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     window.actualizarCorreoEstudianteEsposa();
     window.calcularEdadEsposa();
+
+    const telPrinInput = document.getElementById("resp-tel-principal");
+    const telAltInput  = document.getElementById("resp-tel-alternativo");
+
+    if (telPrinInput) telPrinInput.value = formatear8Digitos(telPrinInput.value);
+    if (telAltInput)  telAltInput.value  = formatear8Digitos(telAltInput.value);
+
+    const digPrin = soloDigitos8(telPrinInput?.value || "");
+    if (digPrin.length !== 8) {
+      mostrarAdvertenciaForm("El número de teléfono principal con WhatsApp debe tener exactamente 8 dígitos (Ej. 7759-8631).", telPrinInput);
+      return;
+    }
+
+    const digAlt = soloDigitos8(telAltInput?.value || "");
+    if (digAlt.length > 0 && digAlt.length !== 8) {
+      mostrarAdvertenciaForm("El número de teléfono alternativo debe tener exactamente 8 dígitos o dejarse vacío.", telAltInput);
+      return;
+    }
 
     const form = document.getElementById("form-seguimiento-esposa");
     if (form && !form.reportValidity()) return;
@@ -16114,8 +16190,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       nombreResponsable: (document.getElementById("resp-nombre-completo")?.value || "").trim(),
       duiResponsable: (document.getElementById("resp-dui")?.value || "").trim(),
       parentesco: (document.getElementById("resp-parentesco")?.value || "").trim(),
-      telefonoPrincipal: (document.getElementById("resp-tel-principal")?.value || "").trim(),
-      telefonoAlternativo: (document.getElementById("resp-tel-alternativo")?.value || "").trim(),
+      telefonoPrincipal: formatear8Digitos(digPrin),
+      telefonoAlternativo: digAlt.length === 8 ? formatear8Digitos(digAlt) : "",
       correoResponsable: (document.getElementById("resp-correo")?.value || "").trim(),
       personaAutorizadaRetiro: (document.getElementById("resp-persona-retiro")?.value || "").trim()
     };
@@ -16133,13 +16209,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     enviarASheetsEsposa(esEdicion ? "actualizar" : "guardar", { registro: registro });
 
-    const msgForm = document.getElementById("msg-form-esposa");
     window.limpiarFormularioEsposa();
-    if (msgForm) {
-      msgForm.textContent = esEdicion
-        ? "✅ Registro actualizado correctamente."
-        : "✅ Registro guardado correctamente.";
-    }
+    mostrarExitoForm(esEdicion ? "✅ Registro actualizado correctamente." : "✅ Registro guardado correctamente.");
   };
 
   window.editarRegistroEsposa = function (id) {
@@ -16170,8 +16241,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     setVal("resp-nombre-completo", reg.nombreResponsable);
     setVal("resp-dui", reg.duiResponsable);
     setVal("resp-parentesco", reg.parentesco);
-    setVal("resp-tel-principal", reg.telefonoPrincipal);
-    setVal("resp-tel-alternativo", reg.telefonoAlternativo);
+    setVal("resp-tel-principal", formatear8Digitos(reg.telefonoPrincipal));
+    setVal("resp-tel-alternativo", formatear8Digitos(reg.telefonoAlternativo));
     setVal("resp-correo", reg.correoResponsable);
     setVal("resp-persona-retiro", reg.personaAutorizadaRetiro);
 
@@ -16183,8 +16254,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     if (btnGuardar) btnGuardar.style.display = "none";
     if (btnActualizar) btnActualizar.style.display = "inline-block";
 
-    const msgForm = document.getElementById("msg-form-esposa");
-    if (msgForm) msgForm.textContent = "✏️ Editando registro de " + (reg.nombreCompleto || reg.nie || "estudiante") + ".";
+    mostrarExitoForm("✏️ Editando registro de " + (reg.nombreCompleto || reg.nie || "estudiante") + ".");
 
     const formEl = document.getElementById("form-seguimiento-esposa");
     if (formEl && formEl.scrollIntoView) {
@@ -16203,8 +16273,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     enviarASheetsEsposa("eliminar", { id: String(id) });
 
-    const msgForm = document.getElementById("msg-form-esposa");
-    if (msgForm) msgForm.textContent = "🗑️ Registro eliminado.";
+    mostrarExitoForm("🗑️ Registro eliminado.");
   };
 
   window.renderizarTablaEsposa = function () {
@@ -16238,6 +16307,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
           r.duiResponsable,
           r.parentesco,
           r.telefonoPrincipal,
+          r.telefonoAlternativo,
           r.personaAutorizadaRetiro
         ].join(" "));
         if (!bolsa.includes(textoBuscado)) return false;
@@ -16256,9 +16326,11 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       const nombreEst = r.nombreCompleto || construirNombreCompleto(r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido) || "—";
       const edadCalc = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
       const correoEst = r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—";
-      const telCombinado = r.telefonoAlternativo
-        ? `${escapeHtml(r.telefonoPrincipal)} / ${escapeHtml(r.telefonoAlternativo)}`
-        : escapeHtml(r.telefonoPrincipal || "—");
+      const telPrinFmt = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
+      const telAltFmt = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
+      const telCombinado = telAltFmt
+        ? `${escapeHtml(telPrinFmt)} / ${escapeHtml(telAltFmt)}`
+        : escapeHtml(telPrinFmt);
 
       return `
         <tr style="border-bottom: 1px solid #e2e8f0;">
