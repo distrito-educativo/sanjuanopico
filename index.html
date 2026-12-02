@@ -11200,6 +11200,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="telefonos" checked> Teléfonos</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoResponsable"> Correo responsable</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="personaAutorizadaRetiro" checked> Autorizado retiro</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="firma"> Firma</label>
                     </div>
                 </div>
 
@@ -16675,7 +16676,11 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
         }
       },
       correoResponsable: { label: "Correo Responsable", render: r => escapeHtml(r.correoResponsable || "—") },
-      personaAutorizadaRetiro: { label: "Autorizado Retiro", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") }
+      personaAutorizadaRetiro: { label: "Autorizado Retiro", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
+      firma: {
+        label: "Firma",
+        render: () => `<div style="min-width: 120px; height: 22px; border-bottom: 1px solid #475569;"></div>`
+      }
     };
 
     const colsActivas = seleccionados.map(key => definicionColumnas[key]).filter(Boolean);
@@ -16687,7 +16692,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     const filasHtml = listaFiltrada
       .map((reg, idx) => {
         const tds = colsActivas
-          .map(c => `<td style="border: 1px solid #cbd5e1; padding: 5px 7px; font-size: 10px; color: #1e293b; vertical-align: top;">${c.render(reg, idx)}</td>`)
+          .map(c => `<td style="border: 1px solid #cbd5e1; padding: 6px 7px; font-size: 10px; color: #1e293b; vertical-align: middle;">${c.render(reg, idx)}</td>`)
           .join("");
         return `<tr>${tds}</tr>`;
       })
