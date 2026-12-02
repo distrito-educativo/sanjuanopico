@@ -10926,7 +10926,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 
                     <div>
                         <label for="est-nie" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">NIE *</label>
-                        <input type="text" id="est-nie" required placeholder="Ej. 1234567" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="text" id="est-nie" required placeholder="Ej. 1234567" oninput="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" onchange="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
 
                     <div>
@@ -10969,8 +10969,8 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div>
 
                     <div>
-                        <label for="est-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico</label>
-                        <input type="email" id="est-correo" placeholder="correo@ejemplo.com" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <label for="est-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico (automático)</label>
+                        <input type="email" id="est-correo" readonly placeholder="NIE@clases.edu.sv" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-weight: 600; box-sizing: border-box;">
                     </div>
                 </div>
 
@@ -10991,7 +10991,26 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 
                     <div>
                         <label for="resp-parentesco" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Parentesco con el menor *</label>
-                        <input type="text" id="resp-parentesco" required placeholder="Ej. Madre, Padre, Abuela" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <input type="text" id="resp-parentesco" list="lista-parentescos-esposa" required placeholder="Seleccione o escriba parentesco" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <datalist id="lista-parentescos-esposa">
+                            <option value="Madre"></option>
+                            <option value="Padre"></option>
+                            <option value="Abuela"></option>
+                            <option value="Abuelo"></option>
+                            <option value="Tía"></option>
+                            <option value="Tío"></option>
+                            <option value="Hermana"></option>
+                            <option value="Hermano"></option>
+                            <option value="Bisabuela"></option>
+                            <option value="Bisabuelo"></option>
+                            <option value="Prima"></option>
+                            <option value="Primo"></option>
+                            <option value="Madrastra"></option>
+                            <option value="Padrastro"></option>
+                            <option value="Tutor/a legal"></option>
+                            <option value="Encargado/a"></option>
+                            <option value="Otro familiar"></option>
+                        </datalist>
                     </div>
 
                     <div>
