@@ -11088,6 +11088,123 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </table>
                 </div>
             </div>
+
+            <!-- Panel de impresión PDF debajo de la tabla -->
+            <div id="panel-pdf-esposa" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-top: 16px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+                    <div>
+                        <h4 style="margin: 0; color: #0369a1; font-size: 0.96rem;">🖨️ Imprimir Listado en PDF (Orden Alfabético por Apellidos)</h4>
+                        <span style="font-size: 0.8rem; color: #64748b;">Edita el encabezado, carga logos para las esquinas superiores, elige la sección y selecciona los campos.</span>
+                    </div>
+                    <button type="button" onclick="if(window.imprimirListadoPdfEsposa) window.imprimirListadoPdfEsposa();" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">
+                        📄 Imprimir PDF
+                    </button>
+                </div>
+
+                <!-- Logos de esquinas superiores del PDF -->
+                <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                    <div style="font-size: 0.82rem; font-weight: 700; color: #0369a1; margin-bottom: 8px;">🖼️ Logos de Esquinas Superiores del PDF (Opcionales)</div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px;">
+                            <label for="pdf-logo-izq" style="display: block; font-size: 0.78rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Logo superior izquierdo</label>
+                            <input type="file" id="pdf-logo-izq" accept="image/*" onchange="if(window.cargarLogoPdfEsposa) window.cargarLogoPdfEsposa(this, 'izq');" style="width: 100%; font-size: 0.78rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px;">
+                                <img id="preview-logo-izq" alt="Logo izquierdo" style="display: none; max-height: 44px; max-width: 90px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px;">
+                                <span id="estado-logo-izq" style="font-size: 0.75rem; color: #64748b;">Sin imagen</span>
+                                <button type="button" onclick="if(window.quitarLogoPdfEsposa) window.quitarLogoPdfEsposa('izq');" style="padding: 3px 8px; border: 1px solid #fca5a5; border-radius: 4px; background: #fef2f2; color: #b91c1c; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Quitar</button>
+                            </div>
+                        </div>
+
+                        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px;">
+                            <label for="pdf-logo-der" style="display: block; font-size: 0.78rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Logo superior derecho</label>
+                            <input type="file" id="pdf-logo-der" accept="image/*" onchange="if(window.cargarLogoPdfEsposa) window.cargarLogoPdfEsposa(this, 'der');" style="width: 100%; font-size: 0.78rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px;">
+                                <img id="preview-logo-der" alt="Logo derecho" style="display: none; max-height: 44px; max-width: 90px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px;">
+                                <span id="estado-logo-der" style="font-size: 0.75rem; color: #64748b;">Sin imagen</span>
+                                <button type="button" onclick="if(window.quitarLogoPdfEsposa) window.quitarLogoPdfEsposa('der');" style="padding: 3px 8px; border: 1px solid #fca5a5; border-radius: 4px; background: #fef2f2; color: #b91c1c; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Quitar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Encabezado editable -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                    <div style="font-size: 0.82rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">✏️ Encabezado del Informe (Editable)</div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;">
+                        <div>
+                            <label for="pdf-titulo-informe" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Título / Propósito del listado</label>
+                            <input type="text" id="pdf-titulo-informe" value="Listado Oficial de Estudiantes por Sección" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+
+                        <div>
+                            <label for="pdf-nombre-ce" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Nombre de la Institución Educativa</label>
+                            <input type="text" id="pdf-nombre-ce" value="Centro Escolar Gustavo Vides Valdes" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+
+                        <div>
+                            <label for="pdf-generalidades-ce" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Generalidades de la Institución</label>
+                            <input type="text" id="pdf-generalidades-ce" value="Código: 11031 · Municipio de La Libertad Oeste, Distrito de Colón" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+
+                        <div>
+                            <label for="pdf-subtitulo-extra" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Observación / Subtítulo adicional (opcional)</label>
+                            <input type="text" id="pdf-subtitulo-extra" placeholder="Ej. Control de responsables y retiro · Año lectivo 2026" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selección de grado, sección y turno a imprimir -->
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 14px;">
+                    <div style="min-width: 170px;">
+                        <label for="pdf-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
+                        <select id="pdf-sel-grado" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                            <option value="">Todos los grados</option>
+                        </select>
+                    </div>
+
+                    <div style="min-width: 170px;">
+                        <label for="pdf-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección a imprimir</label>
+                        <select id="pdf-sel-seccion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                            <option value="">Todas las secciones</option>
+                        </select>
+                    </div>
+
+                    <div style="min-width: 170px;">
+                        <label for="pdf-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
+                        <select id="pdf-sel-turno" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                            <option value="">Todos los turnos</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa(true);" style="padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.78rem;">☑️ Todos los campos</button>
+                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa('basicos');" style="padding: 7px 11px; border: 1px solid #bae6fd; border-radius: 6px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem;">📋 Solo datos de estudiante</button>
+                    </div>
+                </div>
+
+                <!-- Selección de campos / columnas -->
+                <div>
+                    <div style="font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 6px;">Campos que llevará el informe en PDF:</div>
+                    <div id="campos-pdf-esposa" style="display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 0.83rem; color: #1e293b;">
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correlativo" checked> N.°</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="nie" checked> NIE</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="apellidosNombres" checked> Apellidos y Nombres</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="seccionTurno" checked> Grado / Sección / Turno</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="fechaNacimiento"> Fecha de nacimiento</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="edad"> Edad</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="sexo"> Sexo</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoEstudiante"> Correo institucional</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="nombreResponsable" checked> Responsable</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="duiResponsable" checked> DUI Responsable</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="parentesco"> Parentesco</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="telefonos" checked> Teléfonos</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoResponsable"> Correo responsable</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="personaAutorizadaRetiro" checked> Autorizado retiro</label>
+                    </div>
+                </div>
+
+                <div id="msg-pdf-esposa" style="min-height: 18px; margin-top: 10px; font-size: 0.84rem; font-weight: 700; color: #b91c1c;"></div>
+            </div>
         </div>
     </div>
 </div>
@@ -15739,6 +15856,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 (function () {
   const STORAGE_KEY_REGISTROS = "portal_opico_estudiantes_11031_v1";
   const STORAGE_KEY_OPCIONES  = "portal_opico_opciones_11031_v1";
+  const STORAGE_KEY_LOGOS_PDF = "portal_opico_logos_pdf_11031_v1";
 
   const OPCIONES_POR_DEFECTO = [
     { grado: "1° Grado", seccion: "A", turno: "Matutino" }
@@ -15746,6 +15864,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
   window.registrosEsposa = window.registrosEsposa || [];
   window.opcionesAsignadasEsposa = window.opcionesAsignadasEsposa || [];
+  window.logosPdfEsposa = window.logosPdfEsposa || { izq: "", der: "" };
 
   function escapeHtml(str) {
     return String(str || "")
@@ -15842,6 +15961,53 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     inputCorreo.value = generarCorreoDesdeNie(inputNie.value);
   };
 
+  function renderizarPreviewsLogosPdf() {
+    ["izq", "der"].forEach(lado => {
+      const img = document.getElementById(`preview-logo-${lado}`);
+      const estado = document.getElementById(`estado-logo-${lado}`);
+      const src = window.logosPdfEsposa[lado] || "";
+      if (img) {
+        if (src) {
+          img.src = src;
+          img.style.display = "inline-block";
+        } else {
+          img.removeAttribute("src");
+          img.style.display = "none";
+        }
+      }
+      if (estado) {
+        estado.textContent = src ? "Logo cargado" : "Sin imagen";
+      }
+    });
+  }
+
+  function guardarLogosPdfLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY_LOGOS_PDF, JSON.stringify(window.logosPdfEsposa));
+    } catch (e) {}
+  }
+
+  window.cargarLogoPdfEsposa = function (input, lado) {
+    if (!input || !input.files || !input.files[0] || !["izq", "der"].includes(lado)) return;
+    const archivo = input.files[0];
+    const lector = new FileReader();
+    lector.onload = function (ev) {
+      window.logosPdfEsposa[lado] = ev.target?.result || "";
+      guardarLogosPdfLocal();
+      renderizarPreviewsLogosPdf();
+    };
+    lector.readAsDataURL(archivo);
+  };
+
+  window.quitarLogoPdfEsposa = function (lado) {
+    if (!["izq", "der"].includes(lado)) return;
+    window.logosPdfEsposa[lado] = "";
+    const inputFile = document.getElementById(`pdf-logo-${lado}`);
+    if (inputFile) inputFile.value = "";
+    guardarLogosPdfLocal();
+    renderizarPreviewsLogosPdf();
+  };
+
   function cargarEstadoLocal() {
     try {
       const rawReg = localStorage.getItem(STORAGE_KEY_REGISTROS);
@@ -15863,9 +16029,24 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       }
     } catch (e) {}
 
+    try {
+      const rawLogos = localStorage.getItem(STORAGE_KEY_LOGOS_PDF);
+      if (rawLogos) {
+        const parsedLogos = JSON.parse(rawLogos);
+        if (parsedLogos && typeof parsedLogos === "object") {
+          window.logosPdfEsposa = {
+            izq: parsedLogos.izq || "",
+            der: parsedLogos.der || ""
+          };
+        }
+      }
+    } catch (e) {}
+
     if (!Array.isArray(window.opcionesAsignadasEsposa) || window.opcionesAsignadasEsposa.length === 0) {
       window.opcionesAsignadasEsposa = OPCIONES_POR_DEFECTO.slice();
     }
+
+    renderizarPreviewsLogosPdf();
   }
 
   function guardarEstadoLocal() {
@@ -15911,6 +16092,34 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     if (!inputFecha || !inputEdad) return;
     inputEdad.value = calcularEdadDesdeFecha(inputFecha.value);
   };
+
+  function sincronizarSelectsPdfEsposa() {
+    const pdfGrado = document.getElementById("pdf-sel-grado");
+    const pdfSeccion = document.getElementById("pdf-sel-seccion");
+    const pdfTurno = document.getElementById("pdf-sel-turno");
+
+    const fltGrado = document.getElementById("filtro-grado-esposa");
+    const fltSeccion = document.getElementById("filtro-seccion-esposa");
+    const fltTurno = document.getElementById("filtro-turno-esposa");
+
+    if (pdfGrado && fltGrado) {
+      const actual = pdfGrado.value || fltGrado.value || "";
+      pdfGrado.innerHTML = fltGrado.innerHTML;
+      pdfGrado.value = actual;
+    }
+
+    if (pdfSeccion && fltSeccion) {
+      const actual = pdfSeccion.value || fltSeccion.value || "";
+      pdfSeccion.innerHTML = fltSeccion.innerHTML;
+      pdfSeccion.value = actual;
+    }
+
+    if (pdfTurno && fltTurno) {
+      const actual = pdfTurno.value || fltTurno.value || "";
+      pdfTurno.innerHTML = fltTurno.innerHTML;
+      pdfTurno.value = actual;
+    }
+  }
 
   function sincronizarSelectsOpciones() {
     const selGrado = document.getElementById("est-grado");
@@ -15982,6 +16191,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     }
 
     renderizarChipsOpciones();
+    sincronizarSelectsPdfEsposa();
   }
 
   function renderizarChipsOpciones() {
@@ -16359,6 +16569,201 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
         </tr>
       `;
     }).join("");
+  };
+
+  window.marcarColumnasPdfEsposa = function (modo) {
+    const camposBasicos = ["correlativo", "nie", "apellidosNombres", "seccionTurno", "edad", "sexo", "correoEstudiante"];
+    document.querySelectorAll(".chk-campo-pdf-esposa").forEach(chk => {
+      if (modo === true) {
+        chk.checked = true;
+      } else if (modo === "basicos") {
+        chk.checked = camposBasicos.includes(chk.value);
+      }
+    });
+  };
+
+  function claveOrdenAlfabeticoApellidos(reg) {
+    const ap1 = String(reg.primerApellido || "").trim();
+    const ap2 = String(reg.segundoApellido || "").trim();
+    const nom1 = String(reg.primerNombre || "").trim();
+    const nom2 = String(reg.segundoNombre || "").trim();
+    const fallback = String(reg.nombreCompleto || "").trim();
+    return [ap1, ap2, nom1, nom2].filter(Boolean).join(" ") || fallback;
+  }
+
+  function formatearApellidosYNombres(reg) {
+    const ap1 = String(reg.primerApellido || "").trim();
+    const ap2 = String(reg.segundoApellido || "").trim();
+    const nom1 = String(reg.primerNombre || "").trim();
+    const nom2 = String(reg.segundoNombre || "").trim();
+
+    const apellidos = [ap1, ap2].filter(Boolean).join(" ");
+    const nombres = [nom1, nom2].filter(Boolean).join(" ");
+
+    if (apellidos && nombres) return `${apellidos}, ${nombres}`;
+    return apellidos || nombres || String(reg.nombreCompleto || "—");
+  }
+
+  window.imprimirListadoPdfEsposa = function () {
+    const msgPdf = document.getElementById("msg-pdf-esposa");
+    if (msgPdf) msgPdf.textContent = "";
+
+    const selGrado = normalizarTexto(document.getElementById("pdf-sel-grado")?.value || "");
+    const selSeccion = normalizarTexto(document.getElementById("pdf-sel-seccion")?.value || "");
+    const selTurno = normalizarTexto(document.getElementById("pdf-sel-turno")?.value || "");
+
+    const seleccionados = Array.from(document.querySelectorAll(".chk-campo-pdf-esposa:checked")).map(c => c.value);
+    if (!seleccionados.length) {
+      if (msgPdf) msgPdf.textContent = "Selecciona al menos un campo para generar el PDF.";
+      return;
+    }
+
+    const listaFiltrada = (window.registrosEsposa || [])
+      .filter(r => {
+        if (selGrado && normalizarTexto(r.grado) !== selGrado) return false;
+        if (selSeccion && normalizarTexto(r.seccion) !== selSeccion) return false;
+        if (selTurno && normalizarTexto(r.turno) !== selTurno) return false;
+        return true;
+      })
+      .sort((a, b) =>
+        claveOrdenAlfabeticoApellidos(a).localeCompare(claveOrdenAlfabeticoApellidos(b), "es", { sensitivity: "base" })
+      );
+
+    if (!listaFiltrada.length) {
+      if (msgPdf) msgPdf.textContent = "No hay estudiantes registrados para el grado/sección/turno seleccionados.";
+      return;
+    }
+
+    const tituloInforme = (document.getElementById("pdf-titulo-informe")?.value || "Listado Oficial de Estudiantes por Sección").trim();
+    const nombreCE = (document.getElementById("pdf-nombre-ce")?.value || "Centro Escolar Gustavo Vides Valdes").trim();
+    const generalidadesCE = (document.getElementById("pdf-generalidades-ce")?.value || "Código: 11031 · Municipio de La Libertad Oeste, Distrito de Colón").trim();
+    const subtituloExtra = (document.getElementById("pdf-subtitulo-extra")?.value || "").trim();
+
+    const etiquetaGrado = document.getElementById("pdf-sel-grado")?.value || "Todos";
+    const etiquetaSeccion = document.getElementById("pdf-sel-seccion")?.value || "Todas";
+    const etiquetaTurno = document.getElementById("pdf-sel-turno")?.value || "Todos";
+
+    const logoIzqSrc = window.logosPdfEsposa?.izq || "";
+    const logoDerSrc = window.logosPdfEsposa?.der || "";
+
+    const logoIzqHtml = logoIzqSrc
+      ? `<img src="${logoIzqSrc}" alt="Logo izquierdo" style="max-height: 68px; max-width: 115px; object-fit: contain;">`
+      : `<div style="width: 85px;"></div>`;
+
+    const logoDerHtml = logoDerSrc
+      ? `<img src="${logoDerSrc}" alt="Logo derecho" style="max-height: 68px; max-width: 115px; object-fit: contain;">`
+      : `<div style="width: 85px;"></div>`;
+
+    const definicionColumnas = {
+      correlativo: { label: "N.°", render: (_, idx) => String(idx + 1) },
+      nie: { label: "NIE", render: r => escapeHtml(r.nie || "—") },
+      apellidosNombres: { label: "Apellidos y Nombres", render: r => `<strong>${escapeHtml(formatearApellidosYNombres(r))}</strong>` },
+      seccionTurno: { label: "Grado / Sec. / Turno", render: r => `${escapeHtml(r.grado || "—")} · ${escapeHtml(r.seccion || "—")} (${escapeHtml(r.turno || "—")})` },
+      fechaNacimiento: { label: "F. Nac.", render: r => escapeHtml(r.fechaNacimiento || "—") },
+      edad: { label: "Edad", render: r => escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—") },
+      sexo: { label: "Sexo", render: r => escapeHtml(r.sexo || "—") },
+      correoEstudiante: { label: "Correo Estudiante", render: r => escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—") },
+      nombreResponsable: { label: "Responsable", render: r => escapeHtml(r.nombreResponsable || "—") },
+      duiResponsable: { label: "DUI Responsable", render: r => escapeHtml(r.duiResponsable || "—") },
+      parentesco: { label: "Parentesco", render: r => escapeHtml(r.parentesco || "—") },
+      telefonos: {
+        label: "Teléfonos",
+        render: r => {
+          const p = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
+          const a = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
+          return a ? `${escapeHtml(p)} / ${escapeHtml(a)}` : escapeHtml(p);
+        }
+      },
+      correoResponsable: { label: "Correo Responsable", render: r => escapeHtml(r.correoResponsable || "—") },
+      personaAutorizadaRetiro: { label: "Autorizado Retiro", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") }
+    };
+
+    const colsActivas = seleccionados.map(key => definicionColumnas[key]).filter(Boolean);
+
+    const thHtml = colsActivas
+      .map(c => `<th style="border: 1px solid #94a3b8; background: #e2e8f0; color: #0f172a; padding: 6px 7px; text-align: left; font-size: 10.5px;">${escapeHtml(c.label)}</th>`)
+      .join("");
+
+    const filasHtml = listaFiltrada
+      .map((reg, idx) => {
+        const tds = colsActivas
+          .map(c => `<td style="border: 1px solid #cbd5e1; padding: 5px 7px; font-size: 10px; color: #1e293b; vertical-align: top;">${c.render(reg, idx)}</td>`)
+          .join("");
+        return `<tr>${tds}</tr>`;
+      })
+      .join("");
+
+    const fechaEmision = new Date().toLocaleString("es-SV", { dateStyle: "medium", timeStyle: "short" });
+
+    const htmlDocumento = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(tituloInforme)}</title>
+<style>
+  @page { size: landscape; margin: 10mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 12px; }
+  .encabezado-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid #0f2e50; padding-bottom: 10px; margin-bottom: 12px; }
+  .encabezado-centro { flex: 1; text-align: center; }
+  .encabezado-centro h1 { margin: 0; font-size: 16.5px; color: #0f2e50; text-transform: uppercase; }
+  .encabezado-centro .ce-nombre { margin: 4px 0 2px 0; font-size: 13.5px; font-weight: 700; color: #0369a1; }
+  .encabezado-centro .ce-gen { font-size: 11px; color: #475569; }
+  .encabezado-centro .ce-sub { margin-top: 5px; font-size: 11px; font-style: italic; color: #1e293b; }
+  .meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 7px 10px; border-radius: 6px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  tr { page-break-inside: avoid; }
+  .pie { margin-top: 14px; font-size: 10px; color: #64748b; display: flex; justify-content: space-between; }
+  @media print {
+    body { padding: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="encabezado-wrap">
+    <div>${logoIzqHtml}</div>
+    <div class="encabezado-centro">
+      <h1>${escapeHtml(tituloInforme)}</h1>
+      <div class="ce-nombre">${escapeHtml(nombreCE)}</div>
+      <div class="ce-gen">${escapeHtml(generalidadesCE)}</div>
+      ${subtituloExtra ? `<div class="ce-sub">${escapeHtml(subtituloExtra)}</div>` : ""}
+    </div>
+    <div>${logoDerHtml}</div>
+  </div>
+
+  <div class="meta">
+    <span><strong>Grado:</strong> ${escapeHtml(etiquetaGrado)}</span>
+    <span><strong>Sección:</strong> ${escapeHtml(etiquetaSeccion)}</span>
+    <span><strong>Turno:</strong> ${escapeHtml(etiquetaTurno)}</span>
+    <span><strong>Total estudiantes:</strong> ${listaFiltrada.length}</span>
+    <span><strong>Orden:</strong> Alfabético por apellidos</span>
+  </div>
+
+  <table>
+    <thead><tr>${thHtml}</tr></thead>
+    <tbody>${filasHtml}</tbody>
+  </table>
+
+  <div class="pie">
+    <span>Ordenado alfabéticamente por apellidos</span>
+    <span>Emitido: ${escapeHtml(fechaEmision)}</span>
+  </div>
+
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 250);
+    };
+  <\/script>
+</body>
+</html>`;
+
+    const ventanaPdf = window.open("", "_blank", "width=1024,height=720");
+    if (ventanaPdf) {
+      ventanaPdf.document.open();
+      ventanaPdf.document.write(htmlDocumento);
+      ventanaPdf.document.close();
+    } else if (msgPdf) {
+      msgPdf.textContent = "Permite las ventanas emergentes en tu navegador para abrir la vista previa e imprimir el PDF.";
+    }
   };
 
   cargarEstadoLocal();
