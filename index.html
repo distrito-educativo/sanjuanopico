@@ -11103,7 +11103,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
             </form>
 
             <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;">
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
                     <h4 style="margin: 0; color: #0f172a;">
                         Tabla de Control de Estudiantes (<span id="contador-registros-esposa">0</span>)
                     </h4>
@@ -11121,27 +11121,23 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div>
                 </div>
 
-                <div style="font-size: 0.78rem; color: #0369a1; margin-bottom: 8px;">
-                    ↔ Desplaza horizontalmente la barra inferior de la tabla para ver todas las columnas y acciones.
-                </div>
-
-                <div id="scroll-tabla-esposa" style="overflow-x: scroll; overflow-y: visible; scrollbar-gutter: stable; width: 100%; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding-bottom: 4px; box-sizing: border-box;">
-                    <table id="tabla-control-esposa" style="width: 100%; min-width: 1320px; border-collapse: collapse; font-size: 0.84rem;">
+                <div style="overflow-x: auto; width: 100%; max-width: 100%;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
                         <thead>
                             <tr style="background: #f1f5f9; text-align: left; color: #334155;">
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Grado / Sección / Turno</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">NIE</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Estudiante</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">F. Nac. (dd/mm/aaaa)</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Edad</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Sexo</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Correo Est.</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Responsable / DUI / Parentesco</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Tel. WhatsApp / Alt.</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Correo Resp.</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Autorizado Retiro</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Dirección</th>
-                                <th style="padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap;">Acciones</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Grado / Sección / Turno</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">NIE</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Estudiante</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">F. Nac.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Edad</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Sexo</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Est.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Responsable / DUI / Parentesco</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Tel. WhatsApp / Alt.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Resp.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Autorizado Retiro</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Dirección</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="cuerpo-tabla-esposa">
@@ -11277,44 +11273,9 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
     </div>
 </div>
 
-<script>
-(function() {
-  function dosDigitos(n) {
-    return n < 10 ? "0" + n : String(n);
-  }
-
-  window.formatearFechaDiaMesAnioEsposa = function(valor) {
-    if (!valor) return "";
-    if (valor instanceof Date && !isNaN(valor.getTime())) {
-      return dosDigitos(valor.getDate()) + "/" + dosDigitos(valor.getMonth() + 1) + "/" + valor.getFullYear();
-    }
-    var txt = String(valor).trim();
-    if (!txt) return "";
-
-    var matchDMY = txt.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (matchDMY) {
-      return dosDigitos(parseInt(matchDMY[1], 10)) + "/" + dosDigitos(parseInt(matchDMY[2], 10)) + "/" + matchDMY[3];
-    }
-
-    var matchISO = txt.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (matchISO) {
-      return matchISO[3] + "/" + matchISO[2] + "/" + matchISO[1];
-    }
-
-    var fechaParsed = new Date(txt);
-    if (!isNaN(fechaParsed.getTime())) {
-      return dosDigitos(fechaParsed.getDate()) + "/" + dosDigitos(fechaParsed.getMonth() + 1) + "/" + fechaParsed.getFullYear();
-    }
-
-    return txt;
-  };
-})();
-</script>
-
 <!-- ========================================== -->
 <!-- FIN MODULO ESPOSA -->
-<!-- ========================================== --> 
-                   </div> <!-- CIERRE DEL DASHBOARD MENU -->
+<!-- ========================================== -->                   </div> <!-- CIERRE DEL DASHBOARD MENU -->
 
 
                     <!-- ========================================== -->
