@@ -17462,6 +17462,106 @@ function reproducirShort(idContenedor, idVideo) {
       });
   }
 
+  function pintarFilasCuadroActividades(estudiantes) {
+    var tbody = document.getElementById("cuerpo-actividades-esposa");
+    if (!tbody) return;
+
+    if (!estudiantes.length) {
+      tbody.innerHTML = '<tr><td colspan="14" style="padding: 14px; text-align: center; color: #64748b; border: 1px solid #cbd5e1;">No hay estudiantes registrados para el grado/sección/turno seleccionados.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = estudiantes.map(function (est, idx) {
+      var nombreEst = formatearApellidosNombresPdf(est);
+      var saved = datosActividadesActuales[est.id] || {};
+      var calc = calcularFilaActividad(saved);
+
+      var estiloInput = "width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;text-align-last:center;font-size:0.78rem;box-sizing:border-box;";
+      var mkInput = function (campo, val) {
+        return '<input type="number" min="0" max="10" step="0.1" data-campo="' + campo + '" value="' + escapeHtml(val || "") + '" oninput="window.recalcularFilaCuadroEsposa(' + idx + ');" style="' + estiloInput + '">';
+      };
+
+      return (
+        '<tr data-idx-est="' + idx + '" data-est-id="' + escapeHtml(est.id) + '" style="border-bottom:1px solid #cbd5e1;">' +
+          '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (idx + 1) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;">' + escapeHtml(est.nie || "—") + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:5px 7px;font-weight:600;">' + escapeHtml(nombreEst) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act1", saved.act1) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act2", saved.act2) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act3", saved.act3) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act4", saved.act4) + "</td>" +
+          '<td class="cel-pct35-1" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#eff6ff;">' + calc.pct35_1.toFixed(2) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("cuaderno", saved.cuaderno) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("libro", saved.libro) + "</td>" +
+          '<td class="cel-pct35-2" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#f0f9ff;">' + calc.pct35_2.toFixed(2) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("examen", saved.examen) + "</td>" +
+          '<td class="cel-pct30" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#fffbeb;">' + calc.pct30.toFixed(2) + "</td>" +
+          '<td class="cel-promedio" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:800;color:#0f2e50;background:#dcfce7;">' + calc.promedio.toFixed(2) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+  }
+
+  function cargarActividadesDesdeSheetParaCuadro(claveEsperada, estudiantes) {
+    if (!URL_API_ESPOSA) return;
+
+    var grado = (document.getElementById("act-sel-grado")?.value || "").trim();
+    var seccion = (document.getElementById("act-sel-seccion")?.value || "").trim();
+    var turno = (document.getElementById("act-sel-turno")?.value || "").trim();
+    var periodo = (document.getElementById("act-sel-periodo")?.value || "").trim();
+    var asignatura = (document.getElementById("act-sel-asignatura")?.value || "").trim();
+
+    var sep = URL_API_ESPOSA.indexOf("?") === -1 ? "?" : "&";
+    var query =
+      URL_API_ESPOSA +
+      sep +
+      "modulo=actividades_esposa" +
+      "&accion=listar_actividades_esposa" +
+      "&grado=" + encodeURIComponent(grado) +
+      "&seccion=" + encodeURIComponent(seccion) +
+      "&turno=" + encodeURIComponent(turno) +
+      "&periodo=" + encodeURIComponent(periodo) +
+      "&asignatura=" + encodeURIComponent(asignatura) +
+      "&_t=" + Date.now();
+
+    fetch(query)
+      .then(function (resp) { return resp.json(); })
+      .then(function (data) {
+        if (claveCuadroActual() !== claveEsperada) return;
+        var filas = (data && (data.registros || data.data)) || [];
+        if (!Array.isArray(filas) || !filas.length) return;
+
+        var mapaRemoto = {};
+        filas.forEach(function (item) {
+          var keyEst = String(item.estudianteId || item.nie || "").trim();
+          if (!keyEst) return;
+          mapaRemoto[keyEst] = {
+            act1: item.act1 || "",
+            act2: item.act2 || "",
+            act3: item.act3 || "",
+            act4: item.act4 || "",
+            cuaderno: item.cuaderno || "",
+            libro: item.libro || "",
+            examen: item.examen || ""
+          };
+          if (item.docente) {
+            var docInput = document.getElementById("act-docente");
+            if (docInput && !docInput.value.trim()) {
+              docInput.value = item.docente;
+            }
+          }
+        });
+
+        datosActividadesActuales = Object.assign({}, datosActividadesActuales, mapaRemoto);
+        var todas = leerActividadesLocales();
+        todas[claveEsperada] = datosActividadesActuales;
+        guardarActividadesLocales(todas);
+
+        pintarFilasCuadroActividades(estudiantes);
+      })
+      .catch(function () {});
+  }
+
   window.recalcularFilaCuadroEsposa = function (idx) {
     var tr = document.querySelector('#cuerpo-actividades-esposa tr[data-idx-est="' + idx + '"]');
     if (!tr) return;
@@ -17512,40 +17612,11 @@ function reproducirShort(idContenedor, idVideo) {
     datosActividadesActuales = Object.assign({}, todosGuardados[clave] || {});
 
     var estudiantes = obtenerEstudiantesParaCuadro();
-    if (!estudiantes.length) {
-      tbody.innerHTML = '<tr><td colspan="14" style="padding: 14px; text-align: center; color: #64748b; border: 1px solid #cbd5e1;">No hay estudiantes registrados para el grado/sección/turno seleccionados.</td></tr>';
-      return;
+    pintarFilasCuadroActividades(estudiantes);
+
+    if (estudiantes.length > 0) {
+      cargarActividadesDesdeSheetParaCuadro(clave, estudiantes);
     }
-
-    tbody.innerHTML = estudiantes.map(function (est, idx) {
-      var nombreEst = formatearApellidosNombresPdf(est);
-      var saved = datosActividadesActuales[est.id] || {};
-      var calc = calcularFilaActividad(saved);
-
-      var estiloInput = "width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;text-align-last:center;font-size:0.78rem;box-sizing:border-box;";
-      var mkInput = function (campo, val) {
-        return '<input type="number" min="0" max="10" step="0.1" data-campo="' + campo + '" value="' + escapeHtml(val || "") + '" oninput="window.recalcularFilaCuadroEsposa(' + idx + ');" style="' + estiloInput + '">';
-      };
-
-      return (
-        '<tr data-idx-est="' + idx + '" data-est-id="' + escapeHtml(est.id) + '" style="border-bottom:1px solid #cbd5e1;">' +
-          '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (idx + 1) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;">' + escapeHtml(est.nie || "—") + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:5px 7px;font-weight:600;">' + escapeHtml(nombreEst) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act1", saved.act1) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act2", saved.act2) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act3", saved.act3) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("act4", saved.act4) + "</td>" +
-          '<td class="cel-pct35-1" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#eff6ff;">' + calc.pct35_1.toFixed(2) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("cuaderno", saved.cuaderno) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("libro", saved.libro) + "</td>" +
-          '<td class="cel-pct35-2" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#f0f9ff;">' + calc.pct35_2.toFixed(2) + "</td>" +
-          '<td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">' + mkInput("examen", saved.examen) + "</td>" +
-          '<td class="cel-pct30" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#fffbeb;">' + calc.pct30.toFixed(2) + "</td>" +
-          '<td class="cel-promedio" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:800;color:#0f2e50;background:#dcfce7;">' + calc.promedio.toFixed(2) + "</td>" +
-        "</tr>"
-      );
-    }).join("");
   };
 
   window.guardarCuadroActividadesEsposa = function () {
@@ -17625,7 +17696,7 @@ function reproducirShort(idContenedor, idVideo) {
       if (!msgEl) return;
       if (res && (res.status === "success" || res.ok)) {
         msgEl.style.color = "#0f766e";
-        msgEl.textContent = "Cuadro guardado correctamente (" + filasParaGuardar.length + " estudiantes).";
+        msgEl.textContent = "Cuadro guardado correctamente en Google Sheets (" + filasParaGuardar.length + " estudiantes).";
       } else {
         msgEl.style.color = "#b45309";
         msgEl.textContent = "Guardado localmente en el navegador; revisa tu conexión con Google Sheets.";
