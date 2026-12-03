@@ -16129,7 +16129,7 @@ function reproducirShort(idContenedor, idVideo) {
 
 <script>
 // =========================================================================
-// MÓDULO ESPOSA - SEGUIMIENTO DE ESTUDIANTES, PDF Y FORMATOS (CE 11031)
+// MÓDULO ESPOSA - SEGUIMIENTO DE ESTUDIANTES, PDF, FORMATOS Y ACTIVIDADES
 // =========================================================================
 (function () {
   if (typeof window.CLAVE_MODULO_ESPOSA === "undefined") {
@@ -16143,11 +16143,13 @@ function reproducirShort(idContenedor, idVideo) {
 
   var STORAGE_REGISTROS_ESPOSA = "dde_esposa_registros_11031_v2";
   var STORAGE_OPCIONES_ESPOSA = "dde_esposa_opciones_11031_v2";
+  var STORAGE_ACTIVIDADES_ESPOSA = "dde_esposa_actividades_11031_v1";
   var REGISTROS_POR_PAGINA_ESPOSA = 5;
 
   window.registrosEsposa = Array.isArray(window.registrosEsposa) ? window.registrosEsposa : [];
   var paginaActualEsposa = 1;
   var logosPdfEsposa = { izq: "", der: "" };
+  var datosActividadesActuales = {};
 
   var datosCentroEsposa = {
     centroEscolar: "Centro Escolar Gustavo Vides Valdes",
@@ -16193,7 +16195,6 @@ function reproducirShort(idContenedor, idVideo) {
     var str = String(valor).trim();
     if (!str) return null;
 
-    // 1) ISO o YYYY-MM-DD (ej. 2014-12-20 o 2014-12-20T00:00:00.000Z)
     var mIso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
     if (mIso) {
       var a1 = parseInt(mIso[1], 10);
@@ -16204,7 +16205,6 @@ function reproducirShort(idContenedor, idVideo) {
       }
     }
 
-    // 2) DD/MM/YYYY o DD-MM-YYYY
     var mDmy = str.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
     if (mDmy) {
       var d2 = parseInt(mDmy[1], 10);
@@ -16215,7 +16215,6 @@ function reproducirShort(idContenedor, idVideo) {
       }
     }
 
-    // 3) Formato Date.toString() o texto con nombre de mes (ej. "Sat Dec 20 2014 00:00:00 GMT-0600...")
     var mTexto = str.match(/(?:[a-zA-ZáéíóúÁÉÍÓÚñÑ]+,?\s+)?([a-zA-ZáéíóúÁÉÍÓÚñÑ]+)\s+(\d{1,2}),?\s+(\d{4})/);
     if (mTexto) {
       var claveMes = normalizarTexto(mTexto[1]);
@@ -16227,7 +16226,6 @@ function reproducirShort(idContenedor, idVideo) {
       }
     }
 
-    // 4) Respaldo Date estándar
     var dt = new Date(str);
     if (!isNaN(dt.getTime())) {
       var a4 = dt.getFullYear();
@@ -16393,6 +16391,22 @@ function reproducirShort(idContenedor, idVideo) {
     } catch (e) {}
   }
 
+  function leerActividadesLocales() {
+    try {
+      var raw = localStorage.getItem(STORAGE_ACTIVIDADES_ESPOSA);
+      var obj = raw ? JSON.parse(raw) : {};
+      return obj && typeof obj === "object" ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function guardarActividadesLocales(obj) {
+    try {
+      localStorage.setItem(STORAGE_ACTIVIDADES_ESPOSA, JSON.stringify(obj || {}));
+    } catch (e) {}
+  }
+
   function poblarSelect(selectEl, valores, textoTodos) {
     if (!selectEl) return;
     var previo = selectEl.value;
@@ -16482,6 +16496,9 @@ function reproducirShort(idContenedor, idVideo) {
 
     if (typeof window.sincronizarPanelFormatosEsposa === "function") {
       window.sincronizarPanelFormatosEsposa();
+    }
+    if (typeof window.sincronizarCuadroActividadesEsposa === "function") {
+      window.sincronizarCuadroActividadesEsposa();
     }
   }
 
@@ -16911,6 +16928,9 @@ function reproducirShort(idContenedor, idVideo) {
       if (typeof window.sincronizarPanelFormatosEsposa === "function") {
         window.sincronizarPanelFormatosEsposa();
       }
+      if (typeof window.sincronizarCuadroActividadesEsposa === "function") {
+        window.sincronizarCuadroActividadesEsposa();
+      }
       return;
     }
 
@@ -16959,6 +16979,9 @@ function reproducirShort(idContenedor, idVideo) {
 
     if (typeof window.sincronizarPanelFormatosEsposa === "function") {
       window.sincronizarPanelFormatosEsposa();
+    }
+    if (typeof window.sincronizarCuadroActividadesEsposa === "function") {
+      window.sincronizarCuadroActividadesEsposa();
     }
   };
 
@@ -17354,6 +17377,338 @@ function reproducirShort(idContenedor, idVideo) {
   window.sincronizarPanelFormatosEsposa = function () {
     window.actualizarOpcionesFormatoEsposa();
     window.cambiarTipoFormatoEsposa();
+  };
+
+  // =========================================================================
+  // CUADRO DE REGISTRO DE ACTIVIDADES (PONDERACIÓN 35% + 35% + 30% SOBRE 10)
+  // =========================================================================
+  function claveCuadroActual() {
+    var g = normalizarTexto(document.getElementById("act-sel-grado")?.value || "todos");
+    var s = normalizarTexto(document.getElementById("act-sel-seccion")?.value || "todas");
+    var t = normalizarTexto(document.getElementById("act-sel-turno")?.value || "todos");
+    var p = normalizarTexto(document.getElementById("act-sel-periodo")?.value || "1er_trimestre");
+    var a = normalizarTexto(document.getElementById("act-sel-asignatura")?.value || "general");
+    return [g, s, t, p, a].join("__");
+  }
+
+  function parsearNotaEscala10(val) {
+    if (val === "" || val === null || val === undefined) return null;
+    var num = parseFloat(String(val).replace(",", "."));
+    if (isNaN(num)) return null;
+    if (num < 0) return 0;
+    if (num > 10) return 10;
+    return num;
+  }
+
+  function promedioSimpleEscala10(notas) {
+    var validas = notas.filter(function (n) { return n !== null; });
+    if (!validas.length) return 0;
+    var suma = validas.reduce(function (acc, n) { return acc + n; }, 0);
+    return suma / validas.length;
+  }
+
+  function calcularFilaActividad(filaDatos) {
+    var n1 = parsearNotaEscala10(filaDatos.act1);
+    var n2 = parsearNotaEscala10(filaDatos.act2);
+    var n3 = parsearNotaEscala10(filaDatos.act3);
+    var n4 = parsearNotaEscala10(filaDatos.act4);
+    var nCua = parsearNotaEscala10(filaDatos.cuaderno);
+    var nLib = parsearNotaEscala10(filaDatos.libro);
+    var nExa = parsearNotaEscala10(filaDatos.examen);
+
+    var promAct = promedioSimpleEscala10([n1, n2, n3, n4]);
+    var pct35_1 = Number((promAct * 0.35).toFixed(2));
+
+    var promCL = promedioSimpleEscala10([nCua, nLib]);
+    var pct35_2 = Number((promCL * 0.35).toFixed(2));
+
+    var baseEx = nExa !== null ? nExa : 0;
+    var pct30 = Number((baseEx * 0.30).toFixed(2));
+
+    var promedioFinal = Number((pct35_1 + pct35_2 + pct30).toFixed(2));
+
+    return {
+      pct35_1: pct35_1,
+      pct35_2: pct35_2,
+      pct30: pct30,
+      promedio: promedioFinal
+    };
+  }
+
+  function obtenerEstudiantesParaCuadro() {
+    var g = normalizarTexto(document.getElementById("act-sel-grado")?.value || "");
+    var s = normalizarTexto(document.getElementById("act-sel-seccion")?.value || "");
+    var t = normalizarTexto(document.getElementById("act-sel-turno")?.value || "");
+
+    return (window.registrosEsposa || [])
+      .filter(function (r) {
+        if (g && normalizarTexto(r.grado) !== g) return false;
+        if (s && normalizarTexto(r.seccion) !== s) return false;
+        if (t && normalizarTexto(r.turno) !== t) return false;
+        return true;
+      })
+      .sort(function (a, b) {
+        return claveOrdenApellidos(a).localeCompare(claveOrdenApellidos(b), "es", { sensitivity: "base" });
+      });
+  }
+
+  window.recalcularFilaCuadroEsposa = function (idx) {
+    var tr = document.querySelector('#cuerpo-actividades-esposa tr[data-idx-est="' + idx + '"]');
+    if (!tr) return;
+
+    var leerCampo = function (campo) {
+      var inp = tr.querySelector('[data-campo="' + campo + '"]');
+      if (!inp) return "";
+      var n = parsearNotaEscala10(inp.value);
+      if (n !== null && String(inp.value) !== String(n)) {
+        inp.value = String(n);
+      }
+      return inp.value;
+    };
+
+    var valores = {
+      act1: leerCampo("act1"),
+      act2: leerCampo("act2"),
+      act3: leerCampo("act3"),
+      act4: leerCampo("act4"),
+      cuaderno: leerCampo("cuaderno"),
+      libro: leerCampo("libro"),
+      examen: leerCampo("examen")
+    };
+
+    var calc = calcularFilaActividad(valores);
+    var c35_1 = tr.querySelector(".cel-pct35-1");
+    var c35_2 = tr.querySelector(".cel-pct35-2");
+    var c30 = tr.querySelector(".cel-pct30");
+    var cProm = tr.querySelector(".cel-promedio");
+
+    if (c35_1) c35_1.textContent = calc.pct35_1.toFixed(2);
+    if (c35_2) c35_2.textContent = calc.pct35_2.toFixed(2);
+    if (c30) c30.textContent = calc.pct30.toFixed(2);
+    if (cProm) cProm.textContent = calc.promedio.toFixed(2);
+
+    var estId = tr.getAttribute("data-est-id") || "";
+    if (estId) {
+      datosActividadesActuales[estId] = Object.assign({}, valores, calc);
+    }
+  };
+
+  window.cargarCuadroActividadesEsposa = function () {
+    var tbody = document.getElementById("cuerpo-actividades-esposa");
+    if (!tbody) return;
+
+    var todosGuardados = leerActividadesLocales();
+    var clave = claveCuadroActual();
+    datosActividadesActuales = Object.assign({}, todosGuardados[clave] || {});
+
+    var estudiantes = obtenerEstudiantesParaCuadro();
+    if (!estudiantes.length) {
+      tbody.innerHTML = '<tr><td colspan="13" style="padding: 14px; text-align: center; color: #64748b; border: 1px solid #cbd5e1;">No hay estudiantes registrados para el grado/sección/turno seleccionados.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = estudiantes.map(function (est, idx) {
+      var nombreEst = formatearApellidosNombresPdf(est);
+      var saved = datosActividadesActuales[est.id] || {};
+      var calc = calcularFilaActividad(saved);
+
+      var estiloInput = "width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;font-size:0.78rem;box-sizing:border-box;";
+      var mkInput = function (campo, val) {
+        return '<input type="number" min="0" max="10" step="0.1" data-campo="' + campo + '" value="' + escapeHtml(val || "") + '" oninput="window.recalcularFilaCuadroEsposa(' + idx + ');" style="' + estiloInput + '">';
+      };
+
+      return (
+        '<tr data-idx-est="' + idx + '" data-est-id="' + escapeHtml(est.id) + '" style="border-bottom:1px solid #cbd5e1;">' +
+          '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">' + (idx + 1) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;">' + escapeHtml(est.nie || "—") + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:5px 7px;font-weight:600;">' + escapeHtml(nombreEst) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;">' + mkInput("act1", saved.act1) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;">' + mkInput("act2", saved.act2) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;">' + mkInput("act3", saved.act3) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;">' + mkInput("act4", saved.act4) + "</td>" +
+          '<td class="cel-pct35-1" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#eff6ff;">' + calc.pct35_1.toFixed(2) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;">' + mkInput("cuaderno", saved.cuaderno) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;">' + mkInput("libro", saved.libro) + "</td>" +
+          '<td class="cel-pct35-2" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#f0f9ff;">' + calc.pct35_2.toFixed(2) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:4px;">' + mkInput("examen", saved.examen) + "</td>" +
+          '<td class="cel-pct30" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:700;background:#fffbeb;">' + calc.pct30.toFixed(2) + "</td>" +
+          '<td class="cel-promedio" style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:800;color:#0f2e50;background:#dcfce7;">' + calc.promedio.toFixed(2) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+  };
+
+  window.guardarCuadroActividadesEsposa = function () {
+    var msgEl = document.getElementById("msg-actividades-esposa");
+    var estudiantes = obtenerEstudiantesParaCuadro();
+    if (!estudiantes.length) {
+      if (msgEl) msgEl.textContent = "No hay estudiantes en el cuadro para guardar.";
+      return;
+    }
+
+    var grado = (document.getElementById("act-sel-grado")?.value || "").trim();
+    var seccion = (document.getElementById("act-sel-seccion")?.value || "").trim();
+    var turno = (document.getElementById("act-sel-turno")?.value || "").trim();
+    var periodo = (document.getElementById("act-sel-periodo")?.value || "").trim();
+    var asignatura = (document.getElementById("act-sel-asignatura")?.value || "").trim();
+    var docente = (document.getElementById("act-docente")?.value || "").trim();
+
+    var filasParaGuardar = [];
+    var mapaCuadro = {};
+
+    estudiantes.forEach(function (est, idx) {
+      window.recalcularFilaCuadroEsposa(idx);
+      var tr = document.querySelector('#cuerpo-actividades-esposa tr[data-idx-est="' + idx + '"]');
+      var getV = function (c) { return tr ? (tr.querySelector('[data-campo="' + c + '"]')?.value || "") : ""; };
+      var v = {
+        act1: getV("act1"),
+        act2: getV("act2"),
+        act3: getV("act3"),
+        act4: getV("act4"),
+        cuaderno: getV("cuaderno"),
+        libro: getV("libro"),
+        examen: getV("examen")
+      };
+      var calc = calcularFilaActividad(v);
+      var item = Object.assign({
+        estudianteId: est.id,
+        nie: est.nie || "",
+        nombreEstudiante: formatearApellidosNombresPdf(est),
+        grado: grado || est.grado || "",
+        seccion: seccion || est.seccion || "",
+        turno: turno || est.turno || "",
+        periodo: periodo,
+        asignatura: asignatura,
+        docente: docente,
+        actualizadoEn: new Date().toLocaleString("es-SV", { hour12: false })
+      }, v, calc);
+
+      mapaCuadro[est.id] = item;
+      filasParaGuardar.push(item);
+    });
+
+    var todas = leerActividadesLocales();
+    todas[claveCuadroActual()] = mapaCuadro;
+    guardarActividadesLocales(todas);
+
+    if (msgEl) {
+      msgEl.style.color = "#0369a1";
+      msgEl.textContent = "Guardando cuadro de actividades en Google Sheets...";
+    }
+
+    enviarPostEsposa({
+      tipoFormulario: "actividades_estudiantes",
+      modulo: "actividades_esposa",
+      accion: "guardar_cuadro",
+      encabezado: {
+        centroEscolar: datosCentroEsposa.centroEscolar,
+        codigoInfraestructura: datosCentroEsposa.codigoInfraestructura,
+        grado: grado,
+        seccion: seccion,
+        turno: turno,
+        periodo: periodo,
+        asignatura: asignatura,
+        docente: docente
+      },
+      registros: filasParaGuardar
+    }).then(function (res) {
+      if (!msgEl) return;
+      if (res && (res.status === "success" || res.ok)) {
+        msgEl.style.color = "#0f766e";
+        msgEl.textContent = "Cuadro guardado correctamente (" + filasParaGuardar.length + " estudiantes).";
+      } else {
+        msgEl.style.color = "#b45309";
+        msgEl.textContent = "Guardado localmente en el navegador; revisa tu conexión con Google Sheets.";
+      }
+    });
+  };
+
+  window.imprimirCuadroActividadesEsposa = function () {
+    var msgEl = document.getElementById("msg-actividades-esposa");
+    var estudiantes = obtenerEstudiantesParaCuadro();
+    if (!estudiantes.length) {
+      if (msgEl) msgEl.textContent = "No hay estudiantes para imprimir en el cuadro.";
+      return;
+    }
+
+    var grado = (document.getElementById("act-sel-grado")?.value || "Todos").trim();
+    var seccion = (document.getElementById("act-sel-seccion")?.value || "Todas").trim();
+    var turno = (document.getElementById("act-sel-turno")?.value || "Todos").trim();
+    var periodo = (document.getElementById("act-sel-periodo")?.value || "").trim();
+    var asignatura = (document.getElementById("act-sel-asignatura")?.value || "").trim();
+    var docente = (document.getElementById("act-docente")?.value || "").trim();
+
+    var filasHtml = estudiantes.map(function (est, idx) {
+      var tr = document.querySelector('#cuerpo-actividades-esposa tr[data-idx-est="' + idx + '"]');
+      var getV = function (c) {
+        if (tr) return tr.querySelector('[data-campo="' + c + '"]')?.value || "";
+        return (datosActividadesActuales[est.id] && datosActividadesActuales[est.id][c]) || "";
+      };
+      var v = {
+        act1: getV("act1"), act2: getV("act2"), act3: getV("act3"), act4: getV("act4"),
+        cuaderno: getV("cuaderno"), libro: getV("libro"), examen: getV("examen")
+      };
+      var calc = calcularFilaActividad(v);
+      return (
+        "<tr>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + (idx + 1) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(est.nie || "") + "</td>" +
+          "<td style='border:1px solid #000;padding:4px 6px;'>" + escapeHtml(formatearApellidosNombresPdf(est)) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(v.act1) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(v.act2) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(v.act3) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(v.act4) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;font-weight:700;'>" + calc.pct35_1.toFixed(2) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(v.cuaderno) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(v.libro) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;font-weight:700;'>" + calc.pct35_2.toFixed(2) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;'>" + escapeHtml(v.examen) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;font-weight:700;'>" + calc.pct30.toFixed(2) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;text-align:center;font-weight:700;'>" + calc.promedio.toFixed(2) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+
+    var htmlDoc = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'><title>Cuadro de Registro de Actividades</title>" +
+      "<style>@page{size:landscape;margin:10mm;}body{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;}</style></head><body>" +
+      "<div style='text-align:center;font-weight:700;font-size:13px;border:1px solid #000;padding:5px;'>CENTRO ESCOLAR “GUSTAVO VIDES VALDES”</div>" +
+      "<div style='text-align:center;font-weight:700;font-size:11px;border:1px solid #000;border-top:none;padding:4px;'>CUADRO DE REGISTRO DE ACTIVIDADES DE LOS ESTUDIANTES</div>" +
+      "<div style='border:1px solid #000;border-top:none;padding:4px 6px;font-size:10px;'><strong>Grado/Sección:</strong> " + escapeHtml(grado) + " " + escapeHtml(seccion) + " (" + escapeHtml(turno) + ") · <strong>Período:</strong> " + escapeHtml(periodo) + "</div>" +
+      "<div style='border:1px solid #000;border-top:none;padding:4px 6px;font-size:10px;'><strong>ASIGNATURA:</strong> " + escapeHtml(asignatura || "__________________________") + "</div>" +
+      "<div style='border:1px solid #000;border-top:none;padding:4px 6px;font-size:10px;margin-bottom:6px;'><strong>Docente:</strong> " + escapeHtml(docente) + "</div>" +
+      "<table><thead><tr>" +
+      "<th rowspan='2' style='padding:4px;'>N°</th><th rowspan='2' style='padding:4px;'>NIE</th><th rowspan='2' style='padding:4px;text-align:left;'>NOMBRE DEL ESTUDIANTE</th>" +
+      "<th colspan='5' style='padding:3px;'>Actividades (35%)</th><th colspan='3' style='padding:3px;'>Cuaderno / Libro (35%)</th><th colspan='2' style='padding:3px;'>Examen (30%)</th><th rowspan='2' style='padding:4px;'>promedio</th>" +
+      "</tr><tr>" +
+      "<th style='padding:3px;'>1</th><th style='padding:3px;'>2</th><th style='padding:3px;'>3</th><th style='padding:3px;'>4</th><th style='padding:3px;'>35%</th>" +
+      "<th style='padding:3px;'>cuaderno</th><th style='padding:3px;'>libro</th><th style='padding:3px;'>35%</th>" +
+      "<th style='padding:3px;'>Examen</th><th style='padding:3px;'>30%</th>" +
+      "</tr></thead><tbody>" + filasHtml + "</tbody></table>" +
+      "<script>window.onload=function(){setTimeout(function(){window.print();},200);};<\/script></body></html>";
+
+    var win = window.open("", "_blank", "width=1080,height=720");
+    if (win) {
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
+    } else if (msgEl) {
+      msgEl.textContent = "Permite las ventanas emergentes para imprimir el cuadro.";
+    }
+  };
+
+  window.sincronizarCuadroActividadesEsposa = function () {
+    var gEl = document.getElementById("act-sel-grado");
+    var sEl = document.getElementById("act-sel-seccion");
+    var tEl = document.getElementById("act-sel-turno");
+    var fG = document.getElementById("filtro-grado-esposa");
+    var fS = document.getElementById("filtro-seccion-esposa");
+    var fT = document.getElementById("filtro-turno-esposa");
+
+    if (gEl && fG) { var vG = gEl.value; gEl.innerHTML = fG.innerHTML; gEl.value = vG; }
+    if (sEl && fS) { var vS = sEl.value; sEl.innerHTML = fS.innerHTML; sEl.value = vS; }
+    if (tEl && fT) { var vT = tEl.value; tEl.innerHTML = fT.innerHTML; tEl.value = vT; }
+
+    window.cargarCuadroActividadesEsposa();
   };
 
   // =========================================================================
