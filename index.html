@@ -16044,6 +16044,109 @@ function reproducirShort(idContenedor, idVideo) {
     distrito: "Colón"
   };
 
+  var MESES_MAPA = {
+    jan: 1, enero: 1, ene: 1,
+    feb: 2, febrero: 2,
+    mar: 3, marzo: 3,
+    apr: 4, abril: 4, abr: 4,
+    may: 5, mayo: 5,
+    jun: 6, junio: 6,
+    jul: 7, julio: 7,
+    aug: 8, agosto: 8, ago: 8,
+    sep: 9, sept: 9, septiembre: 9, setiembre: 9,
+    oct: 10, octubre: 10,
+    nov: 11, noviembre: 11,
+    dec: 12, diciembre: 12, dic: 12
+  };
+
+  function diasEnMes(anio, mes) {
+    return new Date(anio, mes, 0).getDate();
+  }
+
+  function esFechaValida(anio, mes, dia) {
+    if (!anio || !mes || !dia) return false;
+    if (anio < 1900 || anio > 2100 || mes < 1 || mes > 12) return false;
+    return dia >= 1 && dia <= diasEnMes(anio, mes);
+  }
+
+  function parsearComponentesFecha(valor) {
+    if (!valor) return null;
+    if (valor instanceof Date && !isNaN(valor.getTime())) {
+      var aD = valor.getFullYear();
+      var mD = valor.getMonth() + 1;
+      var dD = valor.getDate();
+      return esFechaValida(aD, mD, dD) ? { anio: aD, mes: mD, dia: dD } : null;
+    }
+
+    var str = String(valor).trim();
+    if (!str) return null;
+
+    // 1) ISO o YYYY-MM-DD (ej. 2014-12-20 o 2014-12-20T00:00:00.000Z)
+    var mIso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (mIso) {
+      var a1 = parseInt(mIso[1], 10);
+      var m1 = parseInt(mIso[2], 10);
+      var d1 = parseInt(mIso[3], 10);
+      if (esFechaValida(a1, m1, d1)) {
+        return { anio: a1, mes: m1, dia: d1 };
+      }
+    }
+
+    // 2) DD/MM/YYYY o DD-MM-YYYY
+    var mDmy = str.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (mDmy) {
+      var d2 = parseInt(mDmy[1], 10);
+      var m2 = parseInt(mDmy[2], 10);
+      var a2 = parseInt(mDmy[3], 10);
+      if (esFechaValida(a2, m2, d2)) {
+        return { anio: a2, mes: m2, dia: d2 };
+      }
+    }
+
+    // 3) Formato Date.toString() o texto con nombre de mes (ej. "Sat Dec 20 2014 00:00:00 GMT-0600...")
+    var mTexto = str.match(/(?:[a-zA-ZáéíóúÁÉÍÓÚñÑ]+,?\s+)?([a-zA-ZáéíóúÁÉÍÓÚñÑ]+)\s+(\d{1,2}),?\s+(\d{4})/);
+    if (mTexto) {
+      var claveMes = normalizarTexto(mTexto[1]);
+      var mesNum = MESES_MAPA[claveMes] || MESES_MAPA[claveMes.slice(0, 3)];
+      var diaNum = parseInt(mTexto[2], 10);
+      var anioNum = parseInt(mTexto[3], 10);
+      if (mesNum && esFechaValida(anioNum, mesNum, diaNum)) {
+        return { anio: anioNum, mes: mesNum, dia: diaNum };
+      }
+    }
+
+    // 4) Respaldo Date estándar
+    var dt = new Date(str);
+    if (!isNaN(dt.getTime())) {
+      var a4 = dt.getFullYear();
+      var m4 = dt.getMonth() + 1;
+      var d4 = dt.getDate();
+      if (esFechaValida(a4, m4, d4)) {
+        return { anio: a4, mes: m4, dia: d4 };
+      }
+    }
+
+    return null;
+  }
+
+  function formatearFechaDdMmAaaa(valor) {
+    var comp = parsearComponentesFecha(valor);
+    if (!comp) return String(valor || "").trim();
+    var dd = String(comp.dia).padStart(2, "0");
+    var mm = String(comp.mes).padStart(2, "0");
+    var yyyy = String(comp.anio).padStart(4, "0");
+    return dd + "/" + mm + "/" + yyyy;
+  }
+
+  function convertirFechaAInputDate(valor) {
+    var comp = parsearComponentesFecha(valor);
+    if (!comp) return "";
+    var dd = String(comp.dia).padStart(2, "0");
+    var mm = String(comp.mes).padStart(2, "0");
+    var yyyy = String(comp.anio).padStart(4, "0");
+    return yyyy + "-" + mm + "-" + dd;
+  }
+
   function escapeHtml(val) {
     return String(val || "")
       .replace(/&/g, "&amp;")
@@ -16066,20 +16169,21 @@ function reproducirShort(idContenedor, idVideo) {
   }
 
   function calcularEdadDesdeFecha(fechaStr) {
-    if (!fechaStr) return "";
-    var partes = String(fechaStr).split("-");
-    if (partes.length !== 3) return "";
-    var anio = parseInt(partes[0], 10);
-    var mes = parseInt(partes[1], 10) - 1;
-    var dia = parseInt(partes[2], 10);
-    var nac = new Date(anio, mes, dia);
+    var comp = parsearComponentesFecha(fechaStr);
+    if (!comp) return "";
+
     var hoy = new Date();
+    var nac = new Date(comp.anio, comp.mes - 1, comp.dia);
     if (isNaN(nac.getTime()) || nac > hoy) return "";
-    var edad = hoy.getFullYear() - nac.getFullYear();
-    var dm = hoy.getMonth() - nac.getMonth();
-    if (dm < 0 || (dm === 0 && hoy.getDate() < nac.getDate())) {
+
+    var edad = hoy.getFullYear() - comp.anio;
+    var mesHoy = hoy.getMonth() + 1;
+    var diaHoy = hoy.getDate();
+
+    if (mesHoy < comp.mes || (mesHoy === comp.mes && diaHoy < comp.dia)) {
       edad--;
     }
+    if (edad < 0) return "";
     return edad + (edad === 1 ? " año" : " años");
   }
 
@@ -16374,8 +16478,29 @@ function reproducirShort(idContenedor, idVideo) {
       });
   }
 
+  function normalizarRegistroCargado(r) {
+    var copia = Object.assign({}, r);
+    if (copia.fechaNacimiento) {
+      copia.fechaNacimiento = formatearFechaDdMmAaaa(copia.fechaNacimiento);
+    }
+    copia.edad = calcularEdadDesdeFecha(copia.fechaNacimiento) || copia.edad || "";
+    if (!copia.correoEstudiante && copia.nie) {
+      copia.correoEstudiante = generarCorreoDesdeNie(copia.nie);
+    }
+    if (copia.telefonoPrincipal) {
+      copia.telefonoPrincipal = formatear8Digitos(copia.telefonoPrincipal);
+    }
+    if (copia.telefonoAlternativo) {
+      copia.telefonoAlternativo = formatear8Digitos(copia.telefonoAlternativo);
+    }
+    if (copia.duiResponsable) {
+      copia.duiResponsable = formatearDui(copia.duiResponsable);
+    }
+    return copia;
+  }
+
   window.cargarRegistrosEsposaDesdeSheet = function () {
-    var locales = leerLocalRegistros();
+    var locales = leerLocalRegistros().map(normalizarRegistroCargado);
     if (locales.length > 0 && (!window.registrosEsposa || window.registrosEsposa.length === 0)) {
       window.registrosEsposa = locales;
       sincronizarSelectsOpciones();
@@ -16396,25 +16521,7 @@ function reproducirShort(idContenedor, idVideo) {
       .then(function (data) {
         var lista = (data && (data.registros || data.data)) || [];
         if (Array.isArray(lista)) {
-          window.registrosEsposa = lista.map(function (r) {
-            var copia = Object.assign({}, r);
-            if (!copia.edad && copia.fechaNacimiento) {
-              copia.edad = calcularEdadDesdeFecha(copia.fechaNacimiento);
-            }
-            if (!copia.correoEstudiante && copia.nie) {
-              copia.correoEstudiante = generarCorreoDesdeNie(copia.nie);
-            }
-            if (copia.telefonoPrincipal) {
-              copia.telefonoPrincipal = formatear8Digitos(copia.telefonoPrincipal);
-            }
-            if (copia.telefonoAlternativo) {
-              copia.telefonoAlternativo = formatear8Digitos(copia.telefonoAlternativo);
-            }
-            if (copia.duiResponsable) {
-              copia.duiResponsable = formatearDui(copia.duiResponsable);
-            }
-            return copia;
-          });
+          window.registrosEsposa = lista.map(normalizarRegistroCargado);
           guardarLocalRegistros(window.registrosEsposa);
           sincronizarSelectsOpciones();
           window.renderizarTablaEsposa();
@@ -16447,6 +16554,8 @@ function reproducirShort(idContenedor, idVideo) {
     var segundoNombre = (document.getElementById("est-segundo-nombre")?.value || "").trim();
     var primerApellido = (document.getElementById("est-primer-apellido")?.value || "").trim();
     var segundoApellido = (document.getElementById("est-segundo-apellido")?.value || "").trim();
+    var fechaRaw = (document.getElementById("est-fecha-nac")?.value || "").trim();
+    var fechaFormateada = formatearFechaDdMmAaaa(fechaRaw);
 
     var registro = {
       id: idActual || ("est_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
@@ -16464,8 +16573,8 @@ function reproducirShort(idContenedor, idVideo) {
       primerApellido: primerApellido,
       segundoApellido: segundoApellido,
       nombreCompleto: [primerNombre, segundoNombre, primerApellido, segundoApellido].filter(Boolean).join(" "),
-      fechaNacimiento: (document.getElementById("est-fecha-nac")?.value || "").trim(),
-      edad: edadCalculada,
+      fechaNacimiento: fechaFormateada,
+      edad: edadCalculada || calcularEdadDesdeFecha(fechaFormateada),
       sexo: (document.getElementById("est-sexo")?.value || "").trim(),
       correoEstudiante: (document.getElementById("est-correo")?.value || "").trim(),
       nombreResponsable: (document.getElementById("resp-nombre-completo")?.value || "").trim(),
@@ -16541,7 +16650,7 @@ function reproducirShort(idContenedor, idVideo) {
     document.getElementById("est-segundo-nombre").value = encontrado.segundoNombre || "";
     document.getElementById("est-primer-apellido").value = encontrado.primerApellido || "";
     document.getElementById("est-segundo-apellido").value = encontrado.segundoApellido || "";
-    document.getElementById("est-fecha-nac").value = encontrado.fechaNacimiento || "";
+    document.getElementById("est-fecha-nac").value = convertirFechaAInputDate(encontrado.fechaNacimiento);
     document.getElementById("est-sexo").value = encontrado.sexo || "";
     document.getElementById("est-correo").value = encontrado.correoEstudiante || generarCorreoDesdeNie(encontrado.nie);
     document.getElementById("resp-nombre-completo").value = encontrado.nombreResponsable || "";
@@ -16702,7 +16811,8 @@ function reproducirShort(idContenedor, idVideo) {
     tbody.innerHTML = paginaItems.map(function (r) {
       var nombreEst = r.nombreCompleto || [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter(Boolean).join(" ");
       var gradoSec = [r.grado, r.seccion].filter(Boolean).join(" · ") + (r.turno ? " (" + r.turno + ")" : "");
-      var edadTxt = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
+      var fechaNacTxt = r.fechaNacimiento ? formatearFechaDdMmAaaa(r.fechaNacimiento) : "—";
+      var edadTxt = calcularEdadDesdeFecha(r.fechaNacimiento) || r.edad || "—";
       var correoEst = r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—";
       var respInfo = [
         r.nombreResponsable || "—",
@@ -16719,7 +16829,7 @@ function reproducirShort(idContenedor, idVideo) {
           '<td style="padding: 8px; font-size: 0.8rem;">' + escapeHtml(gradoSec || "—") + '</td>' +
           '<td style="padding: 8px; font-weight: 700;">' + escapeHtml(r.nie || "—") + '</td>' +
           '<td style="padding: 8px;"><strong>' + escapeHtml(nombreEst) + '</strong>' + (r.direccion ? '<div style="font-size:0.75rem;color:#64748b;">' + escapeHtml(r.direccion) + '</div>' : "") + '</td>' +
-          '<td style="padding: 8px; white-space: nowrap;">' + escapeHtml(r.fechaNacimiento || "—") + '</td>' +
+          '<td style="padding: 8px; white-space: nowrap;">' + escapeHtml(fechaNacTxt) + '</td>' +
           '<td style="padding: 8px; font-weight: 600; white-space: nowrap;">' + escapeHtml(edadTxt) + '</td>' +
           '<td style="padding: 8px;">' + escapeHtml(r.sexo || "—") + '</td>' +
           '<td style="padding: 8px; font-size: 0.78rem;">' + escapeHtml(correoEst) + '</td>' +
@@ -16861,8 +16971,8 @@ function reproducirShort(idContenedor, idVideo) {
       grado: { label: "Grado", render: function (r) { return escapeHtml(r.grado || "—"); } },
       seccion: { label: "Sección", render: function (r) { return escapeHtml(r.seccion || "—"); } },
       turno: { label: "Turno", render: function (r) { return escapeHtml(r.turno || "—"); } },
-      fechaNacimiento: { label: "F. Nac.", render: function (r) { return escapeHtml(r.fechaNacimiento || "—"); } },
-      edad: { label: "Edad", render: function (r) { return escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—"); } },
+      fechaNacimiento: { label: "F. Nac.", render: function (r) { return escapeHtml(r.fechaNacimiento ? formatearFechaDdMmAaaa(r.fechaNacimiento) : "—"); } },
+      edad: { label: "Edad", render: function (r) { return escapeHtml(calcularEdadDesdeFecha(r.fechaNacimiento) || r.edad || "—"); } },
       sexo: { label: "Sexo", render: function (r) { return escapeHtml(r.sexo || "—"); } },
       correoEstudiante: { label: "Correo Estudiante", render: function (r) { return escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—"); } },
       nombreResponsable: { label: "Responsable", render: function (r) { return escapeHtml(r.nombreResponsable || "—"); } },
