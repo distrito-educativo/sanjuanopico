@@ -17150,7 +17150,7 @@ function reproducirShort(idContenedor, idVideo) {
       correoResponsable: { label: "Correo Responsable", render: function (r) { return escapeHtml(r.correoResponsable || "—"); } },
       personaAutorizadaRetiro: { label: "Autorizado Retiro", render: function (r) { return escapeHtml(r.personaAutorizadaRetiro || "—"); } },
       direccion: { label: "Dirección", render: function (r) { return escapeHtml(r.direccion || "—"); } },
-      firma: { label: "Firma", render: function () { return '<div style="min-width:95px;border-bottom:1px solid #64748b;height:16px;"></div>'; } }
+      firma: { label: "Firma", render: function () { return ""; } }
     };
 
     var colsActivas = seleccionados.map(function (k) { return colsDef[k]; }).filter(Boolean);
