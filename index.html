@@ -9698,6 +9698,656 @@
                             </div>
                         </div>
 
+<!-- ========================================== -->
+<!-- MODULO ESPOSA -->
+<!-- ========================================== -->
+
+<div id="modulo-estudiantes-esposa" class="dde-container-box" style="border-left-color: #0284c7; background-color: #f0f9ff; margin-top: 24px; width: 100%; max-width: 100%; box-sizing: border-box;">
+    <h3 style="color: #0369a1; border-bottom: 2px solid #e0f2fe; padding-bottom: 10px; margin-top: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">🔐 Acceso Privado: Seguimiento de Estudiantes</h3>
+    <p style="color: #0c4a6e; margin-bottom: 16px; font-size: 0.95rem; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">Espacio protegido con contraseña individual para el registro y control de estudiantes asignados del año escolar.</p>
+
+    <div id="bloque-clave-esposa" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <input type="password" id="input-clave-esposa" placeholder="Ingrese contraseña de acceso" onkeypress="if(event.key==='Enter'){ event.preventDefault(); if(window.desbloquearModuloEsposa) window.desbloquearModuloEsposa(); }" style="padding: 9px 12px; border: 1px solid #7dd3fc; border-radius: 6px; background: #ffffff; color: #0f172a; font-size: 0.92rem; min-width: 220px; max-width: 100%; box-sizing: border-box;">
+        <button type="button" onclick="if(window.desbloquearModuloEsposa) window.desbloquearModuloEsposa();" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.9rem;">🔓 Desbloquear Módulo</button>
+        <span id="msg-clave-esposa" style="font-size: 0.86rem; font-weight: 700; color: #b91c1c;"></span>
+    </div>
+
+    <div id="contenido-desbloqueado-esposa" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid #bae6fd; width: 100%; max-width: 100%; box-sizing: border-box;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+            <span style="font-weight: 700; color: #0369a1;">✅ Acceso concedido. Listo para configurar el formulario, la tabla y su Google Sheets independiente.</span>
+            <button type="button" onclick="if(window.bloquearModuloEsposa) window.bloquearModuloEsposa();" style="padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.84rem;">🔒 Bloquear</button>
+        </div>
+
+        <div id="modulo-seguimiento-estudiantes" style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; width: 100%; max-width: 100%; box-sizing: border-box;">
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; box-sizing: border-box;">
+                <div>
+                    <strong style="color: #0f172a; font-size: 0.98rem;">Centro Escolar Gustavo Vides Valdes</strong>
+                    <div style="color: #475569; font-size: 0.86rem;">
+                        Código de infraestructura: <strong>11031</strong> · Municipio de La Libertad Oeste, Distrito de Colón
+                    </div>
+                </div>
+                <span id="estado-edicion-esposa" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
+                    Modo: Nuevo registro
+                </span>
+            </div>
+
+            <!-- Configuración de grados, secciones y turnos atendidos por la docente -->
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <div style="margin-bottom: 10px;">
+                    <h4 style="margin: 0 0 3px 0; color: #0369a1; font-size: 0.95rem;">
+                        ⚙️ Programación de Grados, Secciones y Turnos Asignados
+                    </h4>
+                    <div style="font-size: 0.8rem; color: #64748b;">
+                        Agrega las opciones que atiende para usarlas en el formulario y el filtro
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px;">
+                    <div>
+                        <label for="cfg-grado" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
+                        <input type="text" id="cfg-grado" list="lista-sugerencias-grado" placeholder="Ej. 4° Grado" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 0.86rem;">
+                    </div>
+
+                    <div>
+                        <label for="cfg-seccion" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
+                        <input type="text" id="cfg-seccion" list="lista-sugerencias-seccion" placeholder="Ej. A o B" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 0.86rem;">
+                    </div>
+
+                    <div>
+                        <label for="cfg-turno" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
+                        <select id="cfg-turno" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.86rem;">
+                            <option value="Matutino">Matutino</option>
+                            <option value="Vespertino">Vespertino</option>
+                            <option value="Nocturno">Nocturno</option>
+                            <option value="Tiempo Completo">Tiempo Completo</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <button type="button" onclick="if(window.agregarOpcionSeccionEsposa) window.agregarOpcionSeccionEsposa();" style="width: 100%; padding: 8px 14px; border: none; border-radius: 6px; background: #0369a1; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.85rem; box-sizing: border-box;">
+                            ➕ Agregar opción
+                        </button>
+                    </div>
+                </div>
+
+                <datalist id="lista-sugerencias-grado">
+                    <option value="Parvularia 4"></option>
+                    <option value="Parvularia 5"></option>
+                    <option value="Parvularia 6"></option>
+                    <option value="1° Grado"></option>
+                    <option value="2° Grado"></option>
+                    <option value="3° Grado"></option>
+                    <option value="4° Grado"></option>
+                    <option value="5° Grado"></option>
+                    <option value="6° Grado"></option>
+                    <option value="7° Grado"></option>
+                    <option value="8° Grado"></option>
+                    <option value="9° Grado"></option>
+                </datalist>
+
+                <datalist id="lista-sugerencias-seccion">
+                    <option value="A"></option>
+                    <option value="B"></option>
+                    <option value="C"></option>
+                    <option value="D"></option>
+                    <option value="Única"></option>
+                </datalist>
+
+                <div id="chips-opciones-esposa" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;"></div>
+            </div>
+
+            <form id="form-seguimiento-esposa" onsubmit="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 18px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <input type="hidden" id="esposa-registro-id" value="">
+
+                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                    1. Ubicación Académica
+                </h4>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                    <div>
+                        <label for="est-grado" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Grado *</label>
+                        <select id="est-grado" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;"></select>
+                    </div>
+
+                    <div>
+                        <label for="est-seccion" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Sección *</label>
+                        <select id="est-seccion" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;"></select>
+                    </div>
+
+                    <div>
+                        <label for="est-turno" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Turno *</label>
+                        <select id="est-turno" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;"></select>
+                    </div>
+                </div>
+
+                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                    2. Datos del Estudiante
+                </h4>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                    <div>
+                        <label for="est-nie" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">NIE *</label>
+                        <input type="text" id="est-nie" required placeholder="Ej. 1234567" oninput="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" onchange="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-primer-nombre" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Primer Nombre *</label>
+                        <input type="text" id="est-primer-nombre" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-segundo-nombre" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Segundo Nombre</label>
+                        <input type="text" id="est-segundo-nombre" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-primer-apellido" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Primer Apellido *</label>
+                        <input type="text" id="est-primer-apellido" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-segundo-apellido" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Segundo Apellido</label>
+                        <input type="text" id="est-segundo-apellido" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-fecha-nac" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Fecha de Nacimiento *</label>
+                        <input type="date" id="est-fecha-nac" required onchange="if(window.calcularEdadEsposa) window.calcularEdadEsposa();" oninput="if(window.calcularEdadEsposa) window.calcularEdadEsposa();" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-edad" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Edad</label>
+                        <input type="text" id="est-edad" readonly placeholder="Se calcula automáticamente" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-weight: 700; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="est-sexo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Sexo *</label>
+                        <select id="est-sexo" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;">
+                            <option value="">Seleccione...</option>
+                            <option value="Femenino">Femenino</option>
+                            <option value="Masculino">Masculino</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="est-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico (automático)</label>
+                        <input type="email" id="est-correo" readonly placeholder="NIE@clases.edu.sv" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-weight: 600; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                    3. Datos del Responsable y Dirección
+                </h4>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                    <div>
+                        <label for="resp-nombre-completo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Nombre completo del responsable *</label>
+                        <input type="text" id="resp-nombre-completo" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-dui" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de DUI del responsable *</label>
+                        <input type="text" id="resp-dui" required placeholder="Ej. 01234567-8" maxlength="10" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-parentesco" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Parentesco con el menor *</label>
+                        <input type="text" id="resp-parentesco" list="lista-parentescos-esposa" required placeholder="Seleccione o escriba parentesco" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <datalist id="lista-parentescos-esposa">
+                            <option value="Madre"></option>
+                            <option value="Padre"></option>
+                            <option value="Abuela"></option>
+                            <option value="Abuelo"></option>
+                            <option value="Tía"></option>
+                            <option value="Tío"></option>
+                            <option value="Hermana"></option>
+                            <option value="Hermano"></option>
+                            <option value="Bisabuela"></option>
+                            <option value="Bisabuelo"></option>
+                            <option value="Prima"></option>
+                            <option value="Primo"></option>
+                            <option value="Madrastra"></option>
+                            <option value="Padrastro"></option>
+                            <option value="Tutor/a legal"></option>
+                            <option value="Encargado/a"></option>
+                            <option value="Otro familiar"></option>
+                        </datalist>
+                    </div>
+
+                    <div>
+                        <label for="resp-tel-principal" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Teléfono principal con WhatsApp * (8 dígitos)</label>
+                        <input type="tel" id="resp-tel-principal" required inputmode="numeric" maxlength="9" placeholder="Ej. 7759-8631" onkeydown="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" oninput="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-tel-alternativo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Teléfono alternativo (8 dígitos)</label>
+                        <input type="tel" id="resp-tel-alternativo" inputmode="numeric" maxlength="9" placeholder="Opcional · Ej. 2200-0000" onkeydown="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" oninput="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico</label>
+                        <input type="email" id="resp-correo" placeholder="responsable@ejemplo.com" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="resp-persona-retiro" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Persona autorizada a retirar al menor *</label>
+                        <input type="text" id="resp-persona-retiro" required placeholder="Nombre completo" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+
+                    <div style="grid-column: span 2;">
+                        <label for="est-direccion" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Dirección</label>
+                        <input type="text" id="est-direccion" name="direccion" placeholder="Ej. Cantón San José La Ceiba, pasaje / casa..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <div id="msg-form-esposa" style="min-height: 20px; margin-bottom: 10px; font-size: 0.88rem; font-weight: 700; color: #0f766e;"></div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <button type="submit" id="btn-guardar-esposa" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">💾 Guardar registro</button>
+                    <button type="button" id="btn-actualizar-esposa" onclick="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="display: none; padding: 9px 16px; border: none; border-radius: 6px; background: #0d9488; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">✏️ Actualizar registro</button>
+                    <button type="button" id="btn-cancelar-esposa" onclick="if(window.limpiarFormularioEsposa) window.limpiarFormularioEsposa();" style="padding: 9px 16px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.88rem;">🧹 Limpiar / Cancelar</button>
+                </div>
+            </form>
+
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <h4 style="margin: 0; color: #0f172a;">
+                        Tabla de Control de Estudiantes (<span id="contador-registros-esposa">0</span>)
+                    </h4>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                        <select id="filtro-grado-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                            <option value="">Todos los grados</option>
+                        </select>
+                        <select id="filtro-seccion-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                            <option value="">Todas las secciones</option>
+                        </select>
+                        <select id="filtro-turno-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                            <option value="">Todos los turnos</option>
+                        </select>
+                        <input type="search" id="buscar-registro-esposa" oninput="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" placeholder="Buscar por NIE, DUI, nombre o responsable..." style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 210px; font-size: 0.84rem;">
+                    </div>
+                </div>
+
+                <div style="overflow-x: auto; width: 100%; max-width: 100%;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
+                        <thead>
+                            <tr style="background: #f1f5f9; text-align: left; color: #334155;">
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Grado / Sección</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">NIE</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Estudiante</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">F. Nac.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Edad</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Sexo</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Est.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Responsable / DUI / Parentesco</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Tel. WhatsApp / Alt.</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-tabla-esposa">
+                            <tr>
+                                <td colspan="10" style="padding: 14px; text-align: center; color: #64748b;">Aún no hay registros ingresados.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="paginacion-tabla-esposa" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.9rem; color: #334155;"></div>
+            </div>
+
+            <!-- Panel de impresión PDF debajo de la tabla -->
+            <div id="panel-pdf-esposa" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-top: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+                    <div>
+                        <h4 style="margin: 0; color: #0369a1; font-size: 0.96rem;">🖨️ Imprimir Listado en PDF (Orden Alfabético por Apellidos)</h4>
+                        <span style="font-size: 0.8rem; color: #64748b;">Edita el encabezado, carga logos para las esquinas superiores, elige la sección y selecciona los campos.</span>
+                    </div>
+                    <button type="button" onclick="if(window.imprimirListadoPdfEsposa) window.imprimirListadoPdfEsposa();" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">
+                        📄 Imprimir PDF
+                    </button>
+                </div>
+
+                <!-- Logos de esquinas superiores del PDF -->
+                <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 12px; margin-bottom: 12px; box-sizing: border-box;">
+                    <div style="font-size: 0.82rem; font-weight: 700; color: #0369a1; margin-bottom: 8px;">🖼️ Logos de Esquinas Superiores del PDF (Opcionales)</div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+                        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px;">
+                            <label for="pdf-logo-izq" style="display: block; font-size: 0.78rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Logo superior izquierdo</label>
+                            <input type="file" id="pdf-logo-izq" accept="image/*" onchange="if(window.cargarLogoPdfEsposa) window.cargarLogoPdfEsposa(this, 'izq');" style="width: 100%; font-size: 0.78rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px;">
+                                <img id="preview-logo-izq" alt="Logo izquierdo" style="display: none; max-height: 44px; max-width: 90px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px;">
+                                <span id="estado-logo-izq" style="font-size: 0.75rem; color: #64748b;">Sin imagen</span>
+                                <button type="button" onclick="if(window.quitarLogoPdfEsposa) window.quitarLogoPdfEsposa('izq');" style="padding: 3px 8px; border: 1px solid #fca5a5; border-radius: 4px; background: #fef2f2; color: #b91c1c; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Quitar</button>
+                            </div>
+                        </div>
+
+                        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px;">
+                            <label for="pdf-logo-der" style="display: block; font-size: 0.78rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Logo superior derecho</label>
+                            <input type="file" id="pdf-logo-der" accept="image/*" onchange="if(window.cargarLogoPdfEsposa) window.cargarLogoPdfEsposa(this, 'der');" style="width: 100%; font-size: 0.78rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px;">
+                                <img id="preview-logo-der" alt="Logo derecho" style="display: none; max-height: 44px; max-width: 90px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px;">
+                                <span id="estado-logo-der" style="font-size: 0.75rem; color: #64748b;">Sin imagen</span>
+                                <button type="button" onclick="if(window.quitarLogoPdfEsposa) window.quitarLogoPdfEsposa('der');" style="padding: 3px 8px; border: 1px solid #fca5a5; border-radius: 4px; background: #fef2f2; color: #b91c1c; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Quitar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Encabezado editable -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px; box-sizing: border-box;">
+                    <div style="font-size: 0.82rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">✏️ Encabezado del Informe (Editable)</div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+                        <div>
+                            <label for="pdf-titulo-informe" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Título / Propósito del listado</label>
+                            <input type="text" id="pdf-titulo-informe" value="Listado Oficial de Estudiantes por Sección" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+
+                        <div>
+                            <label for="pdf-nombre-ce" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Nombre de la Institución Educativa</label>
+                            <input type="text" id="pdf-nombre-ce" value="Centro Escolar Gustavo Vides Valdes" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+
+                        <div>
+                            <label for="pdf-generalidades-ce" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Generalidades de la Institución</label>
+                            <input type="text" id="pdf-generalidades-ce" value="Código: 11031 · Municipio de La Libertad Oeste, Distrito de Colón" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+
+                        <div>
+                            <label for="pdf-subtitulo-extra" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Observación / Subtítulo adicional (opcional)</label>
+                            <input type="text" id="pdf-subtitulo-extra" placeholder="Ej. Control de responsables y retiro · Año lectivo 2026" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selección de grado, sección, turno y orientación del PDF -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px;">
+                    <div>
+                        <label for="pdf-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
+                        <select id="pdf-sel-grado" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los grados</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="pdf-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección a imprimir</label>
+                        <select id="pdf-sel-seccion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todas las secciones</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="pdf-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
+                        <select id="pdf-sel-turno" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los turnos</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="pdf-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
+                        <select id="pdf-orientacion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+                            <option value="landscape">↔ Horizontal</option>
+                            <option value="portrait">↕ Vertical</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa(true);" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.78rem;">☑️ Todos los campos</button>
+                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa('basicos');" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #bae6fd; border-radius: 6px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem;">📋 Solo datos de estudiante</button>
+                    </div>
+                </div>
+
+                <!-- Selección de campos / columnas -->
+                <div>
+                    <div style="font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 6px;">Campos que llevará el informe en PDF:</div>
+                    <div id="campos-pdf-esposa" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px 14px; font-size: 0.83rem; color: #1e293b;">
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correlativo" checked> N.°</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="nie" checked> NIE</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="apellidosNombres" checked> Apellidos y Nombres</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="grado" checked> Grado</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="seccion" checked> Sección</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="turno" checked> Turno</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="fechaNacimiento"> Fecha de nacimiento</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="edad"> Edad</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="sexo"> Sexo</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoEstudiante"> Correo institucional</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="nombreResponsable" checked> Responsable</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="duiResponsable" checked> DUI Responsable</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="parentesco"> Parentesco</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="telefonos" checked> Teléfonos</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoResponsable"> Correo responsable</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="personaAutorizadaRetiro" checked> Autorizado retiro</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="direccion"> Dirección</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="firma"> Firma</label>
+                    </div>
+                </div>
+
+                <div id="msg-pdf-esposa" style="min-height: 18px; margin-top: 10px; font-size: 0.84rem; font-weight: 700; color: #b91c1c;"></div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- CENTRO DE FORMATOS Y DOCUMENTOS DE AULA (BASE PARA VALIDAR) -->
+            <!-- ========================================================= -->
+            <div id="panel-formatos-esposa" style="margin-top: 22px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <div>
+                        <h4 style="margin: 0; font-size: 1rem; color: #0f2e50;">🗂️ Formatos y Documentos del Aula (Propuesta Base)</h4>
+                        <p style="margin: 3px 0 0 0; font-size: 0.82rem; color: #475569;">
+                            Selecciona el formato, el grupo o estudiante y genera una vista previa base para validar el diseño antes de incorporar los formatos definitivos.
+                        </p>
+                    </div>
+                    <span id="badge-estado-formatos-esposa" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;">
+                        Estructura base · Pendiente de plantillas finales
+                    </span>
+                </div>
+
+                <!-- Fila 1: Selección de formato, grado, sección y turno -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                    <div>
+                        <label for="fmt-sel-tipo" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Tipo de formato</label>
+                        <select id="fmt-sel-tipo" onchange="if(window.cambiarTipoFormatoEsposa) window.cambiarTipoFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0f2e50; box-sizing: border-box;">
+                            <option value="asistencia_clases">📋 Formato de asistencia a clases</option>
+                            <option value="cuadro_actividades">🗓️ Formato de cuadro de actividades</option>
+                            <option value="consentimiento_informado">✍️ Formato de Consentimiento informado</option>
+                            <option value="lectoescritura">📖 Caracterización de lecto-escritura</option>
+                            <option value="otro_formato">🧩 Otro formato (por definir)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
+                        <select id="fmt-sel-grado" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los grados</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
+                        <select id="fmt-sel-seccion" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todas las secciones</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
+                        <select id="fmt-sel-turno" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los turnos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Fila 2: Estudiante (cuando aplique), etapa/periodo, orientación y acciones -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; align-items: end; margin-bottom: 12px;">
+                    <div id="fmt-wrap-estudiante">
+                        <label for="fmt-sel-estudiante" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Estudiante (para formatos individuales)</label>
+                        <select id="fmt-sel-estudiante" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los estudiantes filtrados</option>
+                        </select>
+                    </div>
+
+                    <div id="fmt-wrap-etapa" style="display: none;">
+                        <label for="fmt-sel-etapa" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Etapa de caracterización</label>
+                        <select id="fmt-sel-etapa" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+                            <option value="Inicial">Inicial</option>
+                            <option value="Intermedia">Intermedia</option>
+                            <option value="Final">Final</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-periodo-referencia" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Fecha / Mes / Actividad (opcional)</label>
+                        <input type="text" id="fmt-periodo-referencia" oninput="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" placeholder="Ej. Diciembre 2026 / Salida / Actividad..." style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="fmt-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
+                        <select id="fmt-orientacion" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+                            <option value="portrait">↕ Vertical</option>
+                            <option value="landscape">↔ Horizontal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Resumen dinámico de validación para mostrar a tu esposa -->
+                <div id="fmt-resumen-esposa" style="background: #ffffff; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: #334155; margin-bottom: 12px;">
+                    Selecciona un formato para revisar el alcance y los datos disponibles desde la base de datos.
+                </div>
+
+                <!-- Botones de acción -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                    <button type="button" onclick="if(window.imprimirFormatoBaseEsposa) window.imprimirFormatoBaseEsposa();" style="padding: 9px 16px; border: none; border-radius: 8px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.86rem;">
+                        🖨️ Generar / Imprimir Borrador Base
+                    </button>
+                    <span id="msg-formatos-esposa" style="font-size: 0.82rem; font-weight: 700; color: #b91c1c;"></span>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- CUADRO DE REGISTRO DE ACTIVIDADES POR ESTUDIANTE (CE 11031) -->
+            <!-- ========================================================= -->
+            <div id="panel-cuadro-actividades-esposa" style="margin-top: 22px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                    <div>
+                        <h4 style="margin: 0; color: #0f2e50; font-size: 1rem;">📊 Cuadro de Registro de Actividades de los Estudiantes</h4>
+                        <div style="font-size: 0.8rem; color: #475569; margin-top: 2px;">
+                            Escala de 0.0 a 10.0 · Actividades (1–4) → <strong>35%</strong> · Cuaderno y Libro → <strong>35%</strong> · Examen → <strong>30%</strong>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <button type="button" onclick="if(window.guardarCuadroActividadesEsposa) window.guardarCuadroActividadesEsposa();" style="padding: 8px 14px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.84rem;">
+                            💾 Guardar Cuadro
+                        </button>
+                        <button type="button" onclick="if(window.imprimirCuadroActividadesEsposa) window.imprimirCuadroActividadesEsposa();" style="padding: 8px 14px; border: none; border-radius: 6px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.84rem;">
+                            🖨️ Imprimir Cuadro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selectores y datos de encabezado -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px; box-sizing: border-box;">
+                    <div>
+                        <label for="act-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
+                        <select id="act-sel-grado" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los grados</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
+                        <select id="act-sel-seccion" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todas las secciones</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
+                        <select id="act-sel-turno" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los turnos</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-periodo" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Período / Trimestre</label>
+                        <select id="act-sel-periodo" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="1er Trimestre">1er Trimestre</option>
+                            <option value="2do Trimestre">2do Trimestre</option>
+                            <option value="3er Trimestre">3er Trimestre</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-asignatura" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Asignatura</label>
+                        <input type="text" id="act-sel-asignatura" list="lista-asignaturas-esposa" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" placeholder="Ej. Lenguaje, Matemática..." style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                        <datalist id="lista-asignaturas-esposa">
+                            <option value="Lenguaje y Literatura"></option>
+                            <option value="Matemática"></option>
+                            <option value="Ciencia y Tecnología"></option>
+                            <option value="Estudios Sociales"></option>
+                            <option value="Moral, Urbanidad y Cívica"></option>
+                            <option value="Educación Artística"></option>
+                            <option value="Educación Física"></option>
+                        </datalist>
+                    </div>
+
+                    <div>
+                        <label for="act-docente" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Docente</label>
+                        <input type="text" id="act-docente" value="Lic. Glendis Noelid Tolentino" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="act-sel-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
+                        <select id="act-sel-orientacion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+                            <option value="portrait">↕ Vertical</option>
+                            <option value="landscape" selected>↔ Horizontal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="msg-actividades-esposa" style="min-height: 18px; margin-bottom: 8px; font-size: 0.84rem; font-weight: 700; color: #0f766e;"></div>
+
+                <!-- Tabla de calificaciones -->
+                <div style="overflow-x: auto; width: 100%; max-width: 100%;">
+                    <table id="tabla-actividades-esposa" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+                        <thead>
+                            <tr style="background: #e2e8f0; color: #0f172a; text-align: center;">
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; width: 38px;">N°</th>
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; width: 85px;">NIE</th>
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; min-width: 190px;">NOMBRE DEL ESTUDIANTE</th>
+                                <th colspan="5" style="border: 1px solid #94a3b8; padding: 5px; background: #dbeafe;">Actividades Cotidianas (35%)</th>
+                                <th colspan="3" style="border: 1px solid #94a3b8; padding: 5px; background: #e0f2fe;">Cuaderno y Libro (35%)</th>
+                                <th colspan="2" style="border: 1px solid #94a3b8; padding: 5px; background: #fef3c7;">Examen (30%)</th>
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; background: #dcfce7; min-width: 72px;">Promedio</th>
+                            </tr>
+                            <tr style="background: #f1f5f9; color: #0f172a; text-align: center; font-size: 0.76rem;">
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">1</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">2</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">3</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">4</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #eff6ff;">35%</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 66px;">Cuaderno</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px;">Libro</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #f0f9ff;">35%</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 66px;">Examen</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #fffbeb;">30%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-actividades-esposa">
+                            <tr>
+                                <td colspan="14" style="padding: 14px; text-align: center; color: #64748b; border: 1px solid #cbd5e1;">
+                                    Selecciona grado, sección o asignatura para cargar los estudiantes.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- FIN MODULO ESPOSA -->
+<!-- ========================================== -->
+
 <!-- DIRECTORIO DDE LA LIBERTAD -->
 <div class="dde-container-box">
     <h3 style="color: #0369a1; border-bottom: 2px solid #e0f2fe; padding-bottom: 10px; margin-top: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">📋 Directorio DDE La Libertad</h3>
@@ -10851,655 +11501,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                                 </div>
                             </div>
                         </div>
-<!-- ========================================== -->
-<!-- MODULO ESPOSA -->
-<!-- ========================================== -->
-
-<div id="modulo-estudiantes-esposa" class="dde-container-box" style="border-left-color: #0284c7; background-color: #f0f9ff; margin-top: 24px; width: 100%; max-width: 100%; box-sizing: border-box;">
-    <h3 style="color: #0369a1; border-bottom: 2px solid #e0f2fe; padding-bottom: 10px; margin-top: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">🔐 Acceso Privado: Seguimiento de Estudiantes</h3>
-    <p style="color: #0c4a6e; margin-bottom: 16px; font-size: 0.95rem; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">Espacio protegido con contraseña individual para el registro y control de estudiantes asignados del año escolar.</p>
-
-    <div id="bloque-clave-esposa" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-        <input type="password" id="input-clave-esposa" placeholder="Ingrese contraseña de acceso" onkeypress="if(event.key==='Enter'){ event.preventDefault(); if(window.desbloquearModuloEsposa) window.desbloquearModuloEsposa(); }" style="padding: 9px 12px; border: 1px solid #7dd3fc; border-radius: 6px; background: #ffffff; color: #0f172a; font-size: 0.92rem; min-width: 220px; max-width: 100%; box-sizing: border-box;">
-        <button type="button" onclick="if(window.desbloquearModuloEsposa) window.desbloquearModuloEsposa();" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.9rem;">🔓 Desbloquear Módulo</button>
-        <span id="msg-clave-esposa" style="font-size: 0.86rem; font-weight: 700; color: #b91c1c;"></span>
-    </div>
-
-    <div id="contenido-desbloqueado-esposa" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid #bae6fd; width: 100%; max-width: 100%; box-sizing: border-box;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-            <span style="font-weight: 700; color: #0369a1;">✅ Acceso concedido. Listo para configurar el formulario, la tabla y su Google Sheets independiente.</span>
-            <button type="button" onclick="if(window.bloquearModuloEsposa) window.bloquearModuloEsposa();" style="padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.84rem;">🔒 Bloquear</button>
-        </div>
-
-        <div id="modulo-seguimiento-estudiantes" style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; width: 100%; max-width: 100%; box-sizing: border-box;">
-            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; box-sizing: border-box;">
-                <div>
-                    <strong style="color: #0f172a; font-size: 0.98rem;">Centro Escolar Gustavo Vides Valdes</strong>
-                    <div style="color: #475569; font-size: 0.86rem;">
-                        Código de infraestructura: <strong>11031</strong> · Municipio de La Libertad Oeste, Distrito de Colón
-                    </div>
-                </div>
-                <span id="estado-edicion-esposa" style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
-                    Modo: Nuevo registro
-                </span>
-            </div>
-
-            <!-- Configuración de grados, secciones y turnos atendidos por la docente -->
-            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; width: 100%; max-width: 100%; box-sizing: border-box;">
-                <div style="margin-bottom: 10px;">
-                    <h4 style="margin: 0 0 3px 0; color: #0369a1; font-size: 0.95rem;">
-                        ⚙️ Programación de Grados, Secciones y Turnos Asignados
-                    </h4>
-                    <div style="font-size: 0.8rem; color: #64748b;">
-                        Agrega las opciones que atiende para usarlas en el formulario y el filtro
-                    </div>
-                </div>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px;">
-                    <div>
-                        <label for="cfg-grado" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
-                        <input type="text" id="cfg-grado" list="lista-sugerencias-grado" placeholder="Ej. 4° Grado" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 0.86rem;">
-                    </div>
-
-                    <div>
-                        <label for="cfg-seccion" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
-                        <input type="text" id="cfg-seccion" list="lista-sugerencias-seccion" placeholder="Ej. A o B" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 0.86rem;">
-                    </div>
-
-                    <div>
-                        <label for="cfg-turno" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
-                        <select id="cfg-turno" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.86rem;">
-                            <option value="Matutino">Matutino</option>
-                            <option value="Vespertino">Vespertino</option>
-                            <option value="Nocturno">Nocturno</option>
-                            <option value="Tiempo Completo">Tiempo Completo</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <button type="button" onclick="if(window.agregarOpcionSeccionEsposa) window.agregarOpcionSeccionEsposa();" style="width: 100%; padding: 8px 14px; border: none; border-radius: 6px; background: #0369a1; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.85rem; box-sizing: border-box;">
-                            ➕ Agregar opción
-                        </button>
-                    </div>
-                </div>
-
-                <datalist id="lista-sugerencias-grado">
-                    <option value="Parvularia 4"></option>
-                    <option value="Parvularia 5"></option>
-                    <option value="Parvularia 6"></option>
-                    <option value="1° Grado"></option>
-                    <option value="2° Grado"></option>
-                    <option value="3° Grado"></option>
-                    <option value="4° Grado"></option>
-                    <option value="5° Grado"></option>
-                    <option value="6° Grado"></option>
-                    <option value="7° Grado"></option>
-                    <option value="8° Grado"></option>
-                    <option value="9° Grado"></option>
-                </datalist>
-
-                <datalist id="lista-sugerencias-seccion">
-                    <option value="A"></option>
-                    <option value="B"></option>
-                    <option value="C"></option>
-                    <option value="D"></option>
-                    <option value="Única"></option>
-                </datalist>
-
-                <div id="chips-opciones-esposa" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;"></div>
-            </div>
-
-            <form id="form-seguimiento-esposa" onsubmit="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 18px; width: 100%; max-width: 100%; box-sizing: border-box;">
-                <input type="hidden" id="esposa-registro-id" value="">
-
-                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
-                    1. Ubicación Académica
-                </h4>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px;">
-                    <div>
-                        <label for="est-grado" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Grado *</label>
-                        <select id="est-grado" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;"></select>
-                    </div>
-
-                    <div>
-                        <label for="est-seccion" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Sección *</label>
-                        <select id="est-seccion" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;"></select>
-                    </div>
-
-                    <div>
-                        <label for="est-turno" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Turno *</label>
-                        <select id="est-turno" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;"></select>
-                    </div>
-                </div>
-
-                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
-                    2. Datos del Estudiante
-                </h4>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px;">
-                    <div>
-                        <label for="est-nie" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">NIE *</label>
-                        <input type="text" id="est-nie" required placeholder="Ej. 1234567" oninput="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" onchange="if(window.actualizarCorreoEstudianteEsposa) window.actualizarCorreoEstudianteEsposa();" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="est-primer-nombre" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Primer Nombre *</label>
-                        <input type="text" id="est-primer-nombre" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="est-segundo-nombre" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Segundo Nombre</label>
-                        <input type="text" id="est-segundo-nombre" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="est-primer-apellido" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Primer Apellido *</label>
-                        <input type="text" id="est-primer-apellido" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="est-segundo-apellido" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Segundo Apellido</label>
-                        <input type="text" id="est-segundo-apellido" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="est-fecha-nac" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Fecha de Nacimiento *</label>
-                        <input type="date" id="est-fecha-nac" required onchange="if(window.calcularEdadEsposa) window.calcularEdadEsposa();" oninput="if(window.calcularEdadEsposa) window.calcularEdadEsposa();" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="est-edad" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Edad</label>
-                        <input type="text" id="est-edad" readonly placeholder="Se calcula automáticamente" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-weight: 700; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="est-sexo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Sexo *</label>
-                        <select id="est-sexo" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box;">
-                            <option value="">Seleccione...</option>
-                            <option value="Femenino">Femenino</option>
-                            <option value="Masculino">Masculino</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="est-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico (automático)</label>
-                        <input type="email" id="est-correo" readonly placeholder="NIE@clases.edu.sv" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-weight: 600; box-sizing: border-box;">
-                    </div>
-                </div>
-
-                <h4 style="margin: 0 0 12px 0; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
-                    3. Datos del Responsable y Dirección
-                </h4>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px;">
-                    <div>
-                        <label for="resp-nombre-completo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Nombre completo del responsable *</label>
-                        <input type="text" id="resp-nombre-completo" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="resp-dui" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Número de DUI del responsable *</label>
-                        <input type="text" id="resp-dui" required placeholder="Ej. 01234567-8" maxlength="10" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="resp-parentesco" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Parentesco con el menor *</label>
-                        <input type="text" id="resp-parentesco" list="lista-parentescos-esposa" required placeholder="Seleccione o escriba parentesco" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                        <datalist id="lista-parentescos-esposa">
-                            <option value="Madre"></option>
-                            <option value="Padre"></option>
-                            <option value="Abuela"></option>
-                            <option value="Abuelo"></option>
-                            <option value="Tía"></option>
-                            <option value="Tío"></option>
-                            <option value="Hermana"></option>
-                            <option value="Hermano"></option>
-                            <option value="Bisabuela"></option>
-                            <option value="Bisabuelo"></option>
-                            <option value="Prima"></option>
-                            <option value="Primo"></option>
-                            <option value="Madrastra"></option>
-                            <option value="Padrastro"></option>
-                            <option value="Tutor/a legal"></option>
-                            <option value="Encargado/a"></option>
-                            <option value="Otro familiar"></option>
-                        </datalist>
-                    </div>
-
-                    <div>
-                        <label for="resp-tel-principal" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Teléfono principal con WhatsApp * (8 dígitos)</label>
-                        <input type="tel" id="resp-tel-principal" required inputmode="numeric" maxlength="9" placeholder="Ej. 7759-8631" onkeydown="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" oninput="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="resp-tel-alternativo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Teléfono alternativo (8 dígitos)</label>
-                        <input type="tel" id="resp-tel-alternativo" inputmode="numeric" maxlength="9" placeholder="Opcional · Ej. 2200-0000" onkeydown="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" oninput="if(window.formatearTelefono8Digitos) window.formatearTelefono8Digitos(this, event);" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="resp-correo" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Correo electrónico</label>
-                        <input type="email" id="resp-correo" placeholder="responsable@ejemplo.com" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="resp-persona-retiro" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Persona autorizada a retirar al menor *</label>
-                        <input type="text" id="resp-persona-retiro" required placeholder="Nombre completo" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-
-                    <div style="grid-column: span 2;">
-                        <label for="est-direccion" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Dirección</label>
-                        <input type="text" id="est-direccion" name="direccion" placeholder="Ej. Cantón San José La Ceiba, pasaje / casa..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                    </div>
-                </div>
-
-                <div id="msg-form-esposa" style="min-height: 20px; margin-bottom: 10px; font-size: 0.88rem; font-weight: 700; color: #0f766e;"></div>
-
-                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-                    <button type="submit" id="btn-guardar-esposa" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">💾 Guardar registro</button>
-                    <button type="button" id="btn-actualizar-esposa" onclick="if(window.guardarRegistroEsposa) window.guardarRegistroEsposa(event);" style="display: none; padding: 9px 16px; border: none; border-radius: 6px; background: #0d9488; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">✏️ Actualizar registro</button>
-                    <button type="button" id="btn-cancelar-esposa" onclick="if(window.limpiarFormularioEsposa) window.limpiarFormularioEsposa();" style="padding: 9px 16px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.88rem;">🧹 Limpiar / Cancelar</button>
-                </div>
-            </form>
-
-            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
-                    <h4 style="margin: 0; color: #0f172a;">
-                        Tabla de Control de Estudiantes (<span id="contador-registros-esposa">0</span>)
-                    </h4>
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                        <select id="filtro-grado-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
-                            <option value="">Todos los grados</option>
-                        </select>
-                        <select id="filtro-seccion-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
-                            <option value="">Todas las secciones</option>
-                        </select>
-                        <select id="filtro-turno-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
-                            <option value="">Todos los turnos</option>
-                        </select>
-                        <input type="search" id="buscar-registro-esposa" oninput="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" placeholder="Buscar por NIE, DUI, nombre o responsable..." style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 210px; font-size: 0.84rem;">
-                    </div>
-                </div>
-
-                <div style="overflow-x: auto; width: 100%; max-width: 100%;">
-                    <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
-                        <thead>
-                            <tr style="background: #f1f5f9; text-align: left; color: #334155;">
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Grado / Sección</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">NIE</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Estudiante</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">F. Nac.</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Edad</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Sexo</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Est.</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Responsable / DUI / Parentesco</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Tel. WhatsApp / Alt.</th>
-                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cuerpo-tabla-esposa">
-                            <tr>
-                                <td colspan="10" style="padding: 14px; text-align: center; color: #64748b;">Aún no hay registros ingresados.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div id="paginacion-tabla-esposa" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.9rem; color: #334155;"></div>
-            </div>
-
-            <!-- Panel de impresión PDF debajo de la tabla -->
-            <div id="panel-pdf-esposa" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-top: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
-                    <div>
-                        <h4 style="margin: 0; color: #0369a1; font-size: 0.96rem;">🖨️ Imprimir Listado en PDF (Orden Alfabético por Apellidos)</h4>
-                        <span style="font-size: 0.8rem; color: #64748b;">Edita el encabezado, carga logos para las esquinas superiores, elige la sección y selecciona los campos.</span>
-                    </div>
-                    <button type="button" onclick="if(window.imprimirListadoPdfEsposa) window.imprimirListadoPdfEsposa();" style="padding: 9px 16px; border: none; border-radius: 6px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.88rem;">
-                        📄 Imprimir PDF
-                    </button>
-                </div>
-
-                <!-- Logos de esquinas superiores del PDF -->
-                <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 12px; margin-bottom: 12px; box-sizing: border-box;">
-                    <div style="font-size: 0.82rem; font-weight: 700; color: #0369a1; margin-bottom: 8px;">🖼️ Logos de Esquinas Superiores del PDF (Opcionales)</div>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
-                        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px;">
-                            <label for="pdf-logo-izq" style="display: block; font-size: 0.78rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Logo superior izquierdo</label>
-                            <input type="file" id="pdf-logo-izq" accept="image/*" onchange="if(window.cargarLogoPdfEsposa) window.cargarLogoPdfEsposa(this, 'izq');" style="width: 100%; font-size: 0.78rem;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px;">
-                                <img id="preview-logo-izq" alt="Logo izquierdo" style="display: none; max-height: 44px; max-width: 90px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px;">
-                                <span id="estado-logo-izq" style="font-size: 0.75rem; color: #64748b;">Sin imagen</span>
-                                <button type="button" onclick="if(window.quitarLogoPdfEsposa) window.quitarLogoPdfEsposa('izq');" style="padding: 3px 8px; border: 1px solid #fca5a5; border-radius: 4px; background: #fef2f2; color: #b91c1c; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Quitar</button>
-                            </div>
-                        </div>
-
-                        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px;">
-                            <label for="pdf-logo-der" style="display: block; font-size: 0.78rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Logo superior derecho</label>
-                            <input type="file" id="pdf-logo-der" accept="image/*" onchange="if(window.cargarLogoPdfEsposa) window.cargarLogoPdfEsposa(this, 'der');" style="width: 100%; font-size: 0.78rem;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px;">
-                                <img id="preview-logo-der" alt="Logo derecho" style="display: none; max-height: 44px; max-width: 90px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px;">
-                                <span id="estado-logo-der" style="font-size: 0.75rem; color: #64748b;">Sin imagen</span>
-                                <button type="button" onclick="if(window.quitarLogoPdfEsposa) window.quitarLogoPdfEsposa('der');" style="padding: 3px 8px; border: 1px solid #fca5a5; border-radius: 4px; background: #fef2f2; color: #b91c1c; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Quitar</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Encabezado editable -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px; box-sizing: border-box;">
-                    <div style="font-size: 0.82rem; font-weight: 700; color: #0f172a; margin-bottom: 8px;">✏️ Encabezado del Informe (Editable)</div>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
-                        <div>
-                            <label for="pdf-titulo-informe" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Título / Propósito del listado</label>
-                            <input type="text" id="pdf-titulo-informe" value="Listado Oficial de Estudiantes por Sección" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
-                        </div>
-
-                        <div>
-                            <label for="pdf-nombre-ce" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Nombre de la Institución Educativa</label>
-                            <input type="text" id="pdf-nombre-ce" value="Centro Escolar Gustavo Vides Valdes" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
-                        </div>
-
-                        <div>
-                            <label for="pdf-generalidades-ce" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Generalidades de la Institución</label>
-                            <input type="text" id="pdf-generalidades-ce" value="Código: 11031 · Municipio de La Libertad Oeste, Distrito de Colón" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
-                        </div>
-
-                        <div>
-                            <label for="pdf-subtitulo-extra" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Observación / Subtítulo adicional (opcional)</label>
-                            <input type="text" id="pdf-subtitulo-extra" placeholder="Ej. Control de responsables y retiro · Año lectivo 2026" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; box-sizing: border-box; font-size: 0.84rem;">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Selección de grado, sección, turno y orientación del PDF -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px;">
-                    <div>
-                        <label for="pdf-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
-                        <select id="pdf-sel-grado" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todos los grados</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="pdf-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección a imprimir</label>
-                        <select id="pdf-sel-seccion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todas las secciones</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="pdf-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
-                        <select id="pdf-sel-turno" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todos los turnos</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="pdf-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
-                        <select id="pdf-orientacion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
-                            <option value="landscape">↔ Horizontal</option>
-                            <option value="portrait">↕ Vertical</option>
-                        </select>
-                    </div>
-
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa(true);" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.78rem;">☑️ Todos los campos</button>
-                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa('basicos');" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #bae6fd; border-radius: 6px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem;">📋 Solo datos de estudiante</button>
-                    </div>
-                </div>
-
-                <!-- Selección de campos / columnas -->
-                <div>
-                    <div style="font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 6px;">Campos que llevará el informe en PDF:</div>
-                    <div id="campos-pdf-esposa" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px 14px; font-size: 0.83rem; color: #1e293b;">
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correlativo" checked> N.°</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="nie" checked> NIE</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="apellidosNombres" checked> Apellidos y Nombres</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="grado" checked> Grado</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="seccion" checked> Sección</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="turno" checked> Turno</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="fechaNacimiento"> Fecha de nacimiento</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="edad"> Edad</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="sexo"> Sexo</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoEstudiante"> Correo institucional</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="nombreResponsable" checked> Responsable</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="duiResponsable" checked> DUI Responsable</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="parentesco"> Parentesco</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="telefonos" checked> Teléfonos</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoResponsable"> Correo responsable</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="personaAutorizadaRetiro" checked> Autorizado retiro</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="direccion"> Dirección</label>
-                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="firma"> Firma</label>
-                    </div>
-                </div>
-
-                <div id="msg-pdf-esposa" style="min-height: 18px; margin-top: 10px; font-size: 0.84rem; font-weight: 700; color: #b91c1c;"></div>
-            </div>
-
-            <!-- ========================================================= -->
-            <!-- CENTRO DE FORMATOS Y DOCUMENTOS DE AULA (BASE PARA VALIDAR) -->
-            <!-- ========================================================= -->
-            <div id="panel-formatos-esposa" style="margin-top: 22px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
-                    <div>
-                        <h4 style="margin: 0; font-size: 1rem; color: #0f2e50;">🗂️ Formatos y Documentos del Aula (Propuesta Base)</h4>
-                        <p style="margin: 3px 0 0 0; font-size: 0.82rem; color: #475569;">
-                            Selecciona el formato, el grupo o estudiante y genera una vista previa base para validar el diseño antes de incorporar los formatos definitivos.
-                        </p>
-                    </div>
-                    <span id="badge-estado-formatos-esposa" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;">
-                        Estructura base · Pendiente de plantillas finales
-                    </span>
-                </div>
-
-                <!-- Fila 1: Selección de formato, grado, sección y turno -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 12px;">
-                    <div>
-                        <label for="fmt-sel-tipo" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Tipo de formato</label>
-                        <select id="fmt-sel-tipo" onchange="if(window.cambiarTipoFormatoEsposa) window.cambiarTipoFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0f2e50; box-sizing: border-box;">
-                            <option value="asistencia_clases">📋 Formato de asistencia a clases</option>
-                            <option value="cuadro_actividades">🗓️ Formato de cuadro de actividades</option>
-                            <option value="consentimiento_informado">✍️ Formato de Consentimiento informado</option>
-                            <option value="lectoescritura">📖 Caracterización de lecto-escritura</option>
-                            <option value="otro_formato">🧩 Otro formato (por definir)</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="fmt-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
-                        <select id="fmt-sel-grado" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todos los grados</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="fmt-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
-                        <select id="fmt-sel-seccion" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todas las secciones</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="fmt-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
-                        <select id="fmt-sel-turno" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todos los turnos</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Fila 2: Estudiante (cuando aplique), etapa/periodo, orientación y acciones -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; align-items: end; margin-bottom: 12px;">
-                    <div id="fmt-wrap-estudiante">
-                        <label for="fmt-sel-estudiante" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Estudiante (para formatos individuales)</label>
-                        <select id="fmt-sel-estudiante" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todos los estudiantes filtrados</option>
-                        </select>
-                    </div>
-
-                    <div id="fmt-wrap-etapa" style="display: none;">
-                        <label for="fmt-sel-etapa" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Etapa de caracterización</label>
-                        <select id="fmt-sel-etapa" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
-                            <option value="Inicial">Inicial</option>
-                            <option value="Intermedia">Intermedia</option>
-                            <option value="Final">Final</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="fmt-periodo-referencia" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Fecha / Mes / Actividad (opcional)</label>
-                        <input type="text" id="fmt-periodo-referencia" oninput="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" placeholder="Ej. Diciembre 2026 / Salida / Actividad..." style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="fmt-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
-                        <select id="fmt-orientacion" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
-                            <option value="portrait">↕ Vertical</option>
-                            <option value="landscape">↔ Horizontal</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Resumen dinámico de validación para mostrar a tu esposa -->
-                <div id="fmt-resumen-esposa" style="background: #ffffff; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: #334155; margin-bottom: 12px;">
-                    Selecciona un formato para revisar el alcance y los datos disponibles desde la base de datos.
-                </div>
-
-                <!-- Botones de acción -->
-                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
-                    <button type="button" onclick="if(window.imprimirFormatoBaseEsposa) window.imprimirFormatoBaseEsposa();" style="padding: 9px 16px; border: none; border-radius: 8px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.86rem;">
-                        🖨️ Generar / Imprimir Borrador Base
-                    </button>
-                    <span id="msg-formatos-esposa" style="font-size: 0.82rem; font-weight: 700; color: #b91c1c;"></span>
-                </div>
-            </div>
-
-            <!-- ========================================================= -->
-            <!-- CUADRO DE REGISTRO DE ACTIVIDADES POR ESTUDIANTE (CE 11031) -->
-            <!-- ========================================================= -->
-            <div id="panel-cuadro-actividades-esposa" style="margin-top: 22px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
-                    <div>
-                        <h4 style="margin: 0; color: #0f2e50; font-size: 1rem;">📊 Cuadro de Registro de Actividades de los Estudiantes</h4>
-                        <div style="font-size: 0.8rem; color: #475569; margin-top: 2px;">
-                            Escala de 0.0 a 10.0 · Actividades (1–4) → <strong>35%</strong> · Cuaderno y Libro → <strong>35%</strong> · Examen → <strong>30%</strong>
-                        </div>
-                    </div>
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                        <button type="button" onclick="if(window.guardarCuadroActividadesEsposa) window.guardarCuadroActividadesEsposa();" style="padding: 8px 14px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.84rem;">
-                            💾 Guardar Cuadro
-                        </button>
-                        <button type="button" onclick="if(window.imprimirCuadroActividadesEsposa) window.imprimirCuadroActividadesEsposa();" style="padding: 8px 14px; border: none; border-radius: 6px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.84rem;">
-                            🖨️ Imprimir Cuadro
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Selectores y datos de encabezado -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px; box-sizing: border-box;">
-                    <div>
-                        <label for="act-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
-                        <select id="act-sel-grado" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todos los grados</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="act-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
-                        <select id="act-sel-seccion" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todas las secciones</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="act-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
-                        <select id="act-sel-turno" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="">Todos los turnos</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="act-sel-periodo" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Período / Trimestre</label>
-                        <select id="act-sel-periodo" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                            <option value="1er Trimestre">1er Trimestre</option>
-                            <option value="2do Trimestre">2do Trimestre</option>
-                            <option value="3er Trimestre">3er Trimestre</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="act-sel-asignatura" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Asignatura</label>
-                        <input type="text" id="act-sel-asignatura" list="lista-asignaturas-esposa" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" placeholder="Ej. Lenguaje, Matemática..." style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                        <datalist id="lista-asignaturas-esposa">
-                            <option value="Lenguaje y Literatura"></option>
-                            <option value="Matemática"></option>
-                            <option value="Ciencia y Tecnología"></option>
-                            <option value="Estudios Sociales"></option>
-                            <option value="Moral, Urbanidad y Cívica"></option>
-                            <option value="Educación Artística"></option>
-                            <option value="Educación Física"></option>
-                        </datalist>
-                    </div>
-
-                    <div>
-                        <label for="act-docente" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Docente</label>
-                        <input type="text" id="act-docente" value="Lic. Glendis Noelid Tolentino" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
-                    </div>
-
-                    <div>
-                        <label for="act-sel-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
-                        <select id="act-sel-orientacion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
-                            <option value="portrait">↕ Vertical</option>
-                            <option value="landscape" selected>↔ Horizontal</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="msg-actividades-esposa" style="min-height: 18px; margin-bottom: 8px; font-size: 0.84rem; font-weight: 700; color: #0f766e;"></div>
-
-                <!-- Tabla de calificaciones -->
-                <div style="overflow-x: auto; width: 100%; max-width: 100%;">
-                    <table id="tabla-actividades-esposa" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
-                        <thead>
-                            <tr style="background: #e2e8f0; color: #0f172a; text-align: center;">
-                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; width: 38px;">N°</th>
-                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; width: 85px;">NIE</th>
-                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; min-width: 190px;">NOMBRE DEL ESTUDIANTE</th>
-                                <th colspan="5" style="border: 1px solid #94a3b8; padding: 5px; background: #dbeafe;">Actividades Cotidianas (35%)</th>
-                                <th colspan="3" style="border: 1px solid #94a3b8; padding: 5px; background: #e0f2fe;">Cuaderno y Libro (35%)</th>
-                                <th colspan="2" style="border: 1px solid #94a3b8; padding: 5px; background: #fef3c7;">Examen (30%)</th>
-                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; background: #dcfce7; min-width: 72px;">Promedio</th>
-                            </tr>
-                            <tr style="background: #f1f5f9; color: #0f172a; text-align: center; font-size: 0.76rem;">
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">1</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">2</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">3</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">4</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #eff6ff;">35%</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 66px;">Cuaderno</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px;">Libro</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #f0f9ff;">35%</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 66px;">Examen</th>
-                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #fffbeb;">30%</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cuerpo-actividades-esposa">
-                            <tr>
-                                <td colspan="14" style="padding: 14px; text-align: center; color: #64748b; border: 1px solid #cbd5e1;">
-                                    Selecciona grado, sección o asignatura para cargar los estudiantes.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ========================================== -->
-<!-- FIN MODULO ESPOSA -->
-<!-- ========================================== -->                
+                
 
 </div> <!-- CIERRE DEL DASHBOARD MENU -->
 
