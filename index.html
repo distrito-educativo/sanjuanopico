@@ -16017,557 +16017,626 @@ function reproducirShort(idContenedor, idVideo) {
 
 <script>
 // =========================================================================
-// LÓGICA COMPLETA: SEGUIMIENTO DE ESTUDIANTES (MÓDULO ESPOSA - CE 11031)
+// MÓDULO ESPOSA - SEGUIMIENTO DE ESTUDIANTES, PDF Y FORMATOS (CE 11031)
 // =========================================================================
-window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
-
 (function () {
-  const STORAGE_KEY_REGISTROS = "portal_opico_estudiantes_11031_v1";
-  const STORAGE_KEY_OPCIONES  = "portal_opico_opciones_11031_v1";
-  const STORAGE_KEY_LOGOS_PDF = "portal_opico_logos_pdf_11031_v1";
+  if (typeof window.CLAVE_MODULO_ESPOSA === "undefined") {
+    window.CLAVE_MODULO_ESPOSA = "Monitor2026*";
+  }
 
-  const OPCIONES_POR_DEFECTO = [
-    { grado: "1° Grado", seccion: "A", turno: "Matutino" }
-  ];
+  var URL_API_ESPOSA =
+    (typeof window.URL_API_GOOGLE !== "undefined" && window.URL_API_GOOGLE) ||
+    (typeof URL_API_GOOGLE !== "undefined" && URL_API_GOOGLE) ||
+    "";
 
-  const MESES_EN = {
-    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+  var STORAGE_REGISTROS_ESPOSA = "dde_esposa_registros_11031_v2";
+  var STORAGE_OPCIONES_ESPOSA = "dde_esposa_opciones_11031_v2";
+  var REGISTROS_POR_PAGINA_ESPOSA = 5;
+
+  window.registrosEsposa = Array.isArray(window.registrosEsposa) ? window.registrosEsposa : [];
+  var paginaActualEsposa = 1;
+  var logosPdfEsposa = { izq: "", der: "" };
+
+  var datosCentroEsposa = {
+    centroEscolar: "Centro Escolar Gustavo Vides Valdes",
+    codigoInfraestructura: "11031",
+    municipio: "La Libertad Oeste",
+    distrito: "Colón"
   };
 
-  window.registrosEsposa = window.registrosEsposa || [];
-  window.opcionesAsignadasEsposa = window.opcionesAsignadasEsposa || [];
-  window.logosPdfEsposa = window.logosPdfEsposa || { izq: "", der: "" };
-
-  let paginaActualEsposa = 1;
-  let tamanoPaginaEsposa = 5;
-
-  function escapeHtml(str) {
-    return String(str || "")
+  function escapeHtml(val) {
+    return String(val || "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+      .replace(/"/g, "&quot;");
   }
 
-  function normalizarTexto(str) {
-    return String(str || "")
+  function normalizarTexto(val) {
+    return String(val || "")
       .toLowerCase()
       .trim()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
   }
 
-  function dosDigitos(n) {
-    const num = Number(n);
-    return num < 10 ? "0" + num : String(num);
+  function generarCorreoDesdeNie(nie) {
+    var limpio = String(nie || "").trim().replace(/\s+/g, "");
+    return limpio ? limpio + "@clases.edu.sv" : "";
   }
 
-  function parsearFechaPartes(valor) {
-    if (!valor) return null;
-
-    if (valor instanceof Date && !isNaN(valor.getTime())) {
-      return {
-        anio: valor.getFullYear(),
-        mes: valor.getMonth(),
-        dia: valor.getDate()
-      };
+  function calcularEdadDesdeFecha(fechaStr) {
+    if (!fechaStr) return "";
+    var partes = String(fechaStr).split("-");
+    if (partes.length !== 3) return "";
+    var anio = parseInt(partes[0], 10);
+    var mes = parseInt(partes[1], 10) - 1;
+    var dia = parseInt(partes[2], 10);
+    var nac = new Date(anio, mes, dia);
+    var hoy = new Date();
+    if (isNaN(nac.getTime()) || nac > hoy) return "";
+    var edad = hoy.getFullYear() - nac.getFullYear();
+    var dm = hoy.getMonth() - nac.getMonth();
+    if (dm < 0 || (dm === 0 && hoy.getDate() < nac.getDate())) {
+      edad--;
     }
-
-    const str = String(valor).trim();
-    if (!str) return null;
-
-    const matchIso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|T|\s)/);
-    if (matchIso) {
-      return {
-        anio: Number(matchIso[1]),
-        mes: Number(matchIso[2]) - 1,
-        dia: Number(matchIso[3])
-      };
-    }
-
-    const matchDmy = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-    if (matchDmy) {
-      return {
-        anio: Number(matchDmy[3]),
-        mes: Number(matchDmy[2]) - 1,
-        dia: Number(matchDmy[1])
-      };
-    }
-
-    const matchJsDate = str.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/);
-    if (matchJsDate) {
-      const mesIdx = MESES_EN[matchJsDate[1].toLowerCase()];
-      if (mesIdx !== undefined) {
-        return {
-          anio: Number(matchJsDate[3]),
-          mes: mesIdx,
-          dia: Number(matchJsDate[2])
-        };
-      }
-    }
-
-    const d = new Date(str);
-    if (!isNaN(d.getTime())) {
-      return {
-        anio: d.getFullYear(),
-        mes: d.getMonth(),
-        dia: d.getDate()
-      };
-    }
-
-    return null;
+    return edad + (edad === 1 ? " año" : " años");
   }
 
-  function formatearFechaDiaMesAnio(valor) {
-    if (!valor) return "";
-    const partes = parsearFechaPartes(valor);
-    if (!partes) return String(valor).trim();
-    return `${dosDigitos(partes.dia)}/${dosDigitos(partes.mes + 1)}/${partes.anio}`;
-  }
-
-  function fechaAInputDate(valor) {
-    const partes = parsearFechaPartes(valor);
-    if (!partes) return "";
-    return `${partes.anio}-${dosDigitos(partes.mes + 1)}-${dosDigitos(partes.dia)}`;
-  }
-
-  function obtenerUrlApi() {
-    if (typeof URL_API_GOOGLE !== "undefined" && URL_API_GOOGLE) {
-      return URL_API_GOOGLE;
-    }
-    if (window.URL_API_GOOGLE) {
-      return window.URL_API_GOOGLE;
-    }
-    if (window.URL_PORTAL_DISTRITAL_GS) {
-      return window.URL_PORTAL_DISTRITAL_GS;
-    }
-    if (window.URL_GOOGLE_SHEET_ESPOSA) {
-      return window.URL_GOOGLE_SHEET_ESPOSA;
-    }
-    return "";
-  }
-
-  function soloDigitos8(valor) {
-    return String(valor || "").replace(/\D/g, "").slice(0, 8);
-  }
-
-  function formatear8Digitos(valor) {
-    const digitos = soloDigitos8(valor);
+  function formatear8Digitos(val) {
+    var digitos = String(val || "").replace(/\D/g, "").slice(0, 8);
     if (digitos.length <= 4) return digitos;
-    return `${digitos.slice(0, 4)}-${digitos.slice(4)}`;
+    return digitos.slice(0, 4) + "-" + digitos.slice(4);
+  }
+
+  function formatearDui(val) {
+    var digitos = String(val || "").replace(/\D/g, "").slice(0, 9);
+    if (digitos.length <= 8) return digitos;
+    return digitos.slice(0, 8) + "-" + digitos.slice(8);
   }
 
   window.formatearTelefono8Digitos = function (input, event) {
     if (!input) return;
-
     if (event && event.type === "keydown") {
-      const tecla = event.key;
-      const teclasControl = [
+      var teclasPermitidas = [
         "Backspace", "Delete", "Tab", "Escape", "Enter",
         "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"
       ];
-      if (event.ctrlKey || event.metaKey || teclasControl.includes(tecla)) {
+      if (teclasPermitidas.indexOf(event.key) !== -1 || event.ctrlKey || event.metaKey) {
         return;
       }
-      const seleccion = input.selectionEnd - input.selectionStart;
-      const digitosActuales = soloDigitos8(input.value).length;
-      if (!/^\d$/.test(tecla) || (digitosActuales >= 8 && seleccion === 0)) {
+      if (!/^[0-9]$/.test(event.key)) {
         event.preventDefault();
       }
       return;
     }
-
-    const formateado = formatear8Digitos(input.value);
-    if (input.value !== formateado) {
+    var pos = input.selectionStart || 0;
+    var antes = input.value;
+    var formateado = formatear8Digitos(antes);
+    if (antes !== formateado) {
       input.value = formateado;
+      var nuevaPos = Math.min(formateado.length, pos + (formateado.length - antes.length));
+      try { input.setSelectionRange(nuevaPos, nuevaPos); } catch (e) {}
     }
   };
 
-  function mostrarAdvertenciaForm(mensaje, campoEnfocar) {
-    const msgForm = document.getElementById("msg-form-esposa");
-    if (msgForm) {
-      msgForm.style.color = "#b91c1c";
-      msgForm.textContent = mensaje;
-    }
-    if (campoEnfocar && typeof campoEnfocar.focus === "function") {
-      campoEnfocar.focus();
-    }
-  }
-
-  function mostrarExitoForm(mensaje) {
-    const msgForm = document.getElementById("msg-form-esposa");
-    if (msgForm) {
-      msgForm.style.color = "#0f766e";
-      msgForm.textContent = mensaje;
-    }
-  }
-
-  function generarCorreoDesdeNie(nieValor) {
-    const nieLimpio = String(nieValor || "").trim().replace(/\s+/g, "");
-    if (!nieLimpio) return "";
-    return `${nieLimpio}@clases.edu.sv`;
-  }
-
-  window.actualizarCorreoEstudianteEsposa = function () {
-    const inputNie = document.getElementById("est-nie");
-    const inputCorreo = document.getElementById("est-correo");
-    if (!inputNie || !inputCorreo) return;
-    inputCorreo.value = generarCorreoDesdeNie(inputNie.value);
-  };
-
-  function renderizarPreviewsLogosPdf() {
-    ["izq", "der"].forEach(lado => {
-      const img = document.getElementById(`preview-logo-${lado}`);
-      const estado = document.getElementById(`estado-logo-${lado}`);
-      const src = window.logosPdfEsposa[lado] || "";
-      if (img) {
-        if (src) {
-          img.src = src;
-          img.style.display = "inline-block";
-        } else {
-          img.removeAttribute("src");
-          img.style.display = "none";
-        }
-      }
-      if (estado) {
-        estado.textContent = src ? "Logo cargado" : "Sin imagen";
-      }
+  function enlazarFormatoDui() {
+    var duiInput = document.getElementById("resp-dui");
+    if (!duiInput || duiInput.dataset.boundDui === "1") return;
+    duiInput.dataset.boundDui = "1";
+    duiInput.addEventListener("input", function () {
+      duiInput.value = formatearDui(duiInput.value);
     });
   }
 
-  function guardarLogosPdfLocal() {
-    try {
-      localStorage.setItem(STORAGE_KEY_LOGOS_PDF, JSON.stringify(window.logosPdfEsposa));
-    } catch (e) {}
-  }
-
-  window.cargarLogoPdfEsposa = function (input, lado) {
-    if (!input || !input.files || !input.files[0] || !["izq", "der"].includes(lado)) return;
-    const archivo = input.files[0];
-    const lector = new FileReader();
-    lector.onload = function (ev) {
-      window.logosPdfEsposa[lado] = ev.target?.result || "";
-      guardarLogosPdfLocal();
-      renderizarPreviewsLogosPdf();
-    };
-    lector.readAsDataURL(archivo);
+  window.actualizarCorreoEstudianteEsposa = function () {
+    var nieInput = document.getElementById("est-nie");
+    var correoInput = document.getElementById("est-correo");
+    if (!nieInput || !correoInput) return;
+    correoInput.value = generarCorreoDesdeNie(nieInput.value);
   };
-
-  window.quitarLogoPdfEsposa = function (lado) {
-    if (!["izq", "der"].includes(lado)) return;
-    window.logosPdfEsposa[lado] = "";
-    const inputFile = document.getElementById(`pdf-logo-${lado}`);
-    if (inputFile) inputFile.value = "";
-    guardarLogosPdfLocal();
-    renderizarPreviewsLogosPdf();
-  };
-
-  function cargarEstadoLocal() {
-    try {
-      const rawReg = localStorage.getItem(STORAGE_KEY_REGISTROS);
-      if (rawReg) {
-        const parsed = JSON.parse(rawReg);
-        if (Array.isArray(parsed)) {
-          window.registrosEsposa = parsed;
-        }
-      }
-    } catch (e) {}
-
-    try {
-      const rawOpc = localStorage.getItem(STORAGE_KEY_OPCIONES);
-      if (rawOpc) {
-        const parsedOpc = JSON.parse(rawOpc);
-        if (Array.isArray(parsedOpc) && parsedOpc.length > 0) {
-          window.opcionesAsignadasEsposa = parsedOpc;
-        }
-      }
-    } catch (e) {}
-
-    try {
-      const rawLogos = localStorage.getItem(STORAGE_KEY_LOGOS_PDF);
-      if (rawLogos) {
-        const parsedLogos = JSON.parse(rawLogos);
-        if (parsedLogos && typeof parsedLogos === "object") {
-          window.logosPdfEsposa = {
-            izq: parsedLogos.izq || "",
-            der: parsedLogos.der || ""
-          };
-        }
-      }
-    } catch (e) {}
-
-    if (!Array.isArray(window.opcionesAsignadasEsposa) || window.opcionesAsignadasEsposa.length === 0) {
-      window.opcionesAsignadasEsposa = OPCIONES_POR_DEFECTO.slice();
-    }
-
-    renderizarPreviewsLogosPdf();
-  }
-
-  function guardarEstadoLocal() {
-    try {
-      localStorage.setItem(STORAGE_KEY_REGISTROS, JSON.stringify(window.registrosEsposa));
-    } catch (e) {}
-
-    try {
-      localStorage.setItem(STORAGE_KEY_OPCIONES, JSON.stringify(window.opcionesAsignadasEsposa));
-    } catch (e) {}
-  }
-
-  function construirNombreCompleto(p1, p2, a1, a2) {
-    return [p1, p2, a1, a2]
-      .map(v => String(v || "").trim())
-      .filter(Boolean)
-      .join(" ");
-  }
-
-  function calcularEdadDesdeFecha(fechaStr) {
-    const partes = parsearFechaPartes(fechaStr);
-    if (!partes) return "";
-
-    const nacimiento = new Date(partes.anio, partes.mes, partes.dia);
-    if (isNaN(nacimiento.getTime())) return "";
-
-    const hoy = new Date();
-    let edad = hoy.getFullYear() - nacimiento.getFullYear();
-    const m = hoy.getMonth() - nacimiento.getMonth();
-    if (m < 0 || (m === 0 && hoy.getDate() < nacimiento.getDate())) {
-      edad--;
-    }
-    return edad >= 0 ? edad + " años" : "";
-  }
 
   window.calcularEdadEsposa = function () {
-    const inputFecha = document.getElementById("est-fecha-nac");
-    const inputEdad  = document.getElementById("est-edad");
-    if (!inputFecha || !inputEdad) return;
-    inputEdad.value = calcularEdadDesdeFecha(inputFecha.value);
+    var fechaInput = document.getElementById("est-fecha-nac");
+    var edadInput = document.getElementById("est-edad");
+    if (!fechaInput || !edadInput) return "";
+    var texto = calcularEdadDesdeFecha(fechaInput.value);
+    edadInput.value = texto;
+    return texto;
   };
 
-  function asegurarSelectorOrientacionPdf() {
-    if (document.getElementById("pdf-orientacion")) return;
-    const selTurno = document.getElementById("pdf-sel-turno");
-    if (!selTurno || !selTurno.parentElement) return;
+  function guardarLocalRegistros(lista) {
+    try {
+      localStorage.setItem(STORAGE_REGISTROS_ESPOSA, JSON.stringify(lista || []));
+    } catch (e) {}
+  }
 
-    const wrap = document.createElement("div");
-    wrap.innerHTML = `
-      <label for="pdf-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
-      <select id="pdf-orientacion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
-        <option value="landscape">↔ Horizontal</option>
-        <option value="portrait">↕ Vertical</option>
-      </select>
-    `;
-    selTurno.parentElement.insertAdjacentElement("afterend", wrap);
+  function leerLocalRegistros() {
+    try {
+      var raw = localStorage.getItem(STORAGE_REGISTROS_ESPOSA);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function leerOpcionesGuardadas() {
+    try {
+      var raw = localStorage.getItem(STORAGE_OPCIONES_ESPOSA);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function guardarOpciones(lista) {
+    try {
+      localStorage.setItem(STORAGE_OPCIONES_ESPOSA, JSON.stringify(lista || []));
+    } catch (e) {}
+  }
+
+  function poblarSelect(selectEl, valores, textoTodos) {
+    if (!selectEl) return;
+    var previo = selectEl.value;
+    var unicos = [];
+    var vistos = {};
+
+    (valores || []).forEach(function (v) {
+      var txt = String(v || "").trim();
+      if (!txt) return;
+      var clave = normalizarTexto(txt);
+      if (!vistos[clave]) {
+        vistos[clave] = true;
+        unicos.push(txt);
+      }
+    });
+
+    var html = textoTodos ? '<option value="' + escapeHtml(textoTodos.valor) + '">' + escapeHtml(textoTodos.etiqueta) + "</option>" : "";
+    unicos.forEach(function (item) {
+      html += '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + "</option>";
+    });
+
+    selectEl.innerHTML = html;
+    if (previo && Array.prototype.some.call(selectEl.options, function (opt) { return opt.value === previo; })) {
+      selectEl.value = previo;
+    } else if (!textoTodos && selectEl.options.length > 0) {
+      selectEl.selectedIndex = 0;
+    }
   }
 
   function sincronizarSelectsPdfEsposa() {
-    asegurarSelectorOrientacionPdf();
+    var pdfGrado = document.getElementById("pdf-sel-grado");
+    var pdfSeccion = document.getElementById("pdf-sel-seccion");
+    var pdfTurno = document.getElementById("pdf-sel-turno");
 
-    const pdfGrado = document.getElementById("pdf-sel-grado");
-    const pdfSeccion = document.getElementById("pdf-sel-seccion");
-    const pdfTurno = document.getElementById("pdf-sel-turno");
-
-    const fltGrado = document.getElementById("filtro-grado-esposa");
-    const fltSeccion = document.getElementById("filtro-seccion-esposa");
-    const fltTurno = document.getElementById("filtro-turno-esposa");
+    var fltGrado = document.getElementById("filtro-grado-esposa");
+    var fltSeccion = document.getElementById("filtro-seccion-esposa");
+    var fltTurno = document.getElementById("filtro-turno-esposa");
 
     if (pdfGrado && fltGrado) {
-      const actual = pdfGrado.value || fltGrado.value || "";
+      var actG = pdfGrado.value || fltGrado.value || "";
       pdfGrado.innerHTML = fltGrado.innerHTML;
-      pdfGrado.value = actual;
+      pdfGrado.value = actG;
     }
-
     if (pdfSeccion && fltSeccion) {
-      const actual = pdfSeccion.value || fltSeccion.value || "";
+      var actS = pdfSeccion.value || fltSeccion.value || "";
       pdfSeccion.innerHTML = fltSeccion.innerHTML;
-      pdfSeccion.value = actual;
+      pdfSeccion.value = actS;
     }
-
     if (pdfTurno && fltTurno) {
-      const actual = pdfTurno.value || fltTurno.value || "";
+      var actT = pdfTurno.value || fltTurno.value || "";
       pdfTurno.innerHTML = fltTurno.innerHTML;
-      pdfTurno.value = actual;
+      pdfTurno.value = actT;
     }
-  }
-
-  function asegurarOpcionEnSelect(selectEl, valor) {
-    if (!selectEl || !valor) return;
-    const existe = Array.from(selectEl.options).some(opt => opt.value === valor);
-    if (!existe) {
-      const opt = document.createElement("option");
-      opt.value = valor;
-      opt.textContent = valor;
-      selectEl.appendChild(opt);
-    }
-    selectEl.value = valor;
   }
 
   function sincronizarSelectsOpciones() {
-    const selGrado = document.getElementById("est-grado");
-    const selSeccion = document.getElementById("est-seccion");
-    const selTurno = document.getElementById("est-turno");
+    var opcionesCfg = leerOpcionesGuardadas();
+    var grados = [];
+    var secciones = [];
+    var turnos = ["Matutino", "Vespertino", "Nocturno", "Tiempo Completo"];
 
-    const fltGrado = document.getElementById("filtro-grado-esposa");
-    const fltSeccion = document.getElementById("filtro-seccion-esposa");
-    const fltTurno = document.getElementById("filtro-turno-esposa");
+    opcionesCfg.forEach(function (op) {
+      if (op.grado) grados.push(op.grado);
+      if (op.seccion) secciones.push(op.seccion);
+      if (op.turno) turnos.push(op.turno);
+    });
 
-    const grados = [...new Set([
-      ...window.opcionesAsignadasEsposa.map(o => o.grado),
-      ...window.registrosEsposa.map(r => r.grado)
-    ].filter(Boolean))];
+    (window.registrosEsposa || []).forEach(function (r) {
+      if (r.grado) grados.push(r.grado);
+      if (r.seccion) secciones.push(r.seccion);
+      if (r.turno) turnos.push(r.turno);
+    });
 
-    const secciones = [...new Set([
-      ...window.opcionesAsignadasEsposa.map(o => o.seccion),
-      ...window.registrosEsposa.map(r => r.seccion)
-    ].filter(Boolean))];
+    if (grados.length === 0) grados = ["1° Grado", "2° Grado", "3° Grado", "4° Grado", "5° Grado", "6° Grado"];
+    if (secciones.length === 0) secciones = ["A", "B", "Única"];
 
-    const turnos = [...new Set([
-      ...window.opcionesAsignadasEsposa.map(o => o.turno),
-      ...window.registrosEsposa.map(r => r.turno)
-    ].filter(Boolean))];
+    poblarSelect(document.getElementById("est-grado"), grados, null);
+    poblarSelect(document.getElementById("est-seccion"), secciones, null);
+    poblarSelect(document.getElementById("est-turno"), turnos, null);
 
-    if (selGrado) {
-      const actual = selGrado.value;
-      selGrado.innerHTML = '<option value="">Seleccione grado...</option>' +
-        grados.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
-      if (actual) asegurarOpcionEnSelect(selGrado, actual);
-      else if (grados.length > 0) selGrado.value = grados[0];
-    }
+    poblarSelect(document.getElementById("filtro-grado-esposa"), grados, { valor: "", etiqueta: "Todos los grados" });
+    poblarSelect(document.getElementById("filtro-seccion-esposa"), secciones, { valor: "", etiqueta: "Todas las secciones" });
+    poblarSelect(document.getElementById("filtro-turno-esposa"), turnos, { valor: "", etiqueta: "Todos los turnos" });
 
-    if (selSeccion) {
-      const actual = selSeccion.value;
-      selSeccion.innerHTML = '<option value="">Seleccione sección...</option>' +
-        secciones.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-      if (actual) asegurarOpcionEnSelect(selSeccion, actual);
-      else if (secciones.length > 0) selSeccion.value = secciones[0];
-    }
-
-    if (selTurno) {
-      const actual = selTurno.value;
-      selTurno.innerHTML = '<option value="">Seleccione turno...</option>' +
-        turnos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
-      if (actual) asegurarOpcionEnSelect(selTurno, actual);
-      else if (turnos.length > 0) selTurno.value = turnos[0];
-    }
-
-    if (fltGrado) {
-      const valFlt = fltGrado.value;
-      fltGrado.innerHTML = '<option value="">Todos los grados</option>' +
-        grados.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
-      fltGrado.value = valFlt;
-    }
-
-    if (fltSeccion) {
-      const valFlt = fltSeccion.value;
-      fltSeccion.innerHTML = '<option value="">Todas las secciones</option>' +
-        secciones.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-      fltSeccion.value = valFlt;
-    }
-
-    if (fltTurno) {
-      const valFlt = fltTurno.value;
-      fltTurno.innerHTML = '<option value="">Todos los turnos</option>' +
-        turnos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
-      fltTurno.value = valFlt;
-    }
-
-    renderizarChipsOpciones();
+    renderizarChipsOpciones(opcionesCfg);
     sincronizarSelectsPdfEsposa();
+
+    if (typeof window.sincronizarPanelFormatosEsposa === "function") {
+      window.sincronizarPanelFormatosEsposa();
+    }
   }
 
-  function renderizarChipsOpciones() {
-    const cont = document.getElementById("chips-opciones-esposa");
+  function renderizarChipsOpciones(opciones) {
+    var cont = document.getElementById("chips-opciones-esposa");
     if (!cont) return;
 
-    if (!window.opcionesAsignadasEsposa.length) {
-      cont.innerHTML = '<span style="font-size: 0.82rem; color: #64748b;">Sin combinaciones configuradas.</span>';
+    if (!opciones || !opciones.length) {
+      cont.innerHTML = '<span style="font-size: 0.78rem; color: #64748b;">Aún no has agregado combinaciones personalizadas de grado, sección y turno.</span>';
       return;
     }
 
-    cont.innerHTML = window.opcionesAsignadasEsposa.map((op, idx) => `
-      <span style="display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
-        ${escapeHtml(op.grado)} · Sec. ${escapeHtml(op.seccion)} · ${escapeHtml(op.turno)}
-        <button type="button" onclick="window.eliminarOpcionSeccionEsposa(${idx});" title="Quitar opción" style="border: none; background: transparent; color: #0369a1; font-weight: 800; cursor: pointer; padding: 0 2px; font-size: 0.85rem;">×</button>
-      </span>
-    `).join("");
+    cont.innerHTML = opciones.map(function (op, idx) {
+      var etiqueta = [op.grado, op.seccion, op.turno].filter(Boolean).join(" · ");
+      return (
+        '<span style="display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;">' +
+          escapeHtml(etiqueta) +
+          '<button type="button" onclick="window.eliminarOpcionSeccionEsposa(' + idx + ')" title="Quitar" style="border: none; background: transparent; color: #b91c1c; font-weight: 700; cursor: pointer; padding: 0 2px; font-size: 0.85rem;">×</button>' +
+        '</span>'
+      );
+    }).join("");
   }
 
   window.agregarOpcionSeccionEsposa = function () {
-    const inpGrado = document.getElementById("cfg-grado");
-    const inpSeccion = document.getElementById("cfg-seccion");
-    const selTurno = document.getElementById("cfg-turno");
+    var grado = (document.getElementById("cfg-grado")?.value || "").trim();
+    var seccion = (document.getElementById("cfg-seccion")?.value || "").trim();
+    var turno = (document.getElementById("cfg-turno")?.value || "").trim();
 
-    const grado = (inpGrado?.value || "").trim();
-    const seccion = (inpSeccion?.value || "").trim();
-    const turno = (selTurno?.value || "").trim();
+    if (!grado || !seccion || !turno) return;
 
-    if (!grado || !seccion || !turno) {
-      alert("Completa Grado, Sección y Turno para agregar la opción.");
-      return;
-    }
-
-    const existe = window.opcionesAsignadasEsposa.some(
-      o => normalizarTexto(o.grado) === normalizarTexto(grado) &&
-           normalizarTexto(o.seccion) === normalizarTexto(seccion) &&
-           normalizarTexto(o.turno) === normalizarTexto(turno)
-    );
+    var lista = leerOpcionesGuardadas();
+    var claveNueva = normalizarTexto(grado + "|" + seccion + "|" + turno);
+    var existe = lista.some(function (item) {
+      return normalizarTexto(item.grado + "|" + item.seccion + "|" + item.turno) === claveNueva;
+    });
 
     if (!existe) {
-      window.opcionesAsignadasEsposa.push({ grado, seccion, turno });
-      guardarEstadoLocal();
+      lista.push({ grado: grado, seccion: seccion, turno: turno });
+      guardarOpciones(lista);
     }
 
     sincronizarSelectsOpciones();
 
-    asegurarOpcionEnSelect(document.getElementById("est-grado"), grado);
-    asegurarOpcionEnSelect(document.getElementById("est-seccion"), seccion);
-    asegurarOpcionEnSelect(document.getElementById("est-turno"), turno);
+    var selG = document.getElementById("est-grado");
+    var selS = document.getElementById("est-seccion");
+    var selT = document.getElementById("est-turno");
+    if (selG) selG.value = grado;
+    if (selS) selS.value = seccion;
+    if (selT) selT.value = turno;
 
-    if (inpGrado) inpGrado.value = "";
-    if (inpSeccion) inpSeccion.value = "";
+    document.getElementById("cfg-grado").value = "";
+    document.getElementById("cfg-seccion").value = "";
   };
 
   window.eliminarOpcionSeccionEsposa = function (idx) {
-    if (window.opcionesAsignadasEsposa.length <= 1) {
-      alert("Debe mantenerse al menos una opción de grado/sección/turno.");
-      return;
+    var lista = leerOpcionesGuardadas();
+    if (idx >= 0 && idx < lista.length) {
+      lista.splice(idx, 1);
+      guardarOpciones(lista);
+      sincronizarSelectsOpciones();
     }
-    window.opcionesAsignadasEsposa.splice(idx, 1);
-    guardarEstadoLocal();
+  };
+
+  window.limpiarFormularioEsposa = function () {
+    var form = document.getElementById("form-seguimiento-esposa");
+    if (form) form.reset();
+
+    var idEl = document.getElementById("esposa-registro-id");
+    var edadEl = document.getElementById("est-edad");
+    var correoEl = document.getElementById("est-correo");
+    var badgeEl = document.getElementById("estado-edicion-esposa");
+    var btnGuardar = document.getElementById("btn-guardar-esposa");
+    var btnActualizar = document.getElementById("btn-actualizar-esposa");
+
+    if (idEl) idEl.value = "";
+    if (edadEl) edadEl.value = "";
+    if (correoEl) correoEl.value = "";
+    if (badgeEl) {
+      badgeEl.textContent = "Modo: Nuevo registro";
+      badgeEl.style.background = "#e0f2fe";
+      badgeEl.style.color = "#0369a1";
+    }
+    if (btnGuardar) btnGuardar.style.display = "inline-block";
+    if (btnActualizar) btnActualizar.style.display = "none";
+
     sincronizarSelectsOpciones();
   };
 
-  function asegurarBotonSincronizar() {
-    const contador = document.getElementById("contador-registros-esposa");
-    if (!contador || !contador.parentElement) return;
-    if (document.getElementById("btn-sync-sheets-esposa")) return;
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "btn-sync-sheets-esposa";
-    btn.textContent = "🔄 Sincronizar";
-    btn.style.cssText = "margin-left: 10px; padding: 4px 10px; border: 1px solid #0284c7; border-radius: 6px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem;";
-    btn.onclick = function () {
-      window.sincronizarDesdeSheetsEsposa(true);
-    };
-    contador.parentElement.appendChild(btn);
+  function enviarPostEsposa(payload) {
+    if (!URL_API_ESPOSA) return Promise.resolve({ ok: false, localOnly: true });
+    return fetch(URL_API_ESPOSA, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (resp) { return resp.text(); })
+      .then(function (txt) {
+        try {
+          return JSON.parse(txt);
+        } catch (e) {
+          return { ok: true, raw: txt };
+        }
+      })
+      .catch(function (err) {
+        return { ok: false, error: String(err) };
+      });
   }
 
-  function obtenerContenedorPaginacion() {
-    let pagEl = document.getElementById("paginacion-tabla-esposa");
-    if (pagEl) return pagEl;
+  window.cargarRegistrosEsposaDesdeSheet = function () {
+    var locales = leerLocalRegistros();
+    if (locales.length > 0 && (!window.registrosEsposa || window.registrosEsposa.length === 0)) {
+      window.registrosEsposa = locales;
+      sincronizarSelectsOpciones();
+      window.renderizarTablaEsposa();
+    }
 
-    const tbody = document.getElementById("cuerpo-tabla-esposa");
-    const tabla = tbody ? tbody.closest("table") : null;
-    const scrollWrap = tabla ? tabla.parentElement : null;
-    if (!scrollWrap || !scrollWrap.parentElement) return null;
+    if (!URL_API_ESPOSA) {
+      sincronizarSelectsOpciones();
+      window.renderizarTablaEsposa();
+      return Promise.resolve(window.registrosEsposa);
+    }
 
-    pagEl = document.createElement("div");
-    pagEl.id = "paginacion-tabla-esposa";
-    pagEl.style.cssText = "display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.9rem; color: #334155;";
-    scrollWrap.parentElement.appendChild(pagEl);
-    return pagEl;
+    var sep = URL_API_ESPOSA.indexOf("?") === -1 ? "?" : "&";
+    var urlGet = URL_API_ESPOSA + sep + "modulo=estudiantes_esposa&accion=listar_estudiantes_esposa&_t=" + Date.now();
+
+    return fetch(urlGet)
+      .then(function (resp) { return resp.json(); })
+      .then(function (data) {
+        var lista = (data && (data.registros || data.data)) || [];
+        if (Array.isArray(lista)) {
+          window.registrosEsposa = lista.map(function (r) {
+            var copia = Object.assign({}, r);
+            if (!copia.edad && copia.fechaNacimiento) {
+              copia.edad = calcularEdadDesdeFecha(copia.fechaNacimiento);
+            }
+            if (!copia.correoEstudiante && copia.nie) {
+              copia.correoEstudiante = generarCorreoDesdeNie(copia.nie);
+            }
+            if (copia.telefonoPrincipal) {
+              copia.telefonoPrincipal = formatear8Digitos(copia.telefonoPrincipal);
+            }
+            if (copia.telefonoAlternativo) {
+              copia.telefonoAlternativo = formatear8Digitos(copia.telefonoAlternativo);
+            }
+            if (copia.duiResponsable) {
+              copia.duiResponsable = formatearDui(copia.duiResponsable);
+            }
+            return copia;
+          });
+          guardarLocalRegistros(window.registrosEsposa);
+          sincronizarSelectsOpciones();
+          window.renderizarTablaEsposa();
+        }
+        return window.registrosEsposa;
+      })
+      .catch(function () {
+        sincronizarSelectsOpciones();
+        window.renderizarTablaEsposa();
+        return window.registrosEsposa;
+      });
+  };
+
+  window.guardarRegistroEsposa = function (event) {
+    if (event && typeof event.preventDefault === "function") {
+      event.preventDefault();
+    }
+
+    var form = document.getElementById("form-seguimiento-esposa");
+    if (form && typeof form.reportValidity === "function" && !form.reportValidity()) {
+      return;
+    }
+
+    window.actualizarCorreoEstudianteEsposa();
+    var edadCalculada = window.calcularEdadEsposa();
+    var idActual = (document.getElementById("esposa-registro-id")?.value || "").trim();
+    var msgEl = document.getElementById("msg-form-esposa");
+
+    var primerNombre = (document.getElementById("est-primer-nombre")?.value || "").trim();
+    var segundoNombre = (document.getElementById("est-segundo-nombre")?.value || "").trim();
+    var primerApellido = (document.getElementById("est-primer-apellido")?.value || "").trim();
+    var segundoApellido = (document.getElementById("est-segundo-apellido")?.value || "").trim();
+
+    var registro = {
+      id: idActual || ("est_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
+      actualizadoEn: new Date().toLocaleString("es-SV", { hour12: false }),
+      centroEscolar: datosCentroEsposa.centroEscolar,
+      codigoInfraestructura: datosCentroEsposa.codigoInfraestructura,
+      municipio: datosCentroEsposa.municipio,
+      distrito: datosCentroEsposa.distrito,
+      grado: (document.getElementById("est-grado")?.value || "").trim(),
+      seccion: (document.getElementById("est-seccion")?.value || "").trim(),
+      turno: (document.getElementById("est-turno")?.value || "").trim(),
+      nie: (document.getElementById("est-nie")?.value || "").trim(),
+      primerNombre: primerNombre,
+      segundoNombre: segundoNombre,
+      primerApellido: primerApellido,
+      segundoApellido: segundoApellido,
+      nombreCompleto: [primerNombre, segundoNombre, primerApellido, segundoApellido].filter(Boolean).join(" "),
+      fechaNacimiento: (document.getElementById("est-fecha-nac")?.value || "").trim(),
+      edad: edadCalculada,
+      sexo: (document.getElementById("est-sexo")?.value || "").trim(),
+      correoEstudiante: (document.getElementById("est-correo")?.value || "").trim(),
+      nombreResponsable: (document.getElementById("resp-nombre-completo")?.value || "").trim(),
+      duiResponsable: formatearDui(document.getElementById("resp-dui")?.value || ""),
+      parentesco: (document.getElementById("resp-parentesco")?.value || "").trim(),
+      telefonoPrincipal: formatear8Digitos(document.getElementById("resp-tel-principal")?.value || ""),
+      telefonoAlternativo: formatear8Digitos(document.getElementById("resp-tel-alternativo")?.value || ""),
+      correoResponsable: (document.getElementById("resp-correo")?.value || "").trim(),
+      personaAutorizadaRetiro: (document.getElementById("resp-persona-retiro")?.value || "").trim(),
+      direccion: (document.getElementById("est-direccion")?.value || "").trim()
+    };
+
+    var lista = Array.isArray(window.registrosEsposa) ? window.registrosEsposa.slice() : [];
+    var esEdicion = false;
+
+    if (idActual) {
+      lista = lista.map(function (item) {
+        if (String(item.id) === idActual) {
+          esEdicion = true;
+          return registro;
+        }
+        return item;
+      });
+    }
+
+    if (!esEdicion) {
+      lista.unshift(registro);
+    }
+
+    window.registrosEsposa = lista;
+    guardarLocalRegistros(lista);
+    window.limpiarFormularioEsposa();
+    window.renderizarTablaEsposa();
+
+    if (msgEl) {
+      msgEl.style.color = "#0369a1";
+      msgEl.textContent = esEdicion ? "Actualizando registro en Google Sheets..." : "Guardando registro en Google Sheets...";
+    }
+
+    enviarPostEsposa({
+      tipoFormulario: "seguimiento_estudiantes",
+      modulo: "estudiantes_esposa",
+      accion: esEdicion ? "actualizar" : "guardar",
+      registro: registro
+    }).then(function (res) {
+      if (!msgEl) return;
+      if (res && (res.status === "success" || res.ok)) {
+        msgEl.style.color = "#0f766e";
+        msgEl.textContent = esEdicion
+          ? "Registro actualizado correctamente en Google Sheets."
+          : "Registro guardado correctamente en Google Sheets.";
+      } else {
+        msgEl.style.color = "#b45309";
+        msgEl.textContent = "Guardado localmente; revisa la conexión con Google Sheets si no sincronizó.";
+      }
+    });
+  };
+
+  window.editarRegistroEsposa = function (id) {
+    var encontrado = (window.registrosEsposa || []).find(function (r) {
+      return String(r.id) === String(id);
+    });
+    if (!encontrado) return;
+
+    sincronizarSelectsOpciones();
+
+    document.getElementById("esposa-registro-id").value = encontrado.id || "";
+    if (encontrado.grado) document.getElementById("est-grado").value = encontrado.grado;
+    if (encontrado.seccion) document.getElementById("est-seccion").value = encontrado.seccion;
+    if (encontrado.turno) document.getElementById("est-turno").value = encontrado.turno;
+    document.getElementById("est-nie").value = encontrado.nie || "";
+    document.getElementById("est-primer-nombre").value = encontrado.primerNombre || "";
+    document.getElementById("est-segundo-nombre").value = encontrado.segundoNombre || "";
+    document.getElementById("est-primer-apellido").value = encontrado.primerApellido || "";
+    document.getElementById("est-segundo-apellido").value = encontrado.segundoApellido || "";
+    document.getElementById("est-fecha-nac").value = encontrado.fechaNacimiento || "";
+    document.getElementById("est-sexo").value = encontrado.sexo || "";
+    document.getElementById("est-correo").value = encontrado.correoEstudiante || generarCorreoDesdeNie(encontrado.nie);
+    document.getElementById("resp-nombre-completo").value = encontrado.nombreResponsable || "";
+    document.getElementById("resp-dui").value = formatearDui(encontrado.duiResponsable || "");
+    document.getElementById("resp-parentesco").value = encontrado.parentesco || "";
+    document.getElementById("resp-tel-principal").value = formatear8Digitos(encontrado.telefonoPrincipal || "");
+    document.getElementById("resp-tel-alternativo").value = formatear8Digitos(encontrado.telefonoAlternativo || "");
+    document.getElementById("resp-correo").value = encontrado.correoResponsable || "";
+    document.getElementById("resp-persona-retiro").value = encontrado.personaAutorizadaRetiro || "";
+    var dirInput = document.getElementById("est-direccion");
+    if (dirInput) dirInput.value = encontrado.direccion || "";
+
+    window.calcularEdadEsposa();
+
+    var badgeEl = document.getElementById("estado-edicion-esposa");
+    var btnGuardar = document.getElementById("btn-guardar-esposa");
+    var btnActualizar = document.getElementById("btn-actualizar-esposa");
+    if (badgeEl) {
+      badgeEl.textContent = "Modo: Editando registro";
+      badgeEl.style.background = "#fef3c7";
+      badgeEl.style.color = "#92400e";
+    }
+    if (btnGuardar) btnGuardar.style.display = "none";
+    if (btnActualizar) btnActualizar.style.display = "inline-block";
+
+    var formEl = document.getElementById("form-seguimiento-esposa");
+    if (formEl && typeof formEl.scrollIntoView === "function") {
+      formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  window.eliminarRegistroEsposa = function (id) {
+    if (!confirm("¿Deseas eliminar este registro de estudiante?")) return;
+
+    var lista = (window.registrosEsposa || []).filter(function (item) {
+      return String(item.id) !== String(id);
+    });
+    window.registrosEsposa = lista;
+    guardarLocalRegistros(lista);
+
+    var idActual = (document.getElementById("esposa-registro-id")?.value || "").trim();
+    if (idActual === String(id)) {
+      window.limpiarFormularioEsposa();
+    }
+
+    window.renderizarTablaEsposa();
+
+    var msgEl = document.getElementById("msg-form-esposa");
+    if (msgEl) {
+      msgEl.style.color = "#b91c1c";
+      msgEl.textContent = "Eliminando registro...";
+    }
+
+    enviarPostEsposa({
+      tipoFormulario: "seguimiento_estudiantes",
+      modulo: "estudiantes_esposa",
+      accion: "eliminar",
+      id: id
+    }).then(function () {
+      if (msgEl) {
+        msgEl.style.color = "#b91c1c";
+        msgEl.textContent = "Registro eliminado.";
+      }
+    });
+  };
+
+  function obtenerRegistrosFiltradosEsposa() {
+    var fGrado = normalizarTexto(document.getElementById("filtro-grado-esposa")?.value || "");
+    var fSeccion = normalizarTexto(document.getElementById("filtro-seccion-esposa")?.value || "");
+    var fTurno = normalizarTexto(document.getElementById("filtro-turno-esposa")?.value || "");
+    var texto = normalizarTexto(document.getElementById("buscar-registro-esposa")?.value || "");
+
+    return (window.registrosEsposa || []).filter(function (r) {
+      if (fGrado && normalizarTexto(r.grado) !== fGrado) return false;
+      if (fSeccion && normalizarTexto(r.seccion) !== fSeccion) return false;
+      if (fTurno && normalizarTexto(r.turno) !== fTurno) return false;
+
+      if (texto) {
+        var bloque = normalizarTexto([
+          r.nie,
+          r.primerNombre,
+          r.segundoNombre,
+          r.primerApellido,
+          r.segundoApellido,
+          r.nombreCompleto,
+          r.nombreResponsable,
+          r.duiResponsable,
+          r.parentesco,
+          r.personaAutorizadaRetiro,
+          r.direccion
+        ].join(" "));
+        if (bloque.indexOf(texto) === -1) return false;
+      }
+      return true;
+    });
   }
 
   window.cambiarFiltroEsposa = function () {
@@ -16575,651 +16644,534 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     window.renderizarTablaEsposa();
   };
 
-  window.cambiarTamanoPaginaEsposa = function (nuevoTamano) {
-    const parsed = parseInt(nuevoTamano, 10);
-    tamanoPaginaEsposa = (!isNaN(parsed) && parsed > 0) ? parsed : 5;
-    paginaActualEsposa = 1;
+  window.irPaginaEsposa = function (nuevaPag) {
+    paginaActualEsposa = Math.max(1, nuevaPag);
     window.renderizarTablaEsposa();
   };
 
-  window.irAPaginaEsposa = function (pagina) {
-    const target = parseInt(pagina, 10);
-    if (isNaN(target) || target < 1) return;
-    paginaActualEsposa = target;
-    window.renderizarTablaEsposa();
-  };
-
-  window.sincronizarDesdeSheetsEsposa = function (mostrarMensaje) {
-    const url = obtenerUrlApi();
-    if (!url || url.indexOf("http") !== 0) return Promise.resolve();
-
-    const sep = url.indexOf("?") === -1 ? "?" : "&";
-    const endpoint = `${url}${sep}modulo=estudiantes_esposa&accion=listar&_t=${Date.now()}`;
-
-    return fetch(endpoint, { method: "GET" })
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.ok && Array.isArray(data.registros)) {
-          window.registrosEsposa = data.registros.slice().reverse();
-          paginaActualEsposa = 1;
-          guardarEstadoLocal();
-          sincronizarSelectsOpciones();
-          window.renderizarTablaEsposa();
-          if (mostrarMensaje) {
-            mostrarExitoForm(`🔄 Sincronizado con Google Sheets (${data.registros.length} registros).`);
-          }
-        }
-      })
-      .catch(() => {
-        if (mostrarMensaje) {
-          mostrarAdvertenciaForm("No se pudo conectar con Google Sheets para actualizar; se muestra el respaldo local.");
-        }
-      });
-  };
-
-  window.desbloquearModuloEsposa = function () {
-    const inputClave = document.getElementById("input-clave-esposa");
-    const msgClave = document.getElementById("msg-clave-esposa");
-    const bloqueClave = document.getElementById("bloque-clave-esposa");
-    const contenido = document.getElementById("contenido-desbloqueado-esposa");
-
-    const claveIngresada = (inputClave?.value || "").trim();
-    if (claveIngresada === window.CLAVE_MODULO_ESPOSA) {
-      if (msgClave) msgClave.textContent = "";
-      if (bloqueClave) bloqueClave.style.display = "none";
-      if (contenido) contenido.style.display = "block";
-      if (inputClave) inputClave.value = "";
-
-      paginaActualEsposa = 1;
-      cargarEstadoLocal();
-      asegurarBotonSincronizar();
-      sincronizarSelectsOpciones();
-      window.actualizarCorreoEstudianteEsposa();
-      window.renderizarTablaEsposa();
-      window.sincronizarDesdeSheetsEsposa(false);
-    } else {
-      if (msgClave) msgClave.textContent = "Contraseña incorrecta. Intente nuevamente.";
-    }
-  };
-
-  window.bloquearModuloEsposa = function () {
-    const bloqueClave = document.getElementById("bloque-clave-esposa");
-    const contenido = document.getElementById("contenido-desbloqueado-esposa");
-    const inputClave = document.getElementById("input-clave-esposa");
-    const msgClave = document.getElementById("msg-clave-esposa");
-
-    if (contenido) contenido.style.display = "none";
-    if (bloqueClave) bloqueClave.style.display = "flex";
-    if (inputClave) inputClave.value = "";
-    if (msgClave) msgClave.textContent = "";
-    window.limpiarFormularioEsposa();
-  };
-
-  window.limpiarFormularioEsposa = function () {
-    const form = document.getElementById("form-seguimiento-esposa");
-    if (form) form.reset();
-
-    const idInput = document.getElementById("esposa-registro-id");
-    if (idInput) idInput.value = "";
-
-    const edadInput = document.getElementById("est-edad");
-    if (edadInput) edadInput.value = "";
-
-    const correoInput = document.getElementById("est-correo");
-    if (correoInput) correoInput.value = "";
-
-    const dirInput = document.getElementById("est-direccion");
-    if (dirInput) dirInput.value = "";
-
-    const badgeModo = document.getElementById("estado-edicion-esposa");
-    if (badgeModo) badgeModo.textContent = "Modo: Nuevo registro";
-
-    const btnGuardar = document.getElementById("btn-guardar-esposa");
-    const btnActualizar = document.getElementById("btn-actualizar-esposa");
-    if (btnGuardar) btnGuardar.style.display = "inline-block";
-    if (btnActualizar) btnActualizar.style.display = "none";
-
-    const msgForm = document.getElementById("msg-form-esposa");
-    if (msgForm) {
-      msgForm.style.color = "#0f766e";
-      msgForm.textContent = "";
-    }
-
-    sincronizarSelectsOpciones();
-  };
-
-  function enviarASheetsEsposa(accion, payloadExtra) {
-    const url = obtenerUrlApi();
-    if (!url || url.indexOf("http") !== 0) return Promise.resolve();
-
-    const body = Object.assign({
-      modulo: "estudiantes_esposa",
-      tipoFormulario: "seguimiento_estudiantes",
-      accion: accion
-    }, payloadExtra || {});
-
-    return fetch(url, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(body)
-    }).catch(() => {});
-  }
-
-  window.guardarRegistroEsposa = function (event) {
-    if (event && event.preventDefault) event.preventDefault();
-
-    window.actualizarCorreoEstudianteEsposa();
-    window.calcularEdadEsposa();
-
-    const telPrinInput = document.getElementById("resp-tel-principal");
-    const telAltInput  = document.getElementById("resp-tel-alternativo");
-
-    if (telPrinInput) telPrinInput.value = formatear8Digitos(telPrinInput.value);
-    if (telAltInput)  telAltInput.value  = formatear8Digitos(telAltInput.value);
-
-    const digPrin = soloDigitos8(telPrinInput?.value || "");
-    if (digPrin.length !== 8) {
-      mostrarAdvertenciaForm("El número de teléfono principal con WhatsApp debe tener exactamente 8 dígitos (Ej. 7759-8631).", telPrinInput);
-      return;
-    }
-
-    const digAlt = soloDigitos8(telAltInput?.value || "");
-    if (digAlt.length > 0 && digAlt.length !== 8) {
-      mostrarAdvertenciaForm("El número de teléfono alternativo debe tener exactamente 8 dígitos o dejarse vacío.", telAltInput);
-      return;
-    }
-
-    const form = document.getElementById("form-seguimiento-esposa");
-    if (form && !form.reportValidity()) return;
-
-    const idExistente = (document.getElementById("esposa-registro-id")?.value || "").trim();
-    const esEdicion = Boolean(idExistente);
-    const idFinal = idExistente || ("EST-" + Date.now() + "-" + Math.floor(Math.random() * 1000));
-
-    const primerNombre = (document.getElementById("est-primer-nombre")?.value || "").trim();
-    const segundoNombre = (document.getElementById("est-segundo-nombre")?.value || "").trim();
-    const primerApellido = (document.getElementById("est-primer-apellido")?.value || "").trim();
-    const segundoApellido = (document.getElementById("est-segundo-apellido")?.value || "").trim();
-    const nieValor = (document.getElementById("est-nie")?.value || "").trim();
-    const correoAuto = generarCorreoDesdeNie(nieValor);
-    const fechaNacRaw = (document.getElementById("est-fecha-nac")?.value || "").trim();
-    const fechaNacFmt = formatearFechaDiaMesAnio(fechaNacRaw);
-
-    const registro = {
-      id: idFinal,
-      actualizadoEn: new Date().toISOString(),
-      centroEscolar: "Centro Escolar Gustavo Vides Valdes",
-      codigoInfraestructura: "11031",
-      municipio: "La Libertad Oeste",
-      distrito: "Colón",
-      grado: (document.getElementById("est-grado")?.value || "").trim(),
-      seccion: (document.getElementById("est-seccion")?.value || "").trim(),
-      turno: (document.getElementById("est-turno")?.value || "").trim(),
-      nie: nieValor,
-      primerNombre: primerNombre,
-      segundoNombre: segundoNombre,
-      primerApellido: primerApellido,
-      segundoApellido: segundoApellido,
-      nombreCompleto: construirNombreCompleto(primerNombre, segundoNombre, primerApellido, segundoApellido),
-      fechaNacimiento: fechaNacFmt,
-      edad: (document.getElementById("est-edad")?.value || "").trim(),
-      sexo: (document.getElementById("est-sexo")?.value || "").trim(),
-      correoEstudiante: correoAuto,
-      nombreResponsable: (document.getElementById("resp-nombre-completo")?.value || "").trim(),
-      duiResponsable: (document.getElementById("resp-dui")?.value || "").trim(),
-      parentesco: (document.getElementById("resp-parentesco")?.value || "").trim(),
-      telefonoPrincipal: formatear8Digitos(digPrin),
-      telefonoAlternativo: digAlt.length === 8 ? formatear8Digitos(digAlt) : "",
-      correoResponsable: (document.getElementById("resp-correo")?.value || "").trim(),
-      personaAutorizadaRetiro: (document.getElementById("resp-persona-retiro")?.value || "").trim(),
-      direccion: (document.getElementById("est-direccion")?.value || "").trim()
-    };
-
-    const idx = window.registrosEsposa.findIndex(r => String(r.id) === idFinal);
-    if (idx >= 0) {
-      window.registrosEsposa[idx] = registro;
-    } else {
-      window.registrosEsposa.unshift(registro);
-      paginaActualEsposa = 1;
-    }
-
-    guardarEstadoLocal();
-    sincronizarSelectsOpciones();
-    window.renderizarTablaEsposa();
-
-    enviarASheetsEsposa(esEdicion ? "actualizar" : "guardar", { registro: registro });
-
-    window.limpiarFormularioEsposa();
-    mostrarExitoForm(esEdicion ? "✅ Registro actualizado y enviado a Google Sheets." : "✅ Registro guardado y enviado a Google Sheets.");
-  };
-
-  window.editarRegistroEsposa = function (id) {
-    const reg = window.registrosEsposa.find(r => String(r.id) === String(id));
-    if (!reg) return;
-
-    cargarEstadoLocal();
-    sincronizarSelectsOpciones();
-
-    asegurarOpcionEnSelect(document.getElementById("est-grado"), reg.grado || "");
-    asegurarOpcionEnSelect(document.getElementById("est-seccion"), reg.seccion || "");
-    asegurarOpcionEnSelect(document.getElementById("est-turno"), reg.turno || "");
-
-    const setVal = (idEl, val) => {
-      const el = document.getElementById(idEl);
-      if (el) el.value = val || "";
-    };
-
-    setVal("esposa-registro-id", reg.id);
-    setVal("est-nie", reg.nie);
-    setVal("est-primer-nombre", reg.primerNombre);
-    setVal("est-segundo-nombre", reg.segundoNombre);
-    setVal("est-primer-apellido", reg.primerApellido);
-    setVal("est-segundo-apellido", reg.segundoApellido);
-    setVal("est-fecha-nac", fechaAInputDate(reg.fechaNacimiento));
-    setVal("est-edad", reg.edad || calcularEdadDesdeFecha(reg.fechaNacimiento));
-    setVal("est-sexo", reg.sexo);
-    setVal("est-correo", reg.correoEstudiante || generarCorreoDesdeNie(reg.nie));
-    setVal("resp-nombre-completo", reg.nombreResponsable);
-    setVal("resp-dui", reg.duiResponsable);
-    setVal("resp-parentesco", reg.parentesco);
-    setVal("resp-tel-principal", formatear8Digitos(reg.telefonoPrincipal));
-    setVal("resp-tel-alternativo", formatear8Digitos(reg.telefonoAlternativo));
-    setVal("resp-correo", reg.correoResponsable);
-    setVal("resp-persona-retiro", reg.personaAutorizadaRetiro);
-    setVal("est-direccion", reg.direccion);
-
-    const badgeModo = document.getElementById("estado-edicion-esposa");
-    if (badgeModo) badgeModo.textContent = "Modo: Editando registro";
-
-    const btnGuardar = document.getElementById("btn-guardar-esposa");
-    const btnActualizar = document.getElementById("btn-actualizar-esposa");
-    if (btnGuardar) btnGuardar.style.display = "none";
-    if (btnActualizar) btnActualizar.style.display = "inline-block";
-
-    mostrarExitoForm("✏️ Editando registro de " + (reg.nombreCompleto || reg.nie || "estudiante") + ".");
-
-    const formEl = document.getElementById("form-seguimiento-esposa");
-    if (formEl && formEl.scrollIntoView) {
-      formEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-  };
-
-  window.eliminarRegistroEsposa = function (id) {
-    const reg = window.registrosEsposa.find(r => String(r.id) === String(id));
-    const etiqueta = reg ? (reg.nombreCompleto || reg.nie || id) : id;
-    if (!confirm("¿Desea eliminar el registro de " + etiqueta + "?")) return;
-
-    window.registrosEsposa = window.registrosEsposa.filter(r => String(r.id) !== String(id));
-    guardarEstadoLocal();
-    window.renderizarTablaEsposa();
-
-    enviarASheetsEsposa("eliminar", { id: String(id) });
-
-    mostrarExitoForm("🗑️ Registro eliminado.");
-  };
-
-  function renderizarControlesPaginacion(totalFiltrados, totalPaginas) {
-    const pagEl = obtenerContenedorPaginacion();
+  function renderizarPaginacionEsposa(totalItems) {
+    var pagEl = document.getElementById("paginacion-tabla-esposa");
     if (!pagEl) return;
 
-    if (totalFiltrados === 0) {
-      pagEl.innerHTML = "";
+    var totalPaginas = Math.max(1, Math.ceil(totalItems / REGISTROS_POR_PAGINA_ESPOSA));
+    if (paginaActualEsposa > totalPaginas) paginaActualEsposa = totalPaginas;
+
+    if (totalItems <= REGISTROS_POR_PAGINA_ESPOSA) {
+      pagEl.innerHTML = totalItems > 0
+        ? "<span>Mostrando todos los registros (" + totalItems + ")</span>"
+        : "";
       return;
     }
 
-    const opcionesTamano = [5, 10, 20, 50];
-    const selectTamanoHtml = `
-      <select id="tamano-pagina-esposa" onchange="window.cambiarTamanoPaginaEsposa(this.value);" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #0f172a; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
-        ${opcionesTamano.map(n => `<option value="${n}" ${tamanoPaginaEsposa === n ? "selected" : ""}>${n}</option>`).join("")}
-      </select>
-    `;
+    var inicio = (paginaActualEsposa - 1) * REGISTROS_POR_PAGINA_ESPOSA + 1;
+    var fin = Math.min(totalItems, paginaActualEsposa * REGISTROS_POR_PAGINA_ESPOSA);
 
-    const botAnteriorEstilo = paginaActualEsposa <= 1
-      ? "border: none; background: transparent; color: #94a3b8; font-weight: 600; cursor: default; padding: 4px 8px; font-size: 0.9rem;"
-      : "border: none; background: transparent; color: #0369a1; font-weight: 700; cursor: pointer; padding: 4px 8px; font-size: 0.9rem;";
-
-    const botSiguienteEstilo = paginaActualEsposa >= totalPaginas
-      ? "border: none; background: transparent; color: #94a3b8; font-weight: 600; cursor: default; padding: 4px 8px; font-size: 0.9rem;"
-      : "border: none; background: transparent; color: #0369a1; font-weight: 700; cursor: pointer; padding: 4px 8px; font-size: 0.9rem;";
-
-    const numerosHtml = Array.from({ length: totalPaginas }, (_, i) => i + 1)
-      .map(num => {
-        const activa = num === paginaActualEsposa;
-        const estilo = activa
-          ? "border: none; background: #e0f2fe; color: #0f172a; font-weight: 800; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 0.9rem;"
-          : "border: none; background: transparent; color: #0284c7; font-weight: 700; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 0.9rem;";
-        return `<button type="button" onclick="window.irAPaginaEsposa(${num});" style="${estilo}">${num}</button>`;
-      })
-      .join("");
-
-    pagEl.innerHTML = `
-      ${selectTamanoHtml}
-      <span style="font-weight: 600; color: #334155;">Página ${paginaActualEsposa} de ${totalPaginas}</span>
-      <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-        <button type="button" onclick="window.irAPaginaEsposa(${paginaActualEsposa - 1});" ${paginaActualEsposa <= 1 ? "disabled" : ""} style="${botAnteriorEstilo}">&lt; Anterior</button>
-        ${numerosHtml}
-        <button type="button" onclick="window.irAPaginaEsposa(${paginaActualEsposa + 1});" ${paginaActualEsposa >= totalPaginas ? "disabled" : ""} style="${botSiguienteEstilo}">Siguiente &gt;</button>
-      </div>
-    `;
+    pagEl.innerHTML =
+      '<button type="button" onclick="window.irPaginaEsposa(' + (paginaActualEsposa - 1) + ')" ' +
+      (paginaActualEsposa <= 1 ? "disabled" : "") +
+      ' style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; cursor: pointer; font-weight: 700;">← Anterior</button>' +
+      '<span>Mostrando <strong>' + inicio + "–" + fin + "</strong> de <strong>" + totalItems + "</strong> (Pág. " + paginaActualEsposa + " / " + totalPaginas + ")</span>" +
+      '<button type="button" onclick="window.irPaginaEsposa(' + (paginaActualEsposa + 1) + ')" ' +
+      (paginaActualEsposa >= totalPaginas ? "disabled" : "") +
+      ' style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; cursor: pointer; font-weight: 700;">Siguiente →</button>';
   }
 
   window.renderizarTablaEsposa = function () {
-    const tbody = document.getElementById("cuerpo-tabla-esposa");
-    const contador = document.getElementById("contador-registros-esposa");
+    var tbody = document.getElementById("cuerpo-tabla-esposa");
+    var contadorEl = document.getElementById("contador-registros-esposa");
     if (!tbody) return;
 
-    const fGrado = normalizarTexto(document.getElementById("filtro-grado-esposa")?.value || "");
-    const fSeccion = normalizarTexto(document.getElementById("filtro-seccion-esposa")?.value || "");
-    const fTurno = normalizarTexto(document.getElementById("filtro-turno-esposa")?.value || "");
-    const textoBuscado = normalizarTexto(document.getElementById("buscar-registro-esposa")?.value || "");
+    var filtrados = obtenerRegistrosFiltradosEsposa();
+    if (contadorEl) contadorEl.textContent = String(filtrados.length);
 
-    const filtrados = window.registrosEsposa.filter(r => {
-      if (fGrado && normalizarTexto(r.grado) !== fGrado) return false;
-      if (fSeccion && normalizarTexto(r.seccion) !== fSeccion) return false;
-      if (fTurno && normalizarTexto(r.turno) !== fTurno) return false;
-
-      if (textoBuscado) {
-        const bolsa = normalizarTexto([
-          r.grado,
-          r.seccion,
-          r.turno,
-          r.nie,
-          r.correoEstudiante || generarCorreoDesdeNie(r.nie),
-          r.nombreCompleto,
-          r.primerNombre,
-          r.segundoNombre,
-          r.primerApellido,
-          r.segundoApellido,
-          r.nombreResponsable,
-          r.duiResponsable,
-          r.parentesco,
-          r.telefonoPrincipal,
-          r.telefonoAlternativo,
-          r.correoResponsable,
-          r.personaAutorizadaRetiro,
-          r.direccion
-        ].join(" "));
-        if (!bolsa.includes(textoBuscado)) return false;
+    if (filtrados.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" style="padding: 14px; text-align: center; color: #64748b;">No hay registros que coincidan con el filtro.</td></tr>';
+      renderizarPaginacionEsposa(0);
+      if (typeof window.sincronizarPanelFormatosEsposa === "function") {
+        window.sincronizarPanelFormatosEsposa();
       }
-      return true;
-    });
-
-    if (contador) contador.textContent = filtrados.length;
-
-    if (!filtrados.length) {
-      tbody.innerHTML = '<tr><td colspan="10" style="padding: 14px; text-align: center; color: #64748b;">No hay registros que coincidan con el filtro actual.</td></tr>';
-      renderizarControlesPaginacion(0, 1);
       return;
     }
 
-    const totalPaginas = Math.max(1, Math.ceil(filtrados.length / tamanoPaginaEsposa));
-    if (paginaActualEsposa > totalPaginas) {
-      paginaActualEsposa = totalPaginas;
-    }
-    if (paginaActualEsposa < 1) {
-      paginaActualEsposa = 1;
-    }
+    var totalPaginas = Math.max(1, Math.ceil(filtrados.length / REGISTROS_POR_PAGINA_ESPOSA));
+    if (paginaActualEsposa > totalPaginas) paginaActualEsposa = totalPaginas;
 
-    const inicio = (paginaActualEsposa - 1) * tamanoPaginaEsposa;
-    const paginaRegistros = filtrados.slice(inicio, inicio + tamanoPaginaEsposa);
+    var inicioIdx = (paginaActualEsposa - 1) * REGISTROS_POR_PAGINA_ESPOSA;
+    var paginaItems = filtrados.slice(inicioIdx, inicioIdx + REGISTROS_POR_PAGINA_ESPOSA);
 
-    tbody.innerHTML = paginaRegistros.map(r => {
-      const nombreEst = r.nombreCompleto || construirNombreCompleto(r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido) || "—";
-      const fechaNacDma = formatearFechaDiaMesAnio(r.fechaNacimiento) || "—";
-      const edadCalc = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
-      const correoEst = r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—";
-      const telPrinFmt = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
-      const telAltFmt = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
-      const telCombinado = telAltFmt
-        ? `${escapeHtml(telPrinFmt)} / ${escapeHtml(telAltFmt)}`
-        : escapeHtml(telPrinFmt);
+    tbody.innerHTML = paginaItems.map(function (r) {
+      var nombreEst = r.nombreCompleto || [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter(Boolean).join(" ");
+      var gradoSec = [r.grado, r.seccion].filter(Boolean).join(" · ") + (r.turno ? " (" + r.turno + ")" : "");
+      var edadTxt = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
+      var correoEst = r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—";
+      var respInfo = [
+        r.nombreResponsable || "—",
+        r.duiResponsable ? "DUI: " + formatearDui(r.duiResponsable) : "",
+        r.parentesco ? "(" + r.parentesco + ")" : ""
+      ].filter(Boolean).join(" · ");
 
-      return `
-        <tr style="border-bottom: 1px solid #e2e8f0;">
-          <td style="padding: 8px; white-space: nowrap;">
-            <strong>${escapeHtml(r.grado || "—")}</strong><br>
-            <span style="color: #475569; font-size: 0.78rem;">Sec. ${escapeHtml(r.seccion || "—")}</span>
-          </td>
-          <td style="padding: 8px; font-weight: 700; color: #0f172a; white-space: nowrap;">${escapeHtml(r.nie || "—")}</td>
-          <td style="padding: 8px;">${escapeHtml(nombreEst)}</td>
-          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(fechaNacDma)}</td>
-          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(edadCalc)}</td>
-          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(r.sexo || "—")}</td>
-          <td style="padding: 8px;">${escapeHtml(correoEst)}</td>
-          <td style="padding: 8px;">
-            <strong>${escapeHtml(r.nombreResponsable || "—")}</strong><br>
-            <span style="color: #0369a1; font-size: 0.78rem; font-weight: 600;">DUI: ${escapeHtml(r.duiResponsable || "—")}</span><br>
-            <span style="color: #475569; font-size: 0.78rem;">${escapeHtml(r.parentesco || "—")}</span>
-          </td>
-          <td style="padding: 8px; white-space: nowrap;">${telCombinado}</td>
-          <td style="padding: 8px; white-space: nowrap;">
-            <button type="button" onclick="window.editarRegistroEsposa('${escapeHtml(r.id)}');" style="padding: 4px 8px; border: 1px solid #0284c7; border-radius: 5px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem; margin-right: 4px;">Editar</button>
-            <button type="button" onclick="window.eliminarRegistroEsposa('${escapeHtml(r.id)}');" style="padding: 4px 8px; border: 1px solid #fca5a5; border-radius: 5px; background: #fef2f2; color: #b91c1c; font-weight: 700; cursor: pointer; font-size: 0.78rem;">Eliminar</button>
-          </td>
-        </tr>
-      `;
+      var telP = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
+      var telA = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
+      var telInfo = telA ? telP + " / " + telA : telP;
+
+      return (
+        '<tr style="border-bottom: 1px solid #e2e8f0;">' +
+          '<td style="padding: 8px; font-size: 0.8rem;">' + escapeHtml(gradoSec || "—") + '</td>' +
+          '<td style="padding: 8px; font-weight: 700;">' + escapeHtml(r.nie || "—") + '</td>' +
+          '<td style="padding: 8px;"><strong>' + escapeHtml(nombreEst) + '</strong>' + (r.direccion ? '<div style="font-size:0.75rem;color:#64748b;">' + escapeHtml(r.direccion) + '</div>' : "") + '</td>' +
+          '<td style="padding: 8px; white-space: nowrap;">' + escapeHtml(r.fechaNacimiento || "—") + '</td>' +
+          '<td style="padding: 8px; font-weight: 600; white-space: nowrap;">' + escapeHtml(edadTxt) + '</td>' +
+          '<td style="padding: 8px;">' + escapeHtml(r.sexo || "—") + '</td>' +
+          '<td style="padding: 8px; font-size: 0.78rem;">' + escapeHtml(correoEst) + '</td>' +
+          '<td style="padding: 8px; font-size: 0.8rem;">' + escapeHtml(respInfo) + '</td>' +
+          '<td style="padding: 8px; font-size: 0.8rem; white-space: nowrap;">' + escapeHtml(telInfo) + '</td>' +
+          '<td style="padding: 8px; white-space: nowrap;">' +
+            '<button type="button" onclick="window.editarRegistroEsposa(\'' + escapeHtml(r.id) + '\')" style="background: #f59e0b; color: #ffffff; border: none; padding: 5px 9px; border-radius: 5px; cursor: pointer; margin-right: 4px; font-size: 0.78rem; font-weight: 700;">Editar</button>' +
+            '<button type="button" onclick="window.eliminarRegistroEsposa(\'' + escapeHtml(r.id) + '\')" style="background: #dc2626; color: #ffffff; border: none; padding: 5px 9px; border-radius: 5px; cursor: pointer; font-size: 0.78rem; font-weight: 700;">Eliminar</button>' +
+          '</td>' +
+        '</tr>'
+      );
     }).join("");
 
-    renderizarControlesPaginacion(filtrados.length, totalPaginas);
+    renderizarPaginacionEsposa(filtrados.length);
+
+    if (typeof window.sincronizarPanelFormatosEsposa === "function") {
+      window.sincronizarPanelFormatosEsposa();
+    }
+  };
+
+  // =========================================================================
+  // IMPRESIÓN PDF DEL LISTADO DE ESTUDIANTES
+  // =========================================================================
+  window.cargarLogoPdfEsposa = function (input, lado) {
+    if (!input || !input.files || !input.files[0]) return;
+    var archivo = input.files[0];
+    var lector = new FileReader();
+    lector.onload = function (e) {
+      var dataUrl = e.target.result || "";
+      if (lado === "izq") {
+        logosPdfEsposa.izq = dataUrl;
+        var imgI = document.getElementById("preview-logo-izq");
+        var stI = document.getElementById("estado-logo-izq");
+        if (imgI) { imgI.src = dataUrl; imgI.style.display = "inline-block"; }
+        if (stI) stI.textContent = archivo.name;
+      } else {
+        logosPdfEsposa.der = dataUrl;
+        var imgD = document.getElementById("preview-logo-der");
+        var stD = document.getElementById("estado-logo-der");
+        if (imgD) { imgD.src = dataUrl; imgD.style.display = "inline-block"; }
+        if (stD) stD.textContent = archivo.name;
+      }
+    };
+    lector.readAsDataURL(archivo);
+  };
+
+  window.quitarLogoPdfEsposa = function (lado) {
+    if (lado === "izq") {
+      logosPdfEsposa.izq = "";
+      var inpI = document.getElementById("pdf-logo-izq");
+      var imgI = document.getElementById("preview-logo-izq");
+      var stI = document.getElementById("estado-logo-izq");
+      if (inpI) inpI.value = "";
+      if (imgI) { imgI.src = ""; imgI.style.display = "none"; }
+      if (stI) stI.textContent = "Sin imagen";
+    } else {
+      logosPdfEsposa.der = "";
+      var inpD = document.getElementById("pdf-logo-der");
+      var imgD = document.getElementById("preview-logo-der");
+      var stD = document.getElementById("estado-logo-der");
+      if (inpD) inpD.value = "";
+      if (imgD) { imgD.src = ""; imgD.style.display = "none"; }
+      if (stD) stD.textContent = "Sin imagen";
+    }
   };
 
   window.marcarColumnasPdfEsposa = function (modo) {
-    const camposBasicos = ["correlativo", "nie", "apellidosNombres", "grado", "seccion", "turno", "edad", "sexo", "correoEstudiante"];
-    document.querySelectorAll(".chk-campo-pdf-esposa").forEach(chk => {
+    var camposBasicos = ["correlativo", "nie", "apellidosNombres", "grado", "seccion", "turno", "fechaNacimiento", "edad", "sexo", "correoEstudiante"];
+    document.querySelectorAll(".chk-campo-pdf-esposa").forEach(function (chk) {
       if (modo === true) {
         chk.checked = true;
       } else if (modo === "basicos") {
-        chk.checked = camposBasicos.includes(chk.value);
+        chk.checked = camposBasicos.indexOf(chk.value) !== -1;
       }
     });
   };
 
-  function claveOrdenAlfabeticoApellidos(reg) {
-    const ap1 = String(reg.primerApellido || "").trim();
-    const ap2 = String(reg.segundoApellido || "").trim();
-    const nom1 = String(reg.primerNombre || "").trim();
-    const nom2 = String(reg.segundoNombre || "").trim();
-    const fallback = String(reg.nombreCompleto || "").trim();
-    return [ap1, ap2, nom1, nom2].filter(Boolean).join(" ") || fallback;
+  function claveOrdenApellidos(reg) {
+    return [
+      String(reg.primerApellido || "").trim(),
+      String(reg.segundoApellido || "").trim(),
+      String(reg.primerNombre || "").trim(),
+      String(reg.segundoNombre || "").trim(),
+      String(reg.nombreCompleto || "").trim()
+    ].filter(Boolean).join(" ");
   }
 
-  function formatearApellidosYNombres(reg) {
-    const ap1 = String(reg.primerApellido || "").trim();
-    const ap2 = String(reg.segundoApellido || "").trim();
-    const nom1 = String(reg.primerNombre || "").trim();
-    const nom2 = String(reg.segundoNombre || "").trim();
-
-    const apellidos = [ap1, ap2].filter(Boolean).join(" ");
-    const nombres = [nom1, nom2].filter(Boolean).join(" ");
-
-    if (apellidos && nombres) return `${apellidos}, ${nombres}`;
-    return apellidos || nombres || String(reg.nombreCompleto || "—");
+  function formatearApellidosNombresPdf(reg) {
+    var ap = [String(reg.primerApellido || "").trim(), String(reg.segundoApellido || "").trim()].filter(Boolean).join(" ");
+    var nom = [String(reg.primerNombre || "").trim(), String(reg.segundoNombre || "").trim()].filter(Boolean).join(" ");
+    if (ap && nom) return ap + ", " + nom;
+    return ap || nom || String(reg.nombreCompleto || "—");
   }
 
   window.imprimirListadoPdfEsposa = function () {
-    const msgPdf = document.getElementById("msg-pdf-esposa");
+    var msgPdf = document.getElementById("msg-pdf-esposa");
     if (msgPdf) msgPdf.textContent = "";
 
-    const selGrado = normalizarTexto(document.getElementById("pdf-sel-grado")?.value || "");
-    const selSeccion = normalizarTexto(document.getElementById("pdf-sel-seccion")?.value || "");
-    const selTurno = normalizarTexto(document.getElementById("pdf-sel-turno")?.value || "");
-    const orientacion = document.getElementById("pdf-orientacion")?.value === "portrait" ? "portrait" : "landscape";
-    const etiquetaOrientacion = orientacion === "portrait" ? "Vertical" : "Horizontal";
+    var selGrado = normalizarTexto(document.getElementById("pdf-sel-grado")?.value || "");
+    var selSeccion = normalizarTexto(document.getElementById("pdf-sel-seccion")?.value || "");
+    var selTurno = normalizarTexto(document.getElementById("pdf-sel-turno")?.value || "");
+    var orientacion = document.getElementById("pdf-orientacion")?.value === "portrait" ? "portrait" : "landscape";
 
-    const seleccionados = Array.from(document.querySelectorAll(".chk-campo-pdf-esposa:checked")).map(c => c.value);
+    var seleccionados = Array.from(document.querySelectorAll(".chk-campo-pdf-esposa:checked")).map(function (c) { return c.value; });
     if (!seleccionados.length) {
       if (msgPdf) msgPdf.textContent = "Selecciona al menos un campo para generar el PDF.";
       return;
     }
 
-    const listaFiltrada = (window.registrosEsposa || [])
-      .filter(r => {
+    var lista = (window.registrosEsposa || [])
+      .filter(function (r) {
         if (selGrado && normalizarTexto(r.grado) !== selGrado) return false;
         if (selSeccion && normalizarTexto(r.seccion) !== selSeccion) return false;
         if (selTurno && normalizarTexto(r.turno) !== selTurno) return false;
         return true;
       })
-      .sort((a, b) =>
-        claveOrdenAlfabeticoApellidos(a).localeCompare(claveOrdenAlfabeticoApellidos(b), "es", { sensitivity: "base" })
-      );
+      .sort(function (a, b) {
+        return claveOrdenApellidos(a).localeCompare(claveOrdenApellidos(b), "es", { sensitivity: "base" });
+      });
 
-    if (!listaFiltrada.length) {
-      if (msgPdf) msgPdf.textContent = "No hay estudiantes registrados para el grado/sección/turno seleccionados.";
+    if (!lista.length) {
+      if (msgPdf) msgPdf.textContent = "No hay estudiantes registrados para los filtros elegidos.";
       return;
     }
 
-    const tituloInforme = (document.getElementById("pdf-titulo-informe")?.value || "Listado Oficial de Estudiantes por Sección").trim();
-    const nombreCE = (document.getElementById("pdf-nombre-ce")?.value || "Centro Escolar Gustavo Vides Valdes").trim();
-    const generalidadesCE = (document.getElementById("pdf-generalidades-ce")?.value || "Código: 11031 · Municipio de La Libertad Oeste, Distrito de Colón").trim();
-    const subtituloExtra = (document.getElementById("pdf-subtitulo-extra")?.value || "").trim();
+    var tituloInforme = (document.getElementById("pdf-titulo-informe")?.value || "Listado Oficial de Estudiantes por Sección").trim();
+    var nombreCE = (document.getElementById("pdf-nombre-ce")?.value || datosCentroEsposa.centroEscolar).trim();
+    var generalidadesCE = (document.getElementById("pdf-generalidades-ce")?.value || "Código: 11031 · Municipio de La Libertad Oeste, Distrito de Colón").trim();
+    var subtituloExtra = (document.getElementById("pdf-subtitulo-extra")?.value || "").trim();
 
-    const etiquetaGrado = document.getElementById("pdf-sel-grado")?.value || "Todos";
-    const etiquetaSeccion = document.getElementById("pdf-sel-seccion")?.value || "Todas";
-    const etiquetaTurno = document.getElementById("pdf-sel-turno")?.value || "Todos";
+    var etGrado = document.getElementById("pdf-sel-grado")?.value || "Todos";
+    var etSeccion = document.getElementById("pdf-sel-seccion")?.value || "Todas";
+    var etTurno = document.getElementById("pdf-sel-turno")?.value || "Todos";
 
-    const logoIzqSrc = window.logosPdfEsposa?.izq || "";
-    const logoDerSrc = window.logosPdfEsposa?.der || "";
-
-    const logoIzqHtml = logoIzqSrc
-      ? `<img src="${logoIzqSrc}" alt="Logo izquierdo" style="max-height: 68px; max-width: 115px; object-fit: contain;">`
-      : `<div style="width: 85px;"></div>`;
-
-    const logoDerHtml = logoDerSrc
-      ? `<img src="${logoDerSrc}" alt="Logo derecho" style="max-height: 68px; max-width: 115px; object-fit: contain;">`
-      : `<div style="width: 85px;"></div>`;
-
-    const definicionColumnas = {
-      correlativo: { label: "N.°", headerAlign: "center", cellAlign: "center", render: (_, idx) => String(idx + 1) },
-      nie: { label: "NIE", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.nie || "—") },
-      apellidosNombres: { label: "Apellidos y Nombres", headerAlign: "center", cellAlign: "left", render: r => `<strong>${escapeHtml(formatearApellidosYNombres(r))}</strong>` },
-      grado: { label: "Grado", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.grado || "—") },
-      seccion: { label: "Sección", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.seccion || "—") },
-      turno: { label: "Turno", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.turno || "—") },
-      fechaNacimiento: { label: "F. Nac.", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(formatearFechaDiaMesAnio(r.fechaNacimiento) || "—") },
-      edad: { label: "Edad", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—") },
-      sexo: { label: "Sexo", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.sexo || "—") },
-      correoEstudiante: { label: "Correo Estudiante", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—") },
-      nombreResponsable: { label: "Responsable", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.nombreResponsable || "—") },
-      duiResponsable: { label: "DUI Responsable", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.duiResponsable || "—") },
-      parentesco: { label: "Parentesco", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.parentesco || "—") },
+    var colsDef = {
+      correlativo: { label: "N.°", render: function (_, i) { return String(i + 1); } },
+      nie: { label: "NIE", render: function (r) { return escapeHtml(r.nie || "—"); } },
+      apellidosNombres: { label: "Apellidos y Nombres", render: function (r) { return "<strong>" + escapeHtml(formatearApellidosNombresPdf(r)) + "</strong>"; } },
+      grado: { label: "Grado", render: function (r) { return escapeHtml(r.grado || "—"); } },
+      seccion: { label: "Sección", render: function (r) { return escapeHtml(r.seccion || "—"); } },
+      turno: { label: "Turno", render: function (r) { return escapeHtml(r.turno || "—"); } },
+      fechaNacimiento: { label: "F. Nac.", render: function (r) { return escapeHtml(r.fechaNacimiento || "—"); } },
+      edad: { label: "Edad", render: function (r) { return escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—"); } },
+      sexo: { label: "Sexo", render: function (r) { return escapeHtml(r.sexo || "—"); } },
+      correoEstudiante: { label: "Correo Estudiante", render: function (r) { return escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—"); } },
+      nombreResponsable: { label: "Responsable", render: function (r) { return escapeHtml(r.nombreResponsable || "—"); } },
+      duiResponsable: { label: "DUI Responsable", render: function (r) { return escapeHtml(r.duiResponsable ? formatearDui(r.duiResponsable) : "—"); } },
+      parentesco: { label: "Parentesco", render: function (r) { return escapeHtml(r.parentesco || "—"); } },
       telefonos: {
         label: "Teléfonos",
-        headerAlign: "center",
-        cellAlign: "center",
-        render: r => {
-          const p = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
-          const a = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
-          return a ? `${escapeHtml(p)} / ${escapeHtml(a)}` : escapeHtml(p);
+        render: function (r) {
+          var p = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
+          var a = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
+          return a ? escapeHtml(p) + " / " + escapeHtml(a) : escapeHtml(p);
         }
       },
-      correoResponsable: { label: "Correo Responsable", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.correoResponsable || "—") },
-      personaAutorizadaRetiro: { label: "Autorizado Retiro", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
-      direccion: { label: "Dirección", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.direccion || "—") },
-      firma: { label: "Firma", headerAlign: "center", cellAlign: "center", render: () => `<span style="display: inline-block; min-width: 110px;">&nbsp;</span>` }
+      correoResponsable: { label: "Correo Responsable", render: function (r) { return escapeHtml(r.correoResponsable || "—"); } },
+      personaAutorizadaRetiro: { label: "Autorizado Retiro", render: function (r) { return escapeHtml(r.personaAutorizadaRetiro || "—"); } },
+      direccion: { label: "Dirección", render: function (r) { return escapeHtml(r.direccion || "—"); } },
+      firma: { label: "Firma", render: function () { return '<div style="min-width:95px;border-bottom:1px solid #64748b;height:16px;"></div>'; } }
     };
 
-    const colsActivas = seleccionados.map(key => definicionColumnas[key]).filter(Boolean);
+    var colsActivas = seleccionados.map(function (k) { return colsDef[k]; }).filter(Boolean);
+    var thHtml = colsActivas.map(function (c) {
+      return '<th style="border:1px solid #94a3b8;background:#e2e8f0;color:#0f172a;padding:6px 7px;text-align:left;font-size:10px;">' + escapeHtml(c.label) + "</th>";
+    }).join("");
 
-    const thHtml = colsActivas
-      .map(c => {
-        const align = c.headerAlign || "center";
-        return `<th style="border: 1px solid #94a3b8; background: #e2e8f0; color: #0f172a; padding: 6px 7px; text-align: ${align}; font-size: 10.5px;">${escapeHtml(c.label)}</th>`;
-      })
-      .join("");
+    var filasHtml = lista.map(function (reg, idx) {
+      var tds = colsActivas.map(function (c) {
+        return '<td style="border:1px solid #cbd5e1;padding:5px 7px;font-size:10px;color:#1e293b;vertical-align:top;">' + c.render(reg, idx) + "</td>";
+      }).join("");
+      return "<tr>" + tds + "</tr>";
+    }).join("");
 
-    const filasHtml = listaFiltrada
-      .map((reg, idx) => {
-        const tds = colsActivas
-          .map(c => {
-            const align = c.cellAlign || "center";
-            return `<td style="border: 1px solid #cbd5e1; padding: 6px 7px; font-size: 10px; color: #1e293b; text-align: ${align}; vertical-align: middle;">${c.render(reg, idx)}</td>`;
-          })
-          .join("");
-        return `<tr>${tds}</tr>`;
-      })
-      .join("");
+    var logoIzqHtml = logosPdfEsposa.izq
+      ? '<img src="' + logosPdfEsposa.izq + '" alt="Logo izquierdo" style="max-height:54px;max-width:110px;object-fit:contain;">'
+      : '<div style="width:60px;"></div>';
+    var logoDerHtml = logosPdfEsposa.der
+      ? '<img src="' + logosPdfEsposa.der + '" alt="Logo derecho" style="max-height:54px;max-width:110px;object-fit:contain;">'
+      : '<div style="width:60px;"></div>';
 
-    const fechaEmision = formatearFechaDiaMesAnio(new Date()) + " " + new Date().toLocaleTimeString("es-SV", { hour: "2-digit", minute: "2-digit" });
+    var fechaEmision = new Date().toLocaleString("es-SV", { dateStyle: "medium", timeStyle: "short" });
 
-    const htmlDocumento = `<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<title>${escapeHtml(tituloInforme)}</title>
-<style>
-  @page { size: ${orientacion}; margin: 10mm; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 12px; }
-  .encabezado-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid #0f2e50; padding-bottom: 10px; margin-bottom: 12px; }
-  .encabezado-centro { flex: 1; text-align: center; }
-  .encabezado-centro h1 { margin: 0; font-size: 16.5px; color: #0f2e50; text-transform: uppercase; }
-  .encabezado-centro .ce-nombre { margin: 4px 0 2px 0; font-size: 13.5px; font-weight: 700; color: #0369a1; }
-  .encabezado-centro .ce-gen { font-size: 11px; color: #475569; }
-  .encabezado-centro .ce-sub { margin-top: 5px; font-size: 11px; font-style: italic; color: #1e293b; }
-  .meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 7px 10px; border-radius: 6px; margin-bottom: 12px; }
-  table { width: 100%; border-collapse: collapse; }
-  tr { page-break-inside: avoid; }
-  .pie { margin-top: 14px; font-size: 10px; color: #64748b; display: flex; justify-content: space-between; }
-  @media print {
-    body { padding: 0; }
-  }
-</style>
-</head>
-<body>
-  <div class="encabezado-wrap">
-    <div>${logoIzqHtml}</div>
-    <div class="encabezado-centro">
-      <h1>${escapeHtml(tituloInforme)}</h1>
-      <div class="ce-nombre">${escapeHtml(nombreCE)}</div>
-      <div class="ce-gen">${escapeHtml(generalidadesCE)}</div>
-      ${subtituloExtra ? `<div class="ce-sub">${escapeHtml(subtituloExtra)}</div>` : ""}
-    </div>
-    <div>${logoDerHtml}</div>
-  </div>
+    var htmlDoc = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'><title>" + escapeHtml(tituloInforme) + "</title>" +
+      "<style>@page{size:" + orientacion + ";margin:10mm;}body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:0;padding:10px;}.hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #0f2e50;padding-bottom:8px;margin-bottom:10px;}.hdr-c{text-align:center;flex:1;}.hdr-c h1{margin:0;font-size:16px;color:#0f2e50;text-transform:uppercase;}.ce{font-size:13px;font-weight:700;color:#0369a1;margin-top:3px;}.gen{font-size:11px;color:#475569;}.sub{font-size:11px;font-style:italic;margin-top:4px;}.meta{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 10px;border-radius:6px;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}tr{page-break-inside:avoid;}.pie{margin-top:12px;font-size:10px;color:#64748b;display:flex;justify-content:space-between;}</style></head><body>" +
+      "<div class='hdr'>" + logoIzqHtml + "<div class='hdr-c'><h1>" + escapeHtml(tituloInforme) + "</h1><div class='ce'>" + escapeHtml(nombreCE) + "</div><div class='gen'>" + escapeHtml(generalidadesCE) + "</div>" + (subtituloExtra ? "<div class='sub'>" + escapeHtml(subtituloExtra) + "</div>" : "") + "</div>" + logoDerHtml + "</div>" +
+      "<div class='meta'><span><strong>Grado:</strong> " + escapeHtml(etGrado) + "</span><span><strong>Sección:</strong> " + escapeHtml(etSeccion) + "</span><span><strong>Turno:</strong> " + escapeHtml(etTurno) + "</span><span><strong>Total:</strong> " + lista.length + "</span></div>" +
+      "<table><thead><tr>" + thHtml + "</tr></thead><tbody>" + filasHtml + "</tbody></table>" +
+      "<div class='pie'><span>Ordenado alfabéticamente por apellidos</span><span>Emitido: " + escapeHtml(fechaEmision) + "</span></div>" +
+      "<script>window.onload=function(){setTimeout(function(){window.print();},200);};<\/script></body></html>";
 
-  <div class="meta">
-    <span><strong>Grado:</strong> ${escapeHtml(etiquetaGrado)}</span>
-    <span><strong>Sección:</strong> ${escapeHtml(etiquetaSeccion)}</span>
-    <span><strong>Turno:</strong> ${escapeHtml(etiquetaTurno)}</span>
-    <span><strong>Orientación:</strong> ${escapeHtml(etiquetaOrientacion)}</span>
-    <span><strong>Total estudiantes:</strong> ${listaFiltrada.length}</span>
-    <span><strong>Orden:</strong> Alfabético por apellidos</span>
-  </div>
-
-  <table>
-    <thead><tr>${thHtml}</tr></thead>
-    <tbody>${filasHtml}</tbody>
-  </table>
-
-  <div class="pie">
-    <span>Ordenado alfabéticamente por apellidos</span>
-    <span>Emitido: ${escapeHtml(fechaEmision)}</span>
-  </div>
-
-  <script>
-    window.onload = function() {
-      setTimeout(function() { window.print(); }, 250);
-    };
-  <\/script>
-</body>
-</html>`;
-
-    const ventanaPdf = window.open("", "_blank", "width=1024,height=720");
-    if (ventanaPdf) {
-      ventanaPdf.document.open();
-      ventanaPdf.document.write(htmlDocumento);
-      ventanaPdf.document.close();
+    var win = window.open("", "_blank", "width=1024,height=720");
+    if (win) {
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
     } else if (msgPdf) {
-      msgPdf.textContent = "Permite las ventanas emergentes en tu navegador para abrir la vista previa e imprimir el PDF.";
+      msgPdf.textContent = "Permite las ventanas emergentes en tu navegador para ver e imprimir el PDF.";
     }
   };
 
-  cargarEstadoLocal();
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", sincronizarSelectsOpciones);
-  } else {
-    sincronizarSelectsOpciones();
+  // =========================================================================
+  // ESTRUCTURA BASE DE FORMATOS DE AULA (PARA VALIDAR CON TU ESPOSA)
+  // =========================================================================
+  window.FORMATOS_ESPOSA = {
+    asistencia_clases: {
+      id: "asistencia_clases",
+      titulo: "Formato de asistencia a clases",
+      alcance: "grupal",
+      orientacionSugerida: "landscape",
+      descripcion: "Usa los estudiantes filtrados (ordenados alfabéticamente por apellidos) con su N.°, NIE y nombre completo, listo para columnas de días/fechas y observaciones."
+    },
+    cuadro_actividades: {
+      id: "cuadro_actividades",
+      titulo: "Formato de cuadro de actividades",
+      alcance: "grupal",
+      orientacionSugerida: "landscape",
+      descripcion: "Estructura base por grado, sección y turno para registrar actividades, fechas, responsables y seguimiento de estudiantes."
+    },
+    consentimiento_informado: {
+      id: "consentimiento_informado",
+      titulo: "Formato de Consentimiento informado",
+      alcance: "individual",
+      orientacionSugerida: "portrait",
+      descripcion: "Genera una ficha/documento individual tomando los datos del estudiante y del responsable (nombre, DUI, parentesco, teléfonos y dirección) registrados en la base."
+    },
+    lectoescritura: {
+      id: "lectoescritura",
+      titulo: "Caracterización de lecto-escritura",
+      alcance: "grupal",
+      orientacionSugerida: "portrait",
+      descripcion: "Plantilla base por etapa (Inicial, Intermedia o Final) con los estudiantes filtrados para registrar niveles, avances y observaciones."
+    },
+    otro_formato: {
+      id: "otro_formato",
+      titulo: "Otro formato (por definir)",
+      alcance: "grupal",
+      orientacionSugerida: "portrait",
+      descripcion: "Espacio reservado para incorporar formatos adicionales que tu esposa nos comparta más adelante."
+    }
+  };
+
+  function obtenerEstudiantesFiltradosFormato() {
+    var g = normalizarTexto(document.getElementById("fmt-sel-grado")?.value || "");
+    var s = normalizarTexto(document.getElementById("fmt-sel-seccion")?.value || "");
+    var t = normalizarTexto(document.getElementById("fmt-sel-turno")?.value || "");
+
+    return (window.registrosEsposa || [])
+      .filter(function (r) {
+        if (g && normalizarTexto(r.grado) !== g) return false;
+        if (s && normalizarTexto(r.seccion) !== s) return false;
+        if (t && normalizarTexto(r.turno) !== t) return false;
+        return true;
+      })
+      .sort(function (a, b) {
+        return claveOrdenApellidos(a).localeCompare(claveOrdenApellidos(b), "es", { sensitivity: "base" });
+      });
   }
+
+  window.cambiarTipoFormatoEsposa = function () {
+    var tipo = document.getElementById("fmt-sel-tipo")?.value || "asistencia_clases";
+    var meta = window.FORMATOS_ESPOSA[tipo] || window.FORMATOS_ESPOSA.asistencia_clases;
+
+    var wrapEtapa = document.getElementById("fmt-wrap-etapa");
+    if (wrapEtapa) {
+      wrapEtapa.style.display = tipo === "lectoescritura" ? "block" : "none";
+    }
+
+    var selOrient = document.getElementById("fmt-orientacion");
+    if (selOrient && meta.orientacionSugerida) {
+      selOrient.value = meta.orientacionSugerida;
+    }
+
+    window.actualizarResumenFormatoEsposa();
+  };
+
+  window.actualizarOpcionesFormatoEsposa = function () {
+    var fmtGrado = document.getElementById("fmt-sel-grado");
+    var fmtSeccion = document.getElementById("fmt-sel-seccion");
+    var fmtTurno = document.getElementById("fmt-sel-turno");
+
+    var fltGrado = document.getElementById("filtro-grado-esposa");
+    var fltSeccion = document.getElementById("filtro-seccion-esposa");
+    var fltTurno = document.getElementById("filtro-turno-esposa");
+
+    if (fmtGrado && fltGrado) {
+      var actG = fmtGrado.value || "";
+      fmtGrado.innerHTML = fltGrado.innerHTML;
+      fmtGrado.value = actG;
+    }
+    if (fmtSeccion && fltSeccion) {
+      var actS = fmtSeccion.value || "";
+      fmtSeccion.innerHTML = fltSeccion.innerHTML;
+      fmtSeccion.value = actS;
+    }
+    if (fmtTurno && fltTurno) {
+      var actT = fmtTurno.value || "";
+      fmtTurno.innerHTML = fltTurno.innerHTML;
+      fmtTurno.value = actT;
+    }
+
+    var selEst = document.getElementById("fmt-sel-estudiante");
+    if (selEst) {
+      var prevId = selEst.value;
+      var lista = obtenerEstudiantesFiltradosFormato();
+      selEst.innerHTML =
+        '<option value="">Todos los estudiantes filtrados (' + lista.length + ")</option>" +
+        lista.map(function (r) {
+          var nom = r.nombreCompleto || [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter(Boolean).join(" ") || "Sin nombre";
+          var label = nom + (r.nie ? " · NIE " + r.nie : "");
+          return '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(label) + "</option>";
+        }).join("");
+      if (prevId && lista.some(function (r) { return String(r.id) === String(prevId); })) {
+        selEst.value = prevId;
+      }
+    }
+
+    window.actualizarResumenFormatoEsposa();
+  };
+
+  window.actualizarResumenFormatoEsposa = function () {
+    var resEl = document.getElementById("fmt-resumen-esposa");
+    if (!resEl) return;
+
+    var tipo = document.getElementById("fmt-sel-tipo")?.value || "asistencia_clases";
+    var meta = window.FORMATOS_ESPOSA[tipo] || window.FORMATOS_ESPOSA.asistencia_clases;
+    var etapa = document.getElementById("fmt-sel-etapa")?.value || "Inicial";
+    var periodo = (document.getElementById("fmt-periodo-referencia")?.value || "").trim();
+    var orient = document.getElementById("fmt-orientacion")?.value === "landscape" ? "Horizontal" : "Vertical";
+    var lista = obtenerEstudiantesFiltradosFormato();
+    var idEst = document.getElementById("fmt-sel-estudiante")?.value || "";
+    var estSel = idEst ? lista.find(function (r) { return String(r.id) === String(idEst); }) : null;
+
+    var nomSel = estSel
+      ? (estSel.nombreCompleto || [estSel.primerNombre, estSel.segundoNombre, estSel.primerApellido, estSel.segundoApellido].filter(Boolean).join(" "))
+      : "";
+
+    var extraEtapa = tipo === "lectoescritura" ? " · <strong>Etapa:</strong> " + escapeHtml(etapa) : "";
+    var extraPeriodo = periodo ? " · <strong>Referencia:</strong> " + escapeHtml(periodo) : "";
+    var extraAlcance = estSel
+      ? "<strong>Seleccionado:</strong> " + escapeHtml(nomSel) + " (1 estudiante)"
+      : "<strong>Estudiantes en filtro:</strong> " + lista.length;
+
+    resEl.innerHTML =
+      "<div><strong>Formato elegido:</strong> " + escapeHtml(meta.titulo) + extraEtapa + " · <strong>Hoja:</strong> " + escapeHtml(orient) + extraPeriodo + "</div>" +
+      '<div style="margin-top:4px;color:#475569;">' + escapeHtml(meta.descripcion) + "</div>" +
+      '<div style="margin-top:4px;color:#0369a1;font-weight:600;">' + extraAlcance + "</div>";
+  };
+
+  window.imprimirFormatoBaseEsposa = function () {
+    var msgEl = document.getElementById("msg-formatos-esposa");
+    if (msgEl) msgEl.textContent = "";
+
+    var tipo = document.getElementById("fmt-sel-tipo")?.value || "asistencia_clases";
+    var meta = window.FORMATOS_ESPOSA[tipo] || window.FORMATOS_ESPOSA.asistencia_clases;
+    var etapa = document.getElementById("fmt-sel-etapa")?.value || "Inicial";
+    var periodo = (document.getElementById("fmt-periodo-referencia")?.value || "").trim();
+    var orient = document.getElementById("fmt-orientacion")?.value === "landscape" ? "landscape" : "portrait";
+    var listaFiltrada = obtenerEstudiantesFiltradosFormato();
+    var idEst = document.getElementById("fmt-sel-estudiante")?.value || "";
+
+    var registrosAImprimir = idEst
+      ? listaFiltrada.filter(function (r) { return String(r.id) === String(idEst); })
+      : listaFiltrada;
+
+    if (!registrosAImprimir.length) {
+      if (msgEl) msgEl.textContent = "No hay estudiantes disponibles para los filtros seleccionados.";
+      return;
+    }
+
+    var gradoTxt = document.getElementById("fmt-sel-grado")?.value || "Todos";
+    var seccionTxt = document.getElementById("fmt-sel-seccion")?.value || "Todas";
+    var turnoTxt = document.getElementById("fmt-sel-turno")?.value || "Todos";
+
+    var filasBase = registrosAImprimir.map(function (r, i) {
+      var nom = r.nombreCompleto || [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter(Boolean).join(" ") || "—";
+      return (
+        "<tr>" +
+          '<td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-size:10px;">' + (i + 1) + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-size:10px;">' + escapeHtml(r.nie || "—") + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:6px;font-size:10px;"><strong>' + escapeHtml(nom) + "</strong></td>" +
+          '<td style="border:1px solid #cbd5e1;padding:6px;font-size:10px;">' + escapeHtml(r.nombreResponsable || "—") + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-size:10px;">' + escapeHtml(r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—") + "</td>" +
+          '<td style="border:1px solid #cbd5e1;padding:6px;font-size:10px;color:#64748b;">(Campo por definir según formato final)</td>' +
+        "</tr>"
+      );
+    }).join("");
+
+    var htmlDoc = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'><title>" + escapeHtml(meta.titulo) + " - Borrador Base</title>" +
+      "<style>@page{size:" + orient + ";margin:12mm;}body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:0;padding:10px;}.cabecera{border-bottom:2px solid #0f2e50;padding-bottom:8px;margin-bottom:12px;}.cabecera h1{margin:0;font-size:16px;color:#0f2e50;}.cabecera p{margin:3px 0 0 0;font-size:11px;color:#475569;}.meta{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;font-size:11px;margin-bottom:12px;}table{width:100%;border-collapse:collapse;}th{border:1px solid #94a3b8;background:#e2e8f0;padding:6px;font-size:10px;}.aviso{margin-top:12px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:10.5px;color:#92400e;}</style></head><body>" +
+      "<div class='cabecera'><h1>" + escapeHtml(meta.titulo) + " — Vista Previa Base</h1><p>Centro Escolar Gustavo Vides Valdes (Código: 11031) · Distrito de Colón, La Libertad Oeste</p></div>" +
+      "<div class='meta'><strong>Grado:</strong> " + escapeHtml(gradoTxt) + " · <strong>Sección:</strong> " + escapeHtml(seccionTxt) + " · <strong>Turno:</strong> " + escapeHtml(turnoTxt) +
+      (tipo === "lectoescritura" ? " · <strong>Etapa:</strong> " + escapeHtml(etapa) : "") +
+      (periodo ? " · <strong>Referencia:</strong> " + escapeHtml(periodo) : "") +
+      " · <strong>Registros:</strong> " + registrosAImprimir.length + "</div>" +
+      "<table><thead><tr><th>N.°</th><th>NIE</th><th>Estudiante</th><th>Responsable</th><th>Tel. Principal</th><th>Espacio del Formato (Por ajustar)</th></tr></thead><tbody>" + filasBase + "</tbody></table>" +
+      "<div class='aviso'><strong>Propuesta base para validación:</strong> Esta vista previa muestra cómo se alimenta el formato desde los datos registrados. Una vez validado con los formatos reales de tu esposa, reemplazaremos esta tabla/ficha por la plantilla exacta de cada documento.</div>" +
+      "<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>";
+
+    var win = window.open("", "_blank", "width=1024,height=720");
+    if (win) {
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
+    } else if (msgEl) {
+      msgEl.textContent = "Permite las ventanas emergentes en tu navegador para ver la vista previa.";
+    }
+  };
+
+  window.sincronizarPanelFormatosEsposa = function () {
+    window.actualizarOpcionesFormatoEsposa();
+    window.cambiarTipoFormatoEsposa();
+  };
+
+  // =========================================================================
+  // DESBLOQUEO / BLOQUEO DEL MÓDULO
+  // =========================================================================
+  window.desbloquearModuloEsposa = function () {
+    var inputClave = document.getElementById("input-clave-esposa");
+    var msgClave = document.getElementById("msg-clave-esposa");
+    var bloqueClave = document.getElementById("bloque-clave-esposa");
+    var bloqueContenido = document.getElementById("contenido-desbloqueado-esposa");
+
+    var ingresada = inputClave ? String(inputClave.value || "").trim() : "";
+    var correcta = String(window.CLAVE_MODULO_ESPOSA || "").trim();
+
+    if (ingresada === correcta) {
+      if (msgClave) msgClave.textContent = "";
+      if (bloqueClave) bloqueClave.style.display = "none";
+      if (bloqueContenido) bloqueContenido.style.display = "block";
+      sincronizarSelectsOpciones();
+      enlazarFormatoDui();
+      window.cargarRegistrosEsposaDesdeSheet();
+    } else {
+      if (msgClave) msgClave.textContent = "Contraseña incorrecta.";
+    }
+  };
+
+  window.bloquearModuloEsposa = function () {
+    var inputClave = document.getElementById("input-clave-esposa");
+    var bloqueClave = document.getElementById("bloque-clave-esposa");
+    var bloqueContenido = document.getElementById("contenido-desbloqueado-esposa");
+    if (inputClave) inputClave.value = "";
+    if (bloqueContenido) bloqueContenido.style.display = "none";
+    if (bloqueClave) bloqueClave.style.display = "flex";
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    sincronizarSelectsOpciones();
+    enlazarFormatoDui();
+    window.renderizarTablaEsposa();
+  });
 })();
 </script>
 </body>
