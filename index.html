@@ -9916,7 +9916,7 @@
 
     </div>
 
-    <!-- ========================================================================= -->
+  <!-- ========================================================================= -->
     <!-- ANEXO INTEGRADO: CONTROL DE REVISIÓN Y VALIDACIÓN DE PLANTILLAS 2027     -->
     <!-- ========================================================================= -->
     <style>
@@ -10130,7 +10130,7 @@
         <div class="ctrl-doc-header">
             <div>
                 <h4>📊 Cuadro de Control de Revisión y Validación Documental (2027)</h4>
-                <p>Monitoreo del uso y entrega oficial de plantillas por institución educativa (25 centros educativos).</p>
+                <p>Monitoreo del uso y entrega oficial de plantillas por institución educativa (23 centros educativos).</p>
             </div>
             <div class="ctrl-doc-actions">
                 <button type="button" id="btn-pdf-validacion" class="btn-ctrl btn-ctrl-pdf" onclick="if(window.exportarInformePDFDocumentos) window.exportarInformePDFDocumentos();">
@@ -10166,28 +10166,28 @@
         <!-- Tarjetas de resumen -->
         <div class="ctrl-kpi-grid">
             <div class="ctrl-kpi-card">
-                <div class="ctrl-kpi-num" id="kpi-val-total">25</div>
+                <div class="ctrl-kpi-num" id="kpi-val-total">23</div>
                 <div class="ctrl-kpi-lbl">Instituciones</div>
             </div>
             <div class="ctrl-kpi-card kpi-gold">
-                <div class="ctrl-kpi-num" id="kpi-val-pea">0 / 25</div>
+                <div class="ctrl-kpi-num" id="kpi-val-pea">0 / 23</div>
                 <div class="ctrl-kpi-lbl">PEA 2027</div>
             </div>
             <div class="ctrl-kpi-card kpi-blue">
-                <div class="ctrl-kpi-num" id="kpi-val-ppe">0 / 25</div>
+                <div class="ctrl-kpi-num" id="kpi-val-ppe">0 / 23</div>
                 <div class="ctrl-kpi-lbl">Plan Protección Escolar</div>
             </div>
             <div class="ctrl-kpi-card kpi-green">
-                <div class="ctrl-kpi-num" id="kpi-val-planta">0 / 25</div>
+                <div class="ctrl-kpi-num" id="kpi-val-planta">0 / 23</div>
                 <div class="ctrl-kpi-lbl">Planta Docente 2027</div>
             </div>
             <div class="ctrl-kpi-card kpi-purple">
-                <div class="ctrl-kpi-num" id="kpi-val-consejo">0 / 25</div>
+                <div class="ctrl-kpi-num" id="kpi-val-consejo">0 / 23</div>
                 <div class="ctrl-kpi-lbl">Pres. Consejo Estudiantil</div>
             </div>
         </div>
 
-        <!-- Tabla de las 25 Instituciones sin filtros -->
+        <!-- Tabla de las 23 Instituciones sin filtros -->
         <div class="ctrl-table-wrap">
             <table class="ctrl-table">
                 <thead>
@@ -10209,6 +10209,7 @@
     <!-- Motor autoejecutable al cargar el módulo en el DOM -->
     <textarea id="ctrl-docs-engine-src" style="display:none;">
         window.modoEdicionDocumentos = false;
+        var CLAVE_RESPALDO_DOCS = "opico_control_docs_2027";
 
         window.padronBaseDocumentos = [
             { codigo: "10130", nombre: "CENTRO ESCOLAR HACIENDA CHANMICO", director: "MARCOS ELMER ORELLANA LONE", pea2027: "pendiente", ppe: "pendiente", planta2027: "pendiente", consejo: "pendiente" },
@@ -10236,45 +10237,98 @@
             { codigo: "68123", nombre: "CENTRO ESCOLAR CANTÓN SITIO GRANDE", director: "DANIEL OMAR MELGAR RODRIGUEZ", pea2027: "pendiente", ppe: "pendiente", planta2027: "pendiente", consejo: "pendiente" }
         ];
 
-        window.datosControlDocumentos = (function() {
-            try {
-                var guardado = localStorage.getItem("opico_control_docs_2027");
-                if (guardado) {
-                    var parsed = JSON.parse(guardado);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        var mapaLocal = {};
-                        for (var i = 0; i < parsed.length; i++) {
-                            if (parsed[i] && parsed[i].codigo) {
-                                mapaLocal[String(parsed[i].codigo).trim()] = parsed[i];
-                            }
-                        }
-                        var combinado = window.padronBaseDocumentos.map(function(base) {
-                            var prev = mapaLocal[base.codigo];
-                            return prev ? {
-                                codigo: base.codigo,
-                                nombre: base.nombre,
-                                director: base.director,
-                                pea2027: prev.pea2027 || "pendiente",
-                                ppe: prev.ppe || "pendiente",
-                                planta2027: prev.planta2027 || "pendiente",
-                                consejo: prev.consejo || "pendiente"
-                            } : base;
-                        });
-                        localStorage.setItem("opico_control_docs_2027", JSON.stringify(combinado));
-                        return combinado;
-                    }
-                }
-            } catch (e) {}
-            return JSON.parse(JSON.stringify(window.padronBaseDocumentos));
-        })();
-
         window.normalizarEstadoDoc = function(estado) {
-            var val = (estado || "pendiente").toLowerCase().trim();
+            var val = (estado || "pendiente").toString().toLowerCase().trim()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             if (val === "validado") return "validado";
             if (val === "entregado") return "entregado";
-            if (val === "revision" || val === "revisión" || val === "en revision" || val === "en revisión") return "revision";
+            if (val === "revision" || val === "en revision" || val === "en_revision") return "revision";
             return "pendiente";
         };
+
+        function resolverEstadoConservador(estadoGuardado, estadoEntrante) {
+            var act = window.normalizarEstadoDoc(estadoGuardado);
+            var ent = window.normalizarEstadoDoc(estadoEntrante);
+            if (ent !== "pendiente") return ent;
+            return act;
+        }
+
+        function leerLocalDocs() {
+            try {
+                var raw = localStorage.getItem(CLAVE_RESPALDO_DOCS);
+                if (raw) {
+                    var parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return [];
+        }
+
+        function escribirLocalDocs(lista) {
+            try {
+                localStorage.setItem(CLAVE_RESPALDO_DOCS, JSON.stringify(lista));
+            } catch (e) {}
+        }
+
+        function combinarRegistrosDocs(listaPrincipal, listaSecundaria) {
+            var mapaSec = {};
+            if (Array.isArray(listaSecundaria)) {
+                for (var s = 0; s < listaSecundaria.length; s++) {
+                    var itemS = listaSecundaria[s];
+                    if (itemS && itemS.codigo) {
+                        mapaSec[String(itemS.codigo).trim()] = itemS;
+                    }
+                }
+            }
+
+            var mapaPri = {};
+            if (Array.isArray(listaPrincipal)) {
+                for (var p = 0; p < listaPrincipal.length; p++) {
+                    var itemP = listaPrincipal[p];
+                    if (itemP && itemP.codigo) {
+                        mapaPri[String(itemP.codigo).trim()] = itemP;
+                    }
+                }
+            }
+
+            return window.padronBaseDocumentos.map(function(base) {
+                var cod = String(base.codigo).trim();
+                var sec = mapaSec[cod] || {};
+                var pri = mapaPri[cod] || {};
+
+                var rawPeaSec = (sec.pea2027 !== undefined) ? sec.pea2027 : sec.pea;
+                var rawPpeSec = (sec.ppe !== undefined) ? sec.ppe : sec.proteccion;
+                var rawPlantaSec = (sec.planta2027 !== undefined) ? sec.planta2027 : (sec.planta !== undefined ? sec.planta : sec.plantas);
+                var rawConsejoSec = (sec.consejo !== undefined) ? sec.consejo : sec.presidente;
+
+                var rawPeaPri = (pri.pea2027 !== undefined) ? pri.pea2027 : pri.pea;
+                var rawPpePri = (pri.ppe !== undefined) ? pri.ppe : pri.proteccion;
+                var rawPlantaPri = (pri.planta2027 !== undefined) ? pri.planta2027 : (pri.planta !== undefined ? pri.planta : pri.plantas);
+                var rawConsejoPri = (pri.consejo !== undefined) ? pri.consejo : pri.presidente;
+
+                var peaInicial = resolverEstadoConservador("pendiente", rawPeaSec);
+                var ppeInicial = resolverEstadoConservador("pendiente", rawPpeSec);
+                var plantaInicial = resolverEstadoConservador("pendiente", rawPlantaSec);
+                var consejoInicial = resolverEstadoConservador("pendiente", rawConsejoSec);
+
+                return {
+                    codigo: cod,
+                    nombre: base.nombre,
+                    director: base.director,
+                    pea2027: resolverEstadoConservador(peaInicial, rawPeaPri),
+                    ppe: resolverEstadoConservador(ppeInicial, rawPpePri),
+                    planta2027: resolverEstadoConservador(plantaInicial, rawPlantaPri),
+                    consejo: resolverEstadoConservador(consejoInicial, rawConsejoPri)
+                };
+            });
+        }
+
+        window.datosControlDocumentos = (function() {
+            var localPrevio = leerLocalDocs();
+            var combinada = combinarRegistrosDocs(localPrevio, window.padronBaseDocumentos);
+            escribirLocalDocs(combinada);
+            return combinada;
+        })();
 
         window.renderizarCeldaDocumento = function(index, campo, estadoActual) {
             var est = window.normalizarEstadoDoc(estadoActual);
@@ -10295,15 +10349,16 @@
         window.cambiarEstadoCeldaDoc = function(selectEl) {
             var index = parseInt(selectEl.getAttribute("data-idx"), 10);
             var campo = selectEl.getAttribute("data-campo");
-            var nuevoValor = selectEl.value;
+            var nuevoValor = window.normalizarEstadoDoc(selectEl.value);
+            if (!window.datosControlDocumentos[index]) return;
             window.datosControlDocumentos[index][campo] = nuevoValor;
             selectEl.className = "ctrl-select-estado sel-" + nuevoValor;
-            try { localStorage.setItem("opico_control_docs_2027", JSON.stringify(window.datosControlDocumentos)); } catch (e) {}
+            escribirLocalDocs(window.datosControlDocumentos);
             window.actualizarKpisYAvanceDoc();
         };
 
         window.actualizarKpisYAvanceDoc = function() {
-            var lista = window.datosControlDocumentos;
+            var lista = window.datosControlDocumentos || [];
             var total = lista.length;
             var cPea = 0, cPpe = 0, cPlanta = 0, cConsejo = 0;
 
@@ -10392,7 +10447,9 @@
             var btn = document.getElementById("btn-guardar-edicion-doc");
             if (btn) { btn.innerText = "⏳ Guardando..."; btn.disabled = true; }
 
-            try { localStorage.setItem("opico_control_docs_2027", JSON.stringify(window.datosControlDocumentos)); } catch (e) {}
+            var listaActual = combinarRegistrosDocs(window.datosControlDocumentos, leerLocalDocs());
+            window.datosControlDocumentos = listaActual;
+            escribirLocalDocs(listaActual);
 
             if (typeof URL_API_GOOGLE === "undefined" || !URL_API_GOOGLE) {
                 if (btn) { btn.innerText = "💾 Guardar Cambios"; btn.disabled = false; }
@@ -10402,7 +10459,7 @@
 
             var formData = new FormData();
             formData.append("tipoFormulario", "guardar_validacion");
-            formData.append("datos_validacion", JSON.stringify(window.datosControlDocumentos));
+            formData.append("datos_validacion", JSON.stringify(listaActual));
 
             fetch(URL_API_GOOGLE, { method: "POST", body: formData, mode: "no-cors" })
                 .then(function() {
@@ -10420,28 +10477,18 @@
             var btn = document.getElementById("btn-sync-validacion");
             if (btn && !silencioso) { btn.innerText = "⏳ Sincronizando..."; btn.disabled = true; }
 
-            fetch(URL_API_GOOGLE + "?accion=cargar_validacion", { method: "GET" })
+            var sep = URL_API_GOOGLE.indexOf("?") === -1 ? "?" : "&";
+            var urlConsulta = URL_API_GOOGLE + sep + "accion=cargar_validacion&_ts=" + Date.now();
+
+            fetch(urlConsulta, { method: "GET" })
                 .then(function(res) { return res.json(); })
                 .then(function(resp) {
                     if (btn && !silencioso) { btn.innerText = "🔄 Actualizar Datos"; btn.disabled = false; }
-                    if (resp.status === "success" && Array.isArray(resp.data) && resp.data.length > 0) {
-                        var mapaNube = {};
-                        resp.data.forEach(function(r) { mapaNube[String(r.codigo).trim()] = r; });
-
-                        window.datosControlDocumentos = window.padronBaseDocumentos.map(function(base) {
-                            var nube = mapaNube[base.codigo];
-                            return nube ? {
-                                codigo: base.codigo,
-                                nombre: base.nombre,
-                                director: base.director,
-                                pea2027: nube.pea2027 || "pendiente",
-                                ppe: nube.ppe || "pendiente",
-                                planta2027: nube.planta2027 || "pendiente",
-                                consejo: nube.consejo || "pendiente"
-                            } : base;
-                        });
-
-                        try { localStorage.setItem("opico_control_docs_2027", JSON.stringify(window.datosControlDocumentos)); } catch (e) {}
+                    if (resp && resp.status === "success" && Array.isArray(resp.data) && resp.data.length > 0) {
+                        var respaldoActual = leerLocalDocs();
+                        var baseFusion = combinarRegistrosDocs(window.datosControlDocumentos, respaldoActual);
+                        window.datosControlDocumentos = combinarRegistrosDocs(baseFusion, resp.data);
+                        escribirLocalDocs(window.datosControlDocumentos);
                         window.renderizarControlDocumentos();
                         if (!silencioso) alert("✅ Cuadro de control actualizado desde Google Sheets.");
                     } else if (!silencioso) {
@@ -10578,10 +10625,10 @@
                         '<th>% Validado</th>' +
                     '</tr></thead>' +
                     '<tbody>' +
-                        '<tr><td style="text-align:left;">1. Plan Escolar Anual (PEA 2027)</td><td style="color:#166534;">' + stats.pea2027.validado + '</td><td>' + stats.pea2027.entregado + '</td><td>' + stats.pea2027.revision + '</td><td>' + stats.pea2027.pendiente + '</td><td>' + Math.round((stats.pea2027.validado / total) * 100) + '%</td></tr>' +
-                        '<tr><td style="text-align:left;">2. Plan de Protección Escolar (PPE)</td><td style="color:#166534;">' + stats.ppe.validado + '</td><td>' + stats.ppe.entregado + '</td><td>' + stats.ppe.revision + '</td><td>' + stats.ppe.pendiente + '</td><td>' + Math.round((stats.ppe.validado / total) * 100) + '%</td></tr>' +
-                        '<tr><td style="text-align:left;">3. Planta Docente 2027</td><td style="color:#166534;">' + stats.planta2027.validado + '</td><td>' + stats.planta2027.entregado + '</td><td>' + stats.planta2027.revision + '</td><td>' + stats.planta2027.pendiente + '</td><td>' + Math.round((stats.planta2027.validado / total) * 100) + '%</td></tr>' +
-                        '<tr><td style="text-align:left;">4. Presidente de Consejo Estudiantil</td><td style="color:#166534;">' + stats.consejo.validado + '</td><td>' + stats.consejo.entregado + '</td><td>' + stats.consejo.revision + '</td><td>' + stats.consejo.pendiente + '</td><td>' + Math.round((stats.consejo.validado / total) * 100) + '%</td></tr>' +
+                        '<tr><td style="text-align:left;">1. Plan Escolar Anual (PEA 2027)</td><td style="color:#166534;">' + stats.pea2027.validado + '</td><td>' + stats.pea2027.entregado + '</td><td>' + stats.pea2027.revision + '</td><td>' + stats.pea2027.pendiente + '</td><td>' + (total > 0 ? Math.round((stats.pea2027.validado / total) * 100) : 0) + '%</td></tr>' +
+                        '<tr><td style="text-align:left;">2. Plan de Protección Escolar (PPE)</td><td style="color:#166534;">' + stats.ppe.validado + '</td><td>' + stats.ppe.entregado + '</td><td>' + stats.ppe.revision + '</td><td>' + stats.ppe.pendiente + '</td><td>' + (total > 0 ? Math.round((stats.ppe.validado / total) * 100) : 0) + '%</td></tr>' +
+                        '<tr><td style="text-align:left;">3. Planta Docente 2027</td><td style="color:#166534;">' + stats.planta2027.validado + '</td><td>' + stats.planta2027.entregado + '</td><td>' + stats.planta2027.revision + '</td><td>' + stats.planta2027.pendiente + '</td><td>' + (total > 0 ? Math.round((stats.planta2027.validado / total) * 100) : 0) + '%</td></tr>' +
+                        '<tr><td style="text-align:left;">4. Presidente de Consejo Estudiantil</td><td style="color:#166534;">' + stats.consejo.validado + '</td><td>' + stats.consejo.entregado + '</td><td>' + stats.consejo.revision + '</td><td>' + stats.consejo.pendiente + '</td><td>' + (total > 0 ? Math.round((stats.consejo.validado / total) * 100) : 0) + '%</td></tr>' +
                     '</tbody>' +
                 '</table>' +
                 '<table class="main-tbl">' +
