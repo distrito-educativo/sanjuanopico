@@ -17151,19 +17151,28 @@ function reproducirShort(idContenedor, idVideo) {
       correoResponsable: { label: "Correo Responsable", align: "left", render: function (r) { return escapeHtml(r.correoResponsable || "—"); } },
       personaAutorizadaRetiro: { label: "Autorizado Retiro", align: "left", render: function (r) { return escapeHtml(r.personaAutorizadaRetiro || "—"); } },
       direccion: { label: "Dirección", align: "left", render: function (r) { return escapeHtml(r.direccion || "—"); } },
-      firma: { label: "Firma", align: "center", render: function () { return ""; } }
+      firma: {
+  label: "Firma",
+  align: "center",
+  width: "150px",
+  render: function () {
+    return '<div style="min-width:136px;height:28px;"></div>';
+  }
+}
     };
 
     var colsActivas = seleccionados.map(function (k) { return colsDef[k]; }).filter(Boolean);
     var thHtml = colsActivas.map(function (c) {
       var alineacion = c.align || "left";
-      return '<th style="border:1px solid #94a3b8;background:#e2e8f0;color:#0f172a;padding:6px 7px;text-align:' + alineacion + ';font-size:10px;">' + escapeHtml(c.label) + "</th>";
+      var anchoStyle = c.width ? "width:" + c.width + ";" : "";
+      return '<th style="' + anchoStyle + 'border:1px solid #94a3b8;background:#e2e8f0;color:#0f172a;padding:6px 7px;text-align:' + alineacion + ';font-size:10px;">' + escapeHtml(c.label) + "</th>";
     }).join("");
 
     var filasHtml = lista.map(function (reg, idx) {
       var tds = colsActivas.map(function (c) {
         var alineacion = c.align || "left";
-        return '<td style="border:1px solid #cbd5e1;padding:5px 7px;font-size:10px;color:#1e293b;text-align:' + alineacion + ';vertical-align:middle;">' + c.render(reg, idx) + "</td>";
+        var anchoStyle = c.width ? "width:" + c.width + ";" : "";
+        return '<td style="' + anchoStyle + 'border:1px solid #cbd5e1;padding:5px 7px;font-size:10px;color:#1e293b;text-align:' + alineacion + ';vertical-align:middle;">' + c.render(reg, idx) + "</td>";
       }).join("");
       return "<tr>" + tds + "</tr>";
     }).join("");
