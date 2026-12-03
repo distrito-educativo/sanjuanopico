@@ -16188,6 +16188,18 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     }
   }
 
+  function asegurarOpcionEnSelect(selectEl, valor) {
+    if (!selectEl || !valor) return;
+    const existe = Array.from(selectEl.options).some(opt => opt.value === valor);
+    if (!existe) {
+      const opt = document.createElement("option");
+      opt.value = valor;
+      opt.textContent = valor;
+      selectEl.appendChild(opt);
+    }
+    selectEl.value = valor;
+  }
+
   function sincronizarSelectsOpciones() {
     const selGrado = document.getElementById("est-grado");
     const selSeccion = document.getElementById("est-seccion");
@@ -16216,24 +16228,24 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       const actual = selGrado.value;
       selGrado.innerHTML = '<option value="">Seleccione grado...</option>' +
         grados.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
-      if (actual && grados.includes(actual)) selGrado.value = actual;
-      else if (grados.length > 0 && !selGrado.value) selGrado.value = grados[0];
+      if (actual) asegurarOpcionEnSelect(selGrado, actual);
+      else if (grados.length > 0) selGrado.value = grados[0];
     }
 
     if (selSeccion) {
       const actual = selSeccion.value;
       selSeccion.innerHTML = '<option value="">Seleccione sección...</option>' +
         secciones.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-      if (actual && secciones.includes(actual)) selSeccion.value = actual;
-      else if (secciones.length > 0 && !selSeccion.value) selSeccion.value = secciones[0];
+      if (actual) asegurarOpcionEnSelect(selSeccion, actual);
+      else if (secciones.length > 0) selSeccion.value = secciones[0];
     }
 
     if (selTurno) {
       const actual = selTurno.value;
       selTurno.innerHTML = '<option value="">Seleccione turno...</option>' +
         turnos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
-      if (actual && turnos.includes(actual)) selTurno.value = actual;
-      else if (turnos.length > 0 && !selTurno.value) selTurno.value = turnos[0];
+      if (actual) asegurarOpcionEnSelect(selTurno, actual);
+      else if (turnos.length > 0) selTurno.value = turnos[0];
     }
 
     if (fltGrado) {
@@ -16305,9 +16317,9 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     sincronizarSelectsOpciones();
 
-    if (document.getElementById("est-grado")) document.getElementById("est-grado").value = grado;
-    if (document.getElementById("est-seccion")) document.getElementById("est-seccion").value = seccion;
-    if (document.getElementById("est-turno")) document.getElementById("est-turno").value = turno;
+    asegurarOpcionEnSelect(document.getElementById("est-grado"), grado);
+    asegurarOpcionEnSelect(document.getElementById("est-seccion"), seccion);
+    asegurarOpcionEnSelect(document.getElementById("est-turno"), turno);
 
     if (inpGrado) inpGrado.value = "";
     if (inpSeccion) inpSeccion.value = "";
@@ -16416,6 +16428,9 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     const correoInput = document.getElementById("est-correo");
     if (correoInput) correoInput.value = "";
 
+    const dirInput = document.getElementById("est-direccion");
+    if (dirInput) dirInput.value = "";
+
     const badgeModo = document.getElementById("estado-edicion-esposa");
     if (badgeModo) badgeModo.textContent = "Modo: Nuevo registro";
 
@@ -16515,7 +16530,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       telefonoPrincipal: formatear8Digitos(digPrin),
       telefonoAlternativo: digAlt.length === 8 ? formatear8Digitos(digAlt) : "",
       correoResponsable: (document.getElementById("resp-correo")?.value || "").trim(),
-      personaAutorizadaRetiro: (document.getElementById("resp-persona-retiro")?.value || "").trim()
+      personaAutorizadaRetiro: (document.getElementById("resp-persona-retiro")?.value || "").trim(),
+      direccion: (document.getElementById("est-direccion")?.value || "").trim()
     };
 
     const idx = window.registrosEsposa.findIndex(r => String(r.id) === idFinal);
@@ -16542,15 +16558,16 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     cargarEstadoLocal();
     sincronizarSelectsOpciones();
 
+    asegurarOpcionEnSelect(document.getElementById("est-grado"), reg.grado || "");
+    asegurarOpcionEnSelect(document.getElementById("est-seccion"), reg.seccion || "");
+    asegurarOpcionEnSelect(document.getElementById("est-turno"), reg.turno || "");
+
     const setVal = (idEl, val) => {
       const el = document.getElementById(idEl);
       if (el) el.value = val || "";
     };
 
     setVal("esposa-registro-id", reg.id);
-    setVal("est-grado", reg.grado);
-    setVal("est-seccion", reg.seccion);
-    setVal("est-turno", reg.turno);
     setVal("est-nie", reg.nie);
     setVal("est-primer-nombre", reg.primerNombre);
     setVal("est-segundo-nombre", reg.segundoNombre);
@@ -16567,6 +16584,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     setVal("resp-tel-alternativo", formatear8Digitos(reg.telefonoAlternativo));
     setVal("resp-correo", reg.correoResponsable);
     setVal("resp-persona-retiro", reg.personaAutorizadaRetiro);
+    setVal("est-direccion", reg.direccion);
 
     const badgeModo = document.getElementById("estado-edicion-esposa");
     if (badgeModo) badgeModo.textContent = "Modo: Editando registro";
@@ -16598,6 +16616,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     mostrarExitoForm("🗑️ Registro eliminado.");
   };
 
+  // Tabla reducida: sin Correo Resp., Autorizado Retiro, Dirección ni Turno en columna visible
   window.renderizarTablaEsposa = function () {
     const tbody = document.getElementById("cuerpo-tabla-esposa");
     const contador = document.getElementById("contador-registros-esposa");
@@ -16630,7 +16649,9 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
           r.parentesco,
           r.telefonoPrincipal,
           r.telefonoAlternativo,
-          r.personaAutorizadaRetiro
+          r.correoResponsable,
+          r.personaAutorizadaRetiro,
+          r.direccion
         ].join(" "));
         if (!bolsa.includes(textoBuscado)) return false;
       }
@@ -16640,7 +16661,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     if (contador) contador.textContent = filtrados.length;
 
     if (!filtrados.length) {
-      tbody.innerHTML = '<tr><td colspan="12" style="padding: 14px; text-align: center; color: #64748b;">No hay registros que coincidan con el filtro actual.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="padding: 14px; text-align: center; color: #64748b;">No hay registros que coincidan con el filtro actual.</td></tr>';
       return;
     }
 
@@ -16658,22 +16679,20 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
         <tr style="border-bottom: 1px solid #e2e8f0;">
           <td style="padding: 8px; white-space: nowrap;">
             <strong>${escapeHtml(r.grado || "—")}</strong><br>
-            <span style="color: #475569; font-size: 0.78rem;">Sec. ${escapeHtml(r.seccion || "—")} · ${escapeHtml(r.turno || "—")}</span>
+            <span style="color: #475569; font-size: 0.78rem;">Sec. ${escapeHtml(r.seccion || "—")}</span>
           </td>
-          <td style="padding: 8px; font-weight: 700; color: #0f172a;">${escapeHtml(r.nie || "—")}</td>
+          <td style="padding: 8px; font-weight: 700; color: #0f172a; white-space: nowrap;">${escapeHtml(r.nie || "—")}</td>
           <td style="padding: 8px;">${escapeHtml(nombreEst)}</td>
           <td style="padding: 8px; white-space: nowrap;">${escapeHtml(r.fechaNacimiento || "—")}</td>
           <td style="padding: 8px; white-space: nowrap;">${escapeHtml(edadCalc)}</td>
-          <td style="padding: 8px;">${escapeHtml(r.sexo || "—")}</td>
+          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(r.sexo || "—")}</td>
           <td style="padding: 8px;">${escapeHtml(correoEst)}</td>
           <td style="padding: 8px;">
             <strong>${escapeHtml(r.nombreResponsable || "—")}</strong><br>
             <span style="color: #0369a1; font-size: 0.78rem; font-weight: 600;">DUI: ${escapeHtml(r.duiResponsable || "—")}</span><br>
             <span style="color: #475569; font-size: 0.78rem;">${escapeHtml(r.parentesco || "—")}</span>
           </td>
-          <td style="padding: 8px;">${telCombinado}</td>
-          <td style="padding: 8px;">${escapeHtml(r.correoResponsable || "—")}</td>
-          <td style="padding: 8px;">${escapeHtml(r.personaAutorizadaRetiro || "—")}</td>
+          <td style="padding: 8px; white-space: nowrap;">${telCombinado}</td>
           <td style="padding: 8px; white-space: nowrap;">
             <button type="button" onclick="window.editarRegistroEsposa('${escapeHtml(r.id)}');" style="padding: 4px 8px; border: 1px solid #0284c7; border-radius: 5px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem; margin-right: 4px;">Editar</button>
             <button type="button" onclick="window.eliminarRegistroEsposa('${escapeHtml(r.id)}');" style="padding: 4px 8px; border: 1px solid #fca5a5; border-radius: 5px; background: #fef2f2; color: #b91c1c; font-weight: 700; cursor: pointer; font-size: 0.78rem;">Eliminar</button>
@@ -16790,6 +16809,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       },
       correoResponsable: { label: "Correo Responsable", render: r => escapeHtml(r.correoResponsable || "—") },
       personaAutorizadaRetiro: { label: "Autorizado Retiro", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
+      direccion: { label: "Dirección", render: r => escapeHtml(r.direccion || "—") },
       firma: { label: "Firma", render: () => `<span style="display: inline-block; min-width: 110px;">&nbsp;</span>` }
     };
 
