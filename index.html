@@ -16862,41 +16862,43 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       ? `<img src="${logoDerSrc}" alt="Logo derecho" style="max-height: 68px; max-width: 115px; object-fit: contain;">`
       : `<div style="width: 85px;"></div>`;
 
-    // Todas las columnas centradas en el PDF para mantener uniformidad visual
+    // Encabezados siempre centrados ("center"); datos alineados a la izquierda en campos de texto largo
+    // y centrados ("center") en los demás campos.
     const definicionColumnas = {
-      correlativo: { label: "N.°", align: "center", render: (_, idx) => String(idx + 1) },
-      nie: { label: "NIE", align: "center", render: r => escapeHtml(r.nie || "—") },
-      apellidosNombres: { label: "Apellidos y Nombres", align: "center", render: r => `<strong>${escapeHtml(formatearApellidosYNombres(r))}</strong>` },
-      grado: { label: "Grado", align: "center", render: r => escapeHtml(r.grado || "—") },
-      seccion: { label: "Sección", align: "center", render: r => escapeHtml(r.seccion || "—") },
-      turno: { label: "Turno", align: "center", render: r => escapeHtml(r.turno || "—") },
-      fechaNacimiento: { label: "F. Nac.", align: "center", render: r => escapeHtml(formatearFechaDiaMesAnio(r.fechaNacimiento) || "—") },
-      edad: { label: "Edad", align: "center", render: r => escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—") },
-      sexo: { label: "Sexo", align: "center", render: r => escapeHtml(r.sexo || "—") },
-      correoEstudiante: { label: "Correo Estudiante", align: "center", render: r => escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—") },
-      nombreResponsable: { label: "Responsable", align: "center", render: r => escapeHtml(r.nombreResponsable || "—") },
-      duiResponsable: { label: "DUI Responsable", align: "center", render: r => escapeHtml(r.duiResponsable || "—") },
-      parentesco: { label: "Parentesco", align: "center", render: r => escapeHtml(r.parentesco || "—") },
+      correlativo: { label: "N.°", headerAlign: "center", cellAlign: "center", render: (_, idx) => String(idx + 1) },
+      nie: { label: "NIE", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.nie || "—") },
+      apellidosNombres: { label: "Apellidos y Nombres", headerAlign: "center", cellAlign: "left", render: r => `<strong>${escapeHtml(formatearApellidosYNombres(r))}</strong>` },
+      grado: { label: "Grado", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.grado || "—") },
+      seccion: { label: "Sección", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.seccion || "—") },
+      turno: { label: "Turno", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.turno || "—") },
+      fechaNacimiento: { label: "F. Nac.", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(formatearFechaDiaMesAnio(r.fechaNacimiento) || "—") },
+      edad: { label: "Edad", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—") },
+      sexo: { label: "Sexo", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.sexo || "—") },
+      correoEstudiante: { label: "Correo Estudiante", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—") },
+      nombreResponsable: { label: "Responsable", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.nombreResponsable || "—") },
+      duiResponsable: { label: "DUI Responsable", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.duiResponsable || "—") },
+      parentesco: { label: "Parentesco", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.parentesco || "—") },
       telefonos: {
         label: "Teléfonos",
-        align: "center",
+        headerAlign: "center",
+        cellAlign: "center",
         render: r => {
           const p = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
           const a = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
           return a ? `${escapeHtml(p)} / ${escapeHtml(a)}` : escapeHtml(p);
         }
       },
-      correoResponsable: { label: "Correo Responsable", align: "center", render: r => escapeHtml(r.correoResponsable || "—") },
-      personaAutorizadaRetiro: { label: "Autorizado Retiro", align: "center", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
-      direccion: { label: "Dirección", align: "center", render: r => escapeHtml(r.direccion || "—") },
-      firma: { label: "Firma", align: "center", render: () => `<span style="display: inline-block; min-width: 110px;">&nbsp;</span>` }
+      correoResponsable: { label: "Correo Responsable", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.correoResponsable || "—") },
+      personaAutorizadaRetiro: { label: "Autorizado Retiro", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
+      direccion: { label: "Dirección", headerAlign: "center", cellAlign: "left", render: r => escapeHtml(r.direccion || "—") },
+      firma: { label: "Firma", headerAlign: "center", cellAlign: "center", render: () => `<span style="display: inline-block; min-width: 110px;">&nbsp;</span>` }
     };
 
     const colsActivas = seleccionados.map(key => definicionColumnas[key]).filter(Boolean);
 
     const thHtml = colsActivas
       .map(c => {
-        const align = c.align || "center";
+        const align = c.headerAlign || "center";
         return `<th style="border: 1px solid #94a3b8; background: #e2e8f0; color: #0f172a; padding: 6px 7px; text-align: ${align}; font-size: 10.5px;">${escapeHtml(c.label)}</th>`;
       })
       .join("");
@@ -16905,7 +16907,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       .map((reg, idx) => {
         const tds = colsActivas
           .map(c => {
-            const align = c.align || "center";
+            const align = c.cellAlign || "center";
             return `<td style="border: 1px solid #cbd5e1; padding: 6px 7px; font-size: 10px; color: #1e293b; text-align: ${align}; vertical-align: middle;">${c.render(reg, idx)}</td>`;
           })
           .join("");
