@@ -11212,8 +11212,8 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div>
                 </div>
 
-                <!-- Selección de grado, sección y turno a imprimir -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px;">
+               <!-- Selección de grado, sección, turno y orientación del PDF -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px;">
                     <div>
                         <label for="pdf-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
                         <select id="pdf-sel-grado" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
@@ -11234,6 +11234,20 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                             <option value="">Todos los turnos</option>
                         </select>
                     </div>
+
+                    <div>
+                        <label for="pdf-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
+                        <select id="pdf-orientacion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+                            <option value="landscape">↔ Horizontal</option>
+                            <option value="portrait">↕ Vertical</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa(true);" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.78rem;">☑️ Todos los campos</button>
+                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa('basicos');" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #bae6fd; border-radius: 6px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem;">📋 Solo datos de estudiante</button>
+                    </div>
+                </div>
 
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa(true);" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.78rem;">☑️ Todos los campos</button>
@@ -16240,7 +16254,25 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     inputEdad.value = calcularEdadDesdeFecha(inputFecha.value);
   };
 
+  function asegurarSelectorOrientacionPdf() {
+    if (document.getElementById("pdf-orientacion")) return;
+    const selTurno = document.getElementById("pdf-sel-turno");
+    if (!selTurno || !selTurno.parentElement) return;
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <label for="pdf-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
+      <select id="pdf-orientacion" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+        <option value="landscape">↔ Horizontal</option>
+        <option value="portrait">↕ Vertical</option>
+      </select>
+    `;
+    selTurno.parentElement.insertAdjacentElement("afterend", wrap);
+  }
+
   function sincronizarSelectsPdfEsposa() {
+    asegurarSelectorOrientacionPdf();
+
     const pdfGrado = document.getElementById("pdf-sel-grado");
     const pdfSeccion = document.getElementById("pdf-sel-seccion");
     const pdfTurno = document.getElementById("pdf-sel-turno");
@@ -16921,6 +16953,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     const selGrado = normalizarTexto(document.getElementById("pdf-sel-grado")?.value || "");
     const selSeccion = normalizarTexto(document.getElementById("pdf-sel-seccion")?.value || "");
     const selTurno = normalizarTexto(document.getElementById("pdf-sel-turno")?.value || "");
+    const orientacion = document.getElementById("pdf-orientacion")?.value === "portrait" ? "portrait" : "landscape";
+    const etiquetaOrientacion = orientacion === "portrait" ? "Vertical" : "Horizontal";
 
     const seleccionados = Array.from(document.querySelectorAll(".chk-campo-pdf-esposa:checked")).map(c => c.value);
     if (!seleccionados.length) {
@@ -17023,7 +17057,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 <meta charset="UTF-8">
 <title>${escapeHtml(tituloInforme)}</title>
 <style>
-  @page { size: landscape; margin: 10mm; }
+  @page { size: ${orientacion}; margin: 10mm; }
   body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 12px; }
   .encabezado-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid #0f2e50; padding-bottom: 10px; margin-bottom: 12px; }
   .encabezado-centro { flex: 1; text-align: center; }
@@ -17056,6 +17090,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     <span><strong>Grado:</strong> ${escapeHtml(etiquetaGrado)}</span>
     <span><strong>Sección:</strong> ${escapeHtml(etiquetaSeccion)}</span>
     <span><strong>Turno:</strong> ${escapeHtml(etiquetaTurno)}</span>
+    <span><strong>Orientación:</strong> ${escapeHtml(etiquetaOrientacion)}</span>
     <span><strong>Total estudiantes:</strong> ${listaFiltrada.length}</span>
     <span><strong>Orden:</strong> Alfabético por apellidos</span>
   </div>
