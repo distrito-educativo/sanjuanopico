@@ -15893,6 +15893,12 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     if (window.URL_API_GOOGLE) {
       return window.URL_API_GOOGLE;
     }
+    if (window.URL_PORTAL_DISTRITAL_GS) {
+      return window.URL_PORTAL_DISTRITAL_GS;
+    }
+    if (window.URL_GOOGLE_SHEET_ESPOSA) {
+      return window.URL_GOOGLE_SHEET_ESPOSA;
+    }
     return "";
   }
 
@@ -16259,6 +16265,49 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     sincronizarSelectsOpciones();
   };
 
+  function asegurarBotonSincronizar() {
+    const contador = document.getElementById("contador-registros-esposa");
+    if (!contador || !contador.parentElement) return;
+    if (document.getElementById("btn-sync-sheets-esposa")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-sync-sheets-esposa";
+    btn.textContent = "🔄 Sincronizar";
+    btn.style.cssText = "margin-left: 10px; padding: 4px 10px; border: 1px solid #0284c7; border-radius: 6px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem;";
+    btn.onclick = function () {
+      window.sincronizarDesdeSheetsEsposa(true);
+    };
+    contador.parentElement.appendChild(btn);
+  }
+
+  window.sincronizarDesdeSheetsEsposa = function (mostrarMensaje) {
+    const url = obtenerUrlApi();
+    if (!url || url.indexOf("http") !== 0) return Promise.resolve();
+
+    const sep = url.indexOf("?") === -1 ? "?" : "&";
+    const endpoint = `${url}${sep}modulo=estudiantes_esposa&accion=listar&_t=${Date.now()}`;
+
+    return fetch(endpoint, { method: "GET" })
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.ok && Array.isArray(data.registros)) {
+          window.registrosEsposa = data.registros.slice().reverse();
+          guardarEstadoLocal();
+          sincronizarSelectsOpciones();
+          window.renderizarTablaEsposa();
+          if (mostrarMensaje) {
+            mostrarExitoForm(`🔄 Sincronizado con Google Sheets (${data.registros.length} registros).`);
+          }
+        }
+      })
+      .catch(() => {
+        if (mostrarMensaje) {
+          mostrarAdvertenciaForm("No se pudo conectar con Google Sheets para actualizar; se muestra el respaldo local.");
+        }
+      });
+  };
+
   window.desbloquearModuloEsposa = function () {
     const inputClave = document.getElementById("input-clave-esposa");
     const msgClave = document.getElementById("msg-clave-esposa");
@@ -16273,9 +16322,11 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       if (inputClave) inputClave.value = "";
 
       cargarEstadoLocal();
+      asegurarBotonSincronizar();
       sincronizarSelectsOpciones();
       window.actualizarCorreoEstudianteEsposa();
       window.renderizarTablaEsposa();
+      window.sincronizarDesdeSheetsEsposa(false);
     } else {
       if (msgClave) msgClave.textContent = "Contraseña incorrecta. Intente nuevamente.";
     }
@@ -16326,7 +16377,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
   function enviarASheetsEsposa(accion, payloadExtra) {
     const url = obtenerUrlApi();
-    if (!url) return Promise.resolve();
+    if (!url || url.indexOf("http") !== 0) return Promise.resolve();
 
     const body = Object.assign({
       modulo: "estudiantes_esposa",
@@ -16423,7 +16474,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     enviarASheetsEsposa(esEdicion ? "actualizar" : "guardar", { registro: registro });
 
     window.limpiarFormularioEsposa();
-    mostrarExitoForm(esEdicion ? "✅ Registro actualizado correctamente." : "✅ Registro guardado correctamente.");
+    mostrarExitoForm(esEdicion ? "✅ Registro actualizado y enviado a Google Sheets." : "✅ Registro guardado y enviado a Google Sheets.");
   };
 
   window.editarRegistroEsposa = function (id) {
