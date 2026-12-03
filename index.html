@@ -11108,16 +11108,16 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                         Tabla de Control de Estudiantes (<span id="contador-registros-esposa">0</span>)
                     </h4>
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                        <select id="filtro-grado-esposa" onchange="if(window.renderizarTablaEsposa) window.renderizarTablaEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                        <select id="filtro-grado-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
                             <option value="">Todos los grados</option>
                         </select>
-                        <select id="filtro-seccion-esposa" onchange="if(window.renderizarTablaEsposa) window.renderizarTablaEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                        <select id="filtro-seccion-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
                             <option value="">Todas las secciones</option>
                         </select>
-                        <select id="filtro-turno-esposa" onchange="if(window.renderizarTablaEsposa) window.renderizarTablaEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
+                        <select id="filtro-turno-esposa" onchange="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem;">
                             <option value="">Todos los turnos</option>
                         </select>
-                        <input type="search" id="buscar-registro-esposa" oninput="if(window.renderizarTablaEsposa) window.renderizarTablaEsposa();" placeholder="Buscar por NIE, DUI, nombre o responsable..." style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 210px; font-size: 0.84rem;">
+                        <input type="search" id="buscar-registro-esposa" oninput="if(window.cambiarFiltroEsposa) window.cambiarFiltroEsposa();" placeholder="Buscar por NIE, DUI, nombre o responsable..." style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 210px; font-size: 0.84rem;">
                     </div>
                 </div>
 
@@ -11144,6 +11144,8 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                         </tbody>
                     </table>
                 </div>
+
+                <div id="paginacion-tabla-esposa" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.9rem; color: #334155;"></div>
             </div>
 
             <!-- Panel de impresión PDF debajo de la tabla -->
@@ -15932,6 +15934,9 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
   window.opcionesAsignadasEsposa = window.opcionesAsignadasEsposa || [];
   window.logosPdfEsposa = window.logosPdfEsposa || { izq: "", der: "" };
 
+  let paginaActualEsposa = 1;
+  let tamanoPaginaEsposa = 5;
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -16426,6 +16431,41 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     contador.parentElement.appendChild(btn);
   }
 
+  function obtenerContenedorPaginacion() {
+    let pagEl = document.getElementById("paginacion-tabla-esposa");
+    if (pagEl) return pagEl;
+
+    const tbody = document.getElementById("cuerpo-tabla-esposa");
+    const tabla = tbody ? tbody.closest("table") : null;
+    const scrollWrap = tabla ? tabla.parentElement : null;
+    if (!scrollWrap || !scrollWrap.parentElement) return null;
+
+    pagEl = document.createElement("div");
+    pagEl.id = "paginacion-tabla-esposa";
+    pagEl.style.cssText = "display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.9rem; color: #334155;";
+    scrollWrap.parentElement.appendChild(pagEl);
+    return pagEl;
+  }
+
+  window.cambiarFiltroEsposa = function () {
+    paginaActualEsposa = 1;
+    window.renderizarTablaEsposa();
+  };
+
+  window.cambiarTamanoPaginaEsposa = function (nuevoTamano) {
+    const parsed = parseInt(nuevoTamano, 10);
+    tamanoPaginaEsposa = (!isNaN(parsed) && parsed > 0) ? parsed : 5;
+    paginaActualEsposa = 1;
+    window.renderizarTablaEsposa();
+  };
+
+  window.irAPaginaEsposa = function (pagina) {
+    const target = parseInt(pagina, 10);
+    if (isNaN(target) || target < 1) return;
+    paginaActualEsposa = target;
+    window.renderizarTablaEsposa();
+  };
+
   window.sincronizarDesdeSheetsEsposa = function (mostrarMensaje) {
     const url = obtenerUrlApi();
     if (!url || url.indexOf("http") !== 0) return Promise.resolve();
@@ -16438,6 +16478,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       .then(data => {
         if (data && data.ok && Array.isArray(data.registros)) {
           window.registrosEsposa = data.registros.slice().reverse();
+          paginaActualEsposa = 1;
           guardarEstadoLocal();
           sincronizarSelectsOpciones();
           window.renderizarTablaEsposa();
@@ -16466,6 +16507,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       if (contenido) contenido.style.display = "block";
       if (inputClave) inputClave.value = "";
 
+      paginaActualEsposa = 1;
       cargarEstadoLocal();
       asegurarBotonSincronizar();
       sincronizarSelectsOpciones();
@@ -16616,6 +16658,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       window.registrosEsposa[idx] = registro;
     } else {
       window.registrosEsposa.unshift(registro);
+      paginaActualEsposa = 1;
     }
 
     guardarEstadoLocal();
@@ -16693,6 +16736,51 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     mostrarExitoForm("🗑️ Registro eliminado.");
   };
 
+  function renderizarControlesPaginacion(totalFiltrados, totalPaginas) {
+    const pagEl = obtenerContenedorPaginacion();
+    if (!pagEl) return;
+
+    if (totalFiltrados === 0) {
+      pagEl.innerHTML = "";
+      return;
+    }
+
+    const opcionesTamano = [5, 10, 20, 50];
+    const selectTamanoHtml = `
+      <select id="tamano-pagina-esposa" onchange="window.cambiarTamanoPaginaEsposa(this.value);" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #0f172a; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+        ${opcionesTamano.map(n => `<option value="${n}" ${tamanoPaginaEsposa === n ? "selected" : ""}>${n}</option>`).join("")}
+      </select>
+    `;
+
+    const botAnteriorEstilo = paginaActualEsposa <= 1
+      ? "border: none; background: transparent; color: #94a3b8; font-weight: 600; cursor: default; padding: 4px 8px; font-size: 0.9rem;"
+      : "border: none; background: transparent; color: #0369a1; font-weight: 700; cursor: pointer; padding: 4px 8px; font-size: 0.9rem;";
+
+    const botSiguienteEstilo = paginaActualEsposa >= totalPaginas
+      ? "border: none; background: transparent; color: #94a3b8; font-weight: 600; cursor: default; padding: 4px 8px; font-size: 0.9rem;"
+      : "border: none; background: transparent; color: #0369a1; font-weight: 700; cursor: pointer; padding: 4px 8px; font-size: 0.9rem;";
+
+    const numerosHtml = Array.from({ length: totalPaginas }, (_, i) => i + 1)
+      .map(num => {
+        const activa = num === paginaActualEsposa;
+        const estilo = activa
+          ? "border: none; background: #e0f2fe; color: #0f172a; font-weight: 800; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 0.9rem;"
+          : "border: none; background: transparent; color: #0284c7; font-weight: 700; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 0.9rem;";
+        return `<button type="button" onclick="window.irAPaginaEsposa(${num});" style="${estilo}">${num}</button>`;
+      })
+      .join("");
+
+    pagEl.innerHTML = `
+      ${selectTamanoHtml}
+      <span style="font-weight: 600; color: #334155;">Página ${paginaActualEsposa} de ${totalPaginas}</span>
+      <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <button type="button" onclick="window.irAPaginaEsposa(${paginaActualEsposa - 1});" ${paginaActualEsposa <= 1 ? "disabled" : ""} style="${botAnteriorEstilo}">&lt; Anterior</button>
+        ${numerosHtml}
+        <button type="button" onclick="window.irAPaginaEsposa(${paginaActualEsposa + 1});" ${paginaActualEsposa >= totalPaginas ? "disabled" : ""} style="${botSiguienteEstilo}">Siguiente &gt;</button>
+      </div>
+    `;
+  }
+
   window.renderizarTablaEsposa = function () {
     const tbody = document.getElementById("cuerpo-tabla-esposa");
     const contador = document.getElementById("contador-registros-esposa");
@@ -16738,10 +16826,22 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     if (!filtrados.length) {
       tbody.innerHTML = '<tr><td colspan="10" style="padding: 14px; text-align: center; color: #64748b;">No hay registros que coincidan con el filtro actual.</td></tr>';
+      renderizarControlesPaginacion(0, 1);
       return;
     }
 
-    tbody.innerHTML = filtrados.map(r => {
+    const totalPaginas = Math.max(1, Math.ceil(filtrados.length / tamanoPaginaEsposa));
+    if (paginaActualEsposa > totalPaginas) {
+      paginaActualEsposa = totalPaginas;
+    }
+    if (paginaActualEsposa < 1) {
+      paginaActualEsposa = 1;
+    }
+
+    const inicio = (paginaActualEsposa - 1) * tamanoPaginaEsposa;
+    const paginaRegistros = filtrados.slice(inicio, inicio + tamanoPaginaEsposa);
+
+    tbody.innerHTML = paginaRegistros.map(r => {
       const nombreEst = r.nombreCompleto || construirNombreCompleto(r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido) || "—";
       const fechaNacDma = formatearFechaDiaMesAnio(r.fechaNacimiento) || "—";
       const edadCalc = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
@@ -16777,6 +16877,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
         </tr>
       `;
     }).join("");
+
+    renderizarControlesPaginacion(filtrados.length, totalPaginas);
   };
 
   window.marcarColumnasPdfEsposa = function (modo) {
@@ -16862,8 +16964,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       ? `<img src="${logoDerSrc}" alt="Logo derecho" style="max-height: 68px; max-width: 115px; object-fit: contain;">`
       : `<div style="width: 85px;"></div>`;
 
-    // Encabezados siempre centrados ("center"); datos alineados a la izquierda en campos de texto largo
-    // y centrados ("center") en los demás campos.
     const definicionColumnas = {
       correlativo: { label: "N.°", headerAlign: "center", cellAlign: "center", render: (_, idx) => String(idx + 1) },
       nie: { label: "NIE", headerAlign: "center", cellAlign: "center", render: r => escapeHtml(r.nie || "—") },
