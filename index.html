@@ -11373,13 +11373,125 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     <span id="msg-formatos-esposa" style="font-size: 0.82rem; font-weight: 700; color: #b91c1c;"></span>
                 </div>
             </div>
+
+            <!-- ========================================================= -->
+            <!-- CUADRO DE REGISTRO DE ACTIVIDADES POR ESTUDIANTE (CE 11031) -->
+            <!-- ========================================================= -->
+            <div id="panel-cuadro-actividades-esposa" style="margin-top: 22px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                    <div>
+                        <h4 style="margin: 0; color: #0f2e50; font-size: 1rem;">📊 Cuadro de Registro de Actividades de los Estudiantes</h4>
+                        <div style="font-size: 0.8rem; color: #475569; margin-top: 2px;">
+                            Escala de 0.0 a 10.0 · Actividades (1–4) → <strong>35%</strong> · Cuaderno y Libro → <strong>35%</strong> · Examen → <strong>30%</strong>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <button type="button" onclick="if(window.guardarCuadroActividadesEsposa) window.guardarCuadroActividadesEsposa();" style="padding: 8px 14px; border: none; border-radius: 6px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.84rem;">
+                            💾 Guardar Cuadro
+                        </button>
+                        <button type="button" onclick="if(window.imprimirCuadroActividadesEsposa) window.imprimirCuadroActividadesEsposa();" style="padding: 8px 14px; border: none; border-radius: 6px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.84rem;">
+                            🖨️ Imprimir Cuadro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selectores y datos de encabezado -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px; box-sizing: border-box;">
+                    <div>
+                        <label for="act-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
+                        <select id="act-sel-grado" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los grados</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
+                        <select id="act-sel-seccion" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todas las secciones</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
+                        <select id="act-sel-turno" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los turnos</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-periodo" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Período / Trimestre</label>
+                        <select id="act-sel-periodo" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="1er Trimestre">1er Trimestre</option>
+                            <option value="2do Trimestre">2do Trimestre</option>
+                            <option value="3er Trimestre">3er Trimestre</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="act-sel-asignatura" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Asignatura</label>
+                        <input type="text" id="act-sel-asignatura" list="lista-asignaturas-esposa" onchange="if(window.cargarCuadroActividadesEsposa) window.cargarCuadroActividadesEsposa();" placeholder="Ej. Lenguaje, Matemática..." style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                        <datalist id="lista-asignaturas-esposa">
+                            <option value="Lenguaje y Literatura"></option>
+                            <option value="Matemática"></option>
+                            <option value="Ciencia y Tecnología"></option>
+                            <option value="Estudios Sociales"></option>
+                            <option value="Moral, Urbanidad y Cívica"></option>
+                            <option value="Educación Artística"></option>
+                            <option value="Educación Física"></option>
+                        </datalist>
+                    </div>
+
+                    <div>
+                        <label for="act-docente" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Docente</label>
+                        <input type="text" id="act-docente" value="Lic. Glendis Noelid Tolentino" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <div id="msg-actividades-esposa" style="min-height: 18px; margin-bottom: 8px; font-size: 0.84rem; font-weight: 700; color: #0f766e;"></div>
+
+                <!-- Tabla de calificaciones -->
+                <div style="overflow-x: auto; width: 100%; max-width: 100%;">
+                    <table id="tabla-actividades-esposa" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+                        <thead>
+                            <tr style="background: #e2e8f0; color: #0f172a; text-align: center;">
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; width: 38px;">N°</th>
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; width: 85px;">NIE</th>
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; min-width: 190px;">NOMBRE DEL ESTUDIANTE</th>
+                                <th colspan="5" style="border: 1px solid #94a3b8; padding: 5px; background: #dbeafe;">Actividades Cotidianas (35%)</th>
+                                <th colspan="3" style="border: 1px solid #94a3b8; padding: 5px; background: #e0f2fe;">Cuaderno y Libro (35%)</th>
+                                <th colspan="2" style="border: 1px solid #94a3b8; padding: 5px; background: #fef3c7;">Examen (30%)</th>
+                                <th rowspan="2" style="border: 1px solid #94a3b8; padding: 6px; background: #dcfce7; min-width: 72px;">promedio</th>
+                            </tr>
+                            <tr style="background: #f1f5f9; color: #0f172a; text-align: center; font-size: 0.76rem;">
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">1</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">2</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">3</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 54px;">4</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #eff6ff;">35%</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 66px;">cuaderno</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px;">libro</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #f0f9ff;">35%</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 66px;">Examen</th>
+                                <th style="border: 1px solid #94a3b8; padding: 5px; width: 62px; background: #fffbeb;">30%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-actividades-esposa">
+                            <tr>
+                                <td colspan="13" style="padding: 14px; text-align: center; color: #64748b; border: 1px solid #cbd5e1;">
+                                    Selecciona grado, sección o asignatura para cargar los estudiantes.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <!-- ========================================== -->
 <!-- FIN MODULO ESPOSA -->
-<!-- ========================================== -->                  
+<!-- ========================================== -->                
 
 </div> <!-- CIERRE DEL DASHBOARD MENU -->
 
