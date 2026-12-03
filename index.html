@@ -15954,8 +15954,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     return num < 10 ? "0" + num : String(num);
   }
 
-  // Convierte YYYY-MM-DD, DD/MM/YYYY o cadenas Date de Sheets ("Sat Dec 20 2014 00:00:00 GMT-0600...")
-  // en un objeto { anio, mes (0-11), dia } sin desfase por zona horaria
   function parsearFechaPartes(valor) {
     if (!valor) return null;
 
@@ -15970,7 +15968,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     const str = String(valor).trim();
     if (!str) return null;
 
-    // 1. YYYY-MM-DD o YYYY/MM/DD (con o sin hora ISO)
     const matchIso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|T|\s)/);
     if (matchIso) {
       return {
@@ -15980,7 +15977,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       };
     }
 
-    // 2. DD/MM/YYYY o DD-MM-YYYY
     const matchDmy = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
     if (matchDmy) {
       return {
@@ -15990,7 +15986,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       };
     }
 
-    // 3. Formato JS/Sheets tipo "Sat Dec 20 2014 00:00:00 GMT-0600 (hora estándar central)"
     const matchJsDate = str.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/);
     if (matchJsDate) {
       const mesIdx = MESES_EN[matchJsDate[1].toLowerCase()];
@@ -16015,7 +16010,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     return null;
   }
 
-  // Devuelve la fecha en formato día/mes/año (dd/mm/aaaa)
   function formatearFechaDiaMesAnio(valor) {
     if (!valor) return "";
     const partes = parsearFechaPartes(valor);
@@ -16023,7 +16017,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     return `${dosDigitos(partes.dia)}/${dosDigitos(partes.mes + 1)}/${partes.anio}`;
   }
 
-  // Devuelve la fecha en formato YYYY-MM-DD para el <input type="date">
   function fechaAInputDate(valor) {
     const partes = parsearFechaPartes(valor);
     if (!partes) return "";
@@ -16700,7 +16693,6 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     mostrarExitoForm("🗑️ Registro eliminado.");
   };
 
-  // Tabla reducida: sin Correo Resp., Autorizado Retiro, Dirección ni Turno en columna visible
   window.renderizarTablaEsposa = function () {
     const tbody = document.getElementById("cuerpo-tabla-esposa");
     const contador = document.getElementById("contador-registros-esposa");
@@ -16870,20 +16862,21 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       ? `<img src="${logoDerSrc}" alt="Logo derecho" style="max-height: 68px; max-width: 115px; object-fit: contain;">`
       : `<div style="width: 85px;"></div>`;
 
-   const definicionColumnas = {
+    // Todas las columnas centradas en el PDF para mantener uniformidad visual
+    const definicionColumnas = {
       correlativo: { label: "N.°", align: "center", render: (_, idx) => String(idx + 1) },
-      nie: { label: "NIE", align: "left", render: r => escapeHtml(r.nie || "—") },
-      apellidosNombres: { label: "Apellidos y Nombres", align: "left", render: r => `<strong>${escapeHtml(formatearApellidosYNombres(r))}</strong>` },
-      grado: { label: "Grado", align: "left", render: r => escapeHtml(r.grado || "—") },
+      nie: { label: "NIE", align: "center", render: r => escapeHtml(r.nie || "—") },
+      apellidosNombres: { label: "Apellidos y Nombres", align: "center", render: r => `<strong>${escapeHtml(formatearApellidosYNombres(r))}</strong>` },
+      grado: { label: "Grado", align: "center", render: r => escapeHtml(r.grado || "—") },
       seccion: { label: "Sección", align: "center", render: r => escapeHtml(r.seccion || "—") },
-      turno: { label: "Turno", align: "left", render: r => escapeHtml(r.turno || "—") },
+      turno: { label: "Turno", align: "center", render: r => escapeHtml(r.turno || "—") },
       fechaNacimiento: { label: "F. Nac.", align: "center", render: r => escapeHtml(formatearFechaDiaMesAnio(r.fechaNacimiento) || "—") },
       edad: { label: "Edad", align: "center", render: r => escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—") },
       sexo: { label: "Sexo", align: "center", render: r => escapeHtml(r.sexo || "—") },
-      correoEstudiante: { label: "Correo Estudiante", align: "left", render: r => escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—") },
-      nombreResponsable: { label: "Responsable", align: "left", render: r => escapeHtml(r.nombreResponsable || "—") },
+      correoEstudiante: { label: "Correo Estudiante", align: "center", render: r => escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—") },
+      nombreResponsable: { label: "Responsable", align: "center", render: r => escapeHtml(r.nombreResponsable || "—") },
       duiResponsable: { label: "DUI Responsable", align: "center", render: r => escapeHtml(r.duiResponsable || "—") },
-      parentesco: { label: "Parentesco", align: "left", render: r => escapeHtml(r.parentesco || "—") },
+      parentesco: { label: "Parentesco", align: "center", render: r => escapeHtml(r.parentesco || "—") },
       telefonos: {
         label: "Teléfonos",
         align: "center",
@@ -16893,9 +16886,9 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
           return a ? `${escapeHtml(p)} / ${escapeHtml(a)}` : escapeHtml(p);
         }
       },
-      correoResponsable: { label: "Correo Responsable", align: "left", render: r => escapeHtml(r.correoResponsable || "—") },
-      personaAutorizadaRetiro: { label: "Autorizado Retiro", align: "left", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
-      direccion: { label: "Dirección", align: "left", render: r => escapeHtml(r.direccion || "—") },
+      correoResponsable: { label: "Correo Responsable", align: "center", render: r => escapeHtml(r.correoResponsable || "—") },
+      personaAutorizadaRetiro: { label: "Autorizado Retiro", align: "center", render: r => escapeHtml(r.personaAutorizadaRetiro || "—") },
+      direccion: { label: "Dirección", align: "center", render: r => escapeHtml(r.direccion || "—") },
       firma: { label: "Firma", align: "center", render: () => `<span style="display: inline-block; min-width: 110px;">&nbsp;</span>` }
     };
 
@@ -16903,7 +16896,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     const thHtml = colsActivas
       .map(c => {
-        const align = c.align || "left";
+        const align = c.align || "center";
         return `<th style="border: 1px solid #94a3b8; background: #e2e8f0; color: #0f172a; padding: 6px 7px; text-align: ${align}; font-size: 10.5px;">${escapeHtml(c.label)}</th>`;
       })
       .join("");
@@ -16912,7 +16905,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       .map((reg, idx) => {
         const tds = colsActivas
           .map(c => {
-            const align = c.align || "left";
+            const align = c.align || "center";
             return `<td style="border: 1px solid #cbd5e1; padding: 6px 7px; font-size: 10px; color: #1e293b; text-align: ${align}; vertical-align: middle;">${c.render(reg, idx)}</td>`;
           })
           .join("");
