@@ -17126,41 +17126,44 @@ function reproducirShort(idContenedor, idVideo) {
     var etTurno = document.getElementById("pdf-sel-turno")?.value || "Todos";
 
     var colsDef = {
-      correlativo: { label: "N.°", render: function (_, i) { return String(i + 1); } },
-      nie: { label: "NIE", render: function (r) { return escapeHtml(r.nie || "—"); } },
-      apellidosNombres: { label: "Apellidos y Nombres", render: function (r) { return "<strong>" + escapeHtml(formatearApellidosNombresPdf(r)) + "</strong>"; } },
-      grado: { label: "Grado", render: function (r) { return escapeHtml(r.grado || "—"); } },
-      seccion: { label: "Sección", render: function (r) { return escapeHtml(r.seccion || "—"); } },
-      turno: { label: "Turno", render: function (r) { return escapeHtml(r.turno || "—"); } },
-      fechaNacimiento: { label: "F. Nac.", render: function (r) { return escapeHtml(r.fechaNacimiento ? formatearFechaDdMmAaaa(r.fechaNacimiento) : "—"); } },
-      edad: { label: "Edad", render: function (r) { return escapeHtml(calcularEdadDesdeFecha(r.fechaNacimiento) || r.edad || "—"); } },
-      sexo: { label: "Sexo", render: function (r) { return escapeHtml(r.sexo || "—"); } },
-      correoEstudiante: { label: "Correo Estudiante", render: function (r) { return escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—"); } },
-      nombreResponsable: { label: "Responsable", render: function (r) { return escapeHtml(r.nombreResponsable || "—"); } },
-      duiResponsable: { label: "DUI Responsable", render: function (r) { return escapeHtml(r.duiResponsable ? formatearDui(r.duiResponsable) : "—"); } },
-      parentesco: { label: "Parentesco", render: function (r) { return escapeHtml(r.parentesco || "—"); } },
+      correlativo: { label: "N.°", align: "center", render: function (_, i) { return String(i + 1); } },
+      nie: { label: "NIE", align: "center", render: function (r) { return escapeHtml(r.nie || "—"); } },
+      apellidosNombres: { label: "Apellidos y Nombres", align: "left", render: function (r) { return "<strong>" + escapeHtml(formatearApellidosNombresPdf(r)) + "</strong>"; } },
+      grado: { label: "Grado", align: "center", render: function (r) { return escapeHtml(r.grado || "—"); } },
+      seccion: { label: "Sección", align: "center", render: function (r) { return escapeHtml(r.seccion || "—"); } },
+      turno: { label: "Turno", align: "center", render: function (r) { return escapeHtml(r.turno || "—"); } },
+      fechaNacimiento: { label: "F. Nac.", align: "center", render: function (r) { return escapeHtml(r.fechaNacimiento ? formatearFechaDdMmAaaa(r.fechaNacimiento) : "—"); } },
+      edad: { label: "Edad", align: "center", render: function (r) { return escapeHtml(calcularEdadDesdeFecha(r.fechaNacimiento) || r.edad || "—"); } },
+      sexo: { label: "Sexo", align: "center", render: function (r) { return escapeHtml(r.sexo || "—"); } },
+      correoEstudiante: { label: "Correo Estudiante", align: "left", render: function (r) { return escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—"); } },
+      nombreResponsable: { label: "Responsable", align: "left", render: function (r) { return escapeHtml(r.nombreResponsable || "—"); } },
+      duiResponsable: { label: "DUI Responsable", align: "center", render: function (r) { return escapeHtml(r.duiResponsable ? formatearDui(r.duiResponsable) : "—"); } },
+      parentesco: { label: "Parentesco", align: "left", render: function (r) { return escapeHtml(r.parentesco || "—"); } },
       telefonos: {
         label: "Teléfonos",
+        align: "center",
         render: function (r) {
           var p = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
           var a = r.telefonoAlternativo ? formatear8Digitos(r.telefonoAlternativo) : "";
           return a ? escapeHtml(p) + " / " + escapeHtml(a) : escapeHtml(p);
         }
       },
-      correoResponsable: { label: "Correo Responsable", render: function (r) { return escapeHtml(r.correoResponsable || "—"); } },
-      personaAutorizadaRetiro: { label: "Autorizado Retiro", render: function (r) { return escapeHtml(r.personaAutorizadaRetiro || "—"); } },
-      direccion: { label: "Dirección", render: function (r) { return escapeHtml(r.direccion || "—"); } },
-      firma: { label: "Firma", render: function () { return '<div style="min-width:95px;height:16px;"></div>'; } }
+      correoResponsable: { label: "Correo Responsable", align: "left", render: function (r) { return escapeHtml(r.correoResponsable || "—"); } },
+      personaAutorizadaRetiro: { label: "Autorizado Retiro", align: "left", render: function (r) { return escapeHtml(r.personaAutorizadaRetiro || "—"); } },
+      direccion: { label: "Dirección", align: "left", render: function (r) { return escapeHtml(r.direccion || "—"); } },
+      firma: { label: "Firma", align: "center", render: function () { return ""; } }
     };
 
     var colsActivas = seleccionados.map(function (k) { return colsDef[k]; }).filter(Boolean);
     var thHtml = colsActivas.map(function (c) {
-      return '<th style="border:1px solid #94a3b8;background:#e2e8f0;color:#0f172a;padding:6px 7px;text-align:left;font-size:10px;">' + escapeHtml(c.label) + "</th>";
+      var alineacion = c.align || "left";
+      return '<th style="border:1px solid #94a3b8;background:#e2e8f0;color:#0f172a;padding:6px 7px;text-align:' + alineacion + ';font-size:10px;">' + escapeHtml(c.label) + "</th>";
     }).join("");
 
     var filasHtml = lista.map(function (reg, idx) {
       var tds = colsActivas.map(function (c) {
-        return '<td style="border:1px solid #cbd5e1;padding:5px 7px;font-size:10px;color:#1e293b;vertical-align:top;">' + c.render(reg, idx) + "</td>";
+        var alineacion = c.align || "left";
+        return '<td style="border:1px solid #cbd5e1;padding:5px 7px;font-size:10px;color:#1e293b;text-align:' + alineacion + ';vertical-align:middle;">' + c.render(reg, idx) + "</td>";
       }).join("");
       return "<tr>" + tds + "</tr>";
     }).join("");
