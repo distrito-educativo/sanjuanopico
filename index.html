@@ -15923,6 +15923,11 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     { grado: "1° Grado", seccion: "A", turno: "Matutino" }
   ];
 
+  const MESES_EN = {
+    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+  };
+
   window.registrosEsposa = window.registrosEsposa || [];
   window.opcionesAsignadasEsposa = window.opcionesAsignadasEsposa || [];
   window.logosPdfEsposa = window.logosPdfEsposa || { izq: "", der: "" };
@@ -15942,6 +15947,87 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       .trim()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function dosDigitos(n) {
+    const num = Number(n);
+    return num < 10 ? "0" + num : String(num);
+  }
+
+  // Convierte YYYY-MM-DD, DD/MM/YYYY o cadenas Date de Sheets ("Sat Dec 20 2014 00:00:00 GMT-0600...")
+  // en un objeto { anio, mes (0-11), dia } sin desfase por zona horaria
+  function parsearFechaPartes(valor) {
+    if (!valor) return null;
+
+    if (valor instanceof Date && !isNaN(valor.getTime())) {
+      return {
+        anio: valor.getFullYear(),
+        mes: valor.getMonth(),
+        dia: valor.getDate()
+      };
+    }
+
+    const str = String(valor).trim();
+    if (!str) return null;
+
+    // 1. YYYY-MM-DD o YYYY/MM/DD (con o sin hora ISO)
+    const matchIso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|T|\s)/);
+    if (matchIso) {
+      return {
+        anio: Number(matchIso[1]),
+        mes: Number(matchIso[2]) - 1,
+        dia: Number(matchIso[3])
+      };
+    }
+
+    // 2. DD/MM/YYYY o DD-MM-YYYY
+    const matchDmy = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+    if (matchDmy) {
+      return {
+        anio: Number(matchDmy[3]),
+        mes: Number(matchDmy[2]) - 1,
+        dia: Number(matchDmy[1])
+      };
+    }
+
+    // 3. Formato JS/Sheets tipo "Sat Dec 20 2014 00:00:00 GMT-0600 (hora estándar central)"
+    const matchJsDate = str.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/);
+    if (matchJsDate) {
+      const mesIdx = MESES_EN[matchJsDate[1].toLowerCase()];
+      if (mesIdx !== undefined) {
+        return {
+          anio: Number(matchJsDate[3]),
+          mes: mesIdx,
+          dia: Number(matchJsDate[2])
+        };
+      }
+    }
+
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      return {
+        anio: d.getFullYear(),
+        mes: d.getMonth(),
+        dia: d.getDate()
+      };
+    }
+
+    return null;
+  }
+
+  // Devuelve la fecha en formato día/mes/año (dd/mm/aaaa)
+  function formatearFechaDiaMesAnio(valor) {
+    if (!valor) return "";
+    const partes = parsearFechaPartes(valor);
+    if (!partes) return String(valor).trim();
+    return `${dosDigitos(partes.dia)}/${dosDigitos(partes.mes + 1)}/${partes.anio}`;
+  }
+
+  // Devuelve la fecha en formato YYYY-MM-DD para el <input type="date">
+  function fechaAInputDate(valor) {
+    const partes = parsearFechaPartes(valor);
+    if (!partes) return "";
+    return `${partes.anio}-${dosDigitos(partes.mes + 1)}-${dosDigitos(partes.dia)}`;
   }
 
   function obtenerUrlApi() {
@@ -16134,14 +16220,10 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
   }
 
   function calcularEdadDesdeFecha(fechaStr) {
-    if (!fechaStr) return "";
-    const partes = String(fechaStr).split("-");
-    let nacimiento;
-    if (partes.length === 3) {
-      nacimiento = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
-    } else {
-      nacimiento = new Date(fechaStr);
-    }
+    const partes = parsearFechaPartes(fechaStr);
+    if (!partes) return "";
+
+    const nacimiento = new Date(partes.anio, partes.mes, partes.dia);
     if (isNaN(nacimiento.getTime())) return "";
 
     const hoy = new Date();
@@ -16503,6 +16585,8 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     const segundoApellido = (document.getElementById("est-segundo-apellido")?.value || "").trim();
     const nieValor = (document.getElementById("est-nie")?.value || "").trim();
     const correoAuto = generarCorreoDesdeNie(nieValor);
+    const fechaNacRaw = (document.getElementById("est-fecha-nac")?.value || "").trim();
+    const fechaNacFmt = formatearFechaDiaMesAnio(fechaNacRaw);
 
     const registro = {
       id: idFinal,
@@ -16520,7 +16604,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       primerApellido: primerApellido,
       segundoApellido: segundoApellido,
       nombreCompleto: construirNombreCompleto(primerNombre, segundoNombre, primerApellido, segundoApellido),
-      fechaNacimiento: (document.getElementById("est-fecha-nac")?.value || "").trim(),
+      fechaNacimiento: fechaNacFmt,
       edad: (document.getElementById("est-edad")?.value || "").trim(),
       sexo: (document.getElementById("est-sexo")?.value || "").trim(),
       correoEstudiante: correoAuto,
@@ -16573,7 +16657,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
     setVal("est-segundo-nombre", reg.segundoNombre);
     setVal("est-primer-apellido", reg.primerApellido);
     setVal("est-segundo-apellido", reg.segundoApellido);
-    setVal("est-fecha-nac", reg.fechaNacimiento);
+    setVal("est-fecha-nac", fechaAInputDate(reg.fechaNacimiento));
     setVal("est-edad", reg.edad || calcularEdadDesdeFecha(reg.fechaNacimiento));
     setVal("est-sexo", reg.sexo);
     setVal("est-correo", reg.correoEstudiante || generarCorreoDesdeNie(reg.nie));
@@ -16667,6 +16751,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
 
     tbody.innerHTML = filtrados.map(r => {
       const nombreEst = r.nombreCompleto || construirNombreCompleto(r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido) || "—";
+      const fechaNacDma = formatearFechaDiaMesAnio(r.fechaNacimiento) || "—";
       const edadCalc = r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—";
       const correoEst = r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—";
       const telPrinFmt = r.telefonoPrincipal ? formatear8Digitos(r.telefonoPrincipal) : "—";
@@ -16683,7 +16768,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
           </td>
           <td style="padding: 8px; font-weight: 700; color: #0f172a; white-space: nowrap;">${escapeHtml(r.nie || "—")}</td>
           <td style="padding: 8px;">${escapeHtml(nombreEst)}</td>
-          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(r.fechaNacimiento || "—")}</td>
+          <td style="padding: 8px; white-space: nowrap;">${escapeHtml(fechaNacDma)}</td>
           <td style="padding: 8px; white-space: nowrap;">${escapeHtml(edadCalc)}</td>
           <td style="padding: 8px; white-space: nowrap;">${escapeHtml(r.sexo || "—")}</td>
           <td style="padding: 8px;">${escapeHtml(correoEst)}</td>
@@ -16792,7 +16877,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       grado: { label: "Grado", render: r => escapeHtml(r.grado || "—") },
       seccion: { label: "Sección", render: r => escapeHtml(r.seccion || "—") },
       turno: { label: "Turno", render: r => escapeHtml(r.turno || "—") },
-      fechaNacimiento: { label: "F. Nac.", render: r => escapeHtml(r.fechaNacimiento || "—") },
+      fechaNacimiento: { label: "F. Nac.", render: r => escapeHtml(formatearFechaDiaMesAnio(r.fechaNacimiento) || "—") },
       edad: { label: "Edad", render: r => escapeHtml(r.edad || calcularEdadDesdeFecha(r.fechaNacimiento) || "—") },
       sexo: { label: "Sexo", render: r => escapeHtml(r.sexo || "—") },
       correoEstudiante: { label: "Correo Estudiante", render: r => escapeHtml(r.correoEstudiante || generarCorreoDesdeNie(r.nie) || "—") },
@@ -16828,7 +16913,7 @@ window.CLAVE_MODULO_ESPOSA = window.CLAVE_MODULO_ESPOSA || "Monitor2026*";
       })
       .join("");
 
-    const fechaEmision = new Date().toLocaleString("es-SV", { dateStyle: "medium", timeStyle: "short" });
+    const fechaEmision = formatearFechaDiaMesAnio(new Date()) + " " + new Date().toLocaleTimeString("es-SV", { hour: "2-digit", minute: "2-digit" });
 
     const htmlDocumento = `<!DOCTYPE html>
 <html lang="es">
