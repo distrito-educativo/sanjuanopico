@@ -11212,7 +11212,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div>
                 </div>
 
-               <!-- Selección de grado, sección, turno y orientación del PDF -->
+                <!-- Selección de grado, sección, turno y orientación del PDF -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px;">
                     <div>
                         <label for="pdf-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
@@ -11249,12 +11249,6 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                     </div>
                 </div>
 
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa(true);" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 0.78rem;">☑️ Todos los campos</button>
-                        <button type="button" onclick="if(window.marcarColumnasPdfEsposa) window.marcarColumnasPdfEsposa('basicos');" style="flex: 1 1 auto; padding: 7px 11px; border: 1px solid #bae6fd; border-radius: 6px; background: #f0f9ff; color: #0369a1; font-weight: 700; cursor: pointer; font-size: 0.78rem;">📋 Solo datos de estudiante</button>
-                    </div>
-                </div>
-
                 <!-- Selección de campos / columnas -->
                 <div>
                     <div style="font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 6px;">Campos que llevará el informe en PDF:</div>
@@ -11281,6 +11275,103 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                 </div>
 
                 <div id="msg-pdf-esposa" style="min-height: 18px; margin-top: 10px; font-size: 0.84rem; font-weight: 700; color: #b91c1c;"></div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- CENTRO DE FORMATOS Y DOCUMENTOS DE AULA (BASE PARA VALIDAR) -->
+            <!-- ========================================================= -->
+            <div id="panel-formatos-esposa" style="margin-top: 22px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <div>
+                        <h4 style="margin: 0; font-size: 1rem; color: #0f2e50;">🗂️ Formatos y Documentos del Aula (Propuesta Base)</h4>
+                        <p style="margin: 3px 0 0 0; font-size: 0.82rem; color: #475569;">
+                            Selecciona el formato, el grupo o estudiante y genera una vista previa base para validar el diseño antes de incorporar los formatos definitivos.
+                        </p>
+                    </div>
+                    <span id="badge-estado-formatos-esposa" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;">
+                        Estructura base · Pendiente de plantillas finales
+                    </span>
+                </div>
+
+                <!-- Fila 1: Selección de formato, grado, sección y turno -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                    <div>
+                        <label for="fmt-sel-tipo" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Tipo de formato</label>
+                        <select id="fmt-sel-tipo" onchange="if(window.cambiarTipoFormatoEsposa) window.cambiarTipoFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0f2e50; box-sizing: border-box;">
+                            <option value="asistencia_clases">📋 Formato de asistencia a clases</option>
+                            <option value="cuadro_actividades">🗓️ Formato de cuadro de actividades</option>
+                            <option value="consentimiento_informado">✍️ Formato de Consentimiento informado</option>
+                            <option value="lectoescritura">📖 Caracterización de lecto-escritura</option>
+                            <option value="otro_formato">🧩 Otro formato (por definir)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-sel-grado" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Grado</label>
+                        <select id="fmt-sel-grado" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los grados</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-sel-seccion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Sección</label>
+                        <select id="fmt-sel-seccion" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todas las secciones</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-sel-turno" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Turno</label>
+                        <select id="fmt-sel-turno" onchange="if(window.actualizarOpcionesFormatoEsposa) window.actualizarOpcionesFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los turnos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Fila 2: Estudiante (cuando aplique), etapa/periodo, orientación y acciones -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; align-items: end; margin-bottom: 12px;">
+                    <div id="fmt-wrap-estudiante">
+                        <label for="fmt-sel-estudiante" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Estudiante (para formatos individuales)</label>
+                        <select id="fmt-sel-estudiante" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                            <option value="">Todos los estudiantes filtrados</option>
+                        </select>
+                    </div>
+
+                    <div id="fmt-wrap-etapa" style="display: none;">
+                        <label for="fmt-sel-etapa" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Etapa de caracterización</label>
+                        <select id="fmt-sel-etapa" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+                            <option value="Inicial">Inicial</option>
+                            <option value="Intermedia">Intermedia</option>
+                            <option value="Final">Final</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fmt-periodo-referencia" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Fecha / Mes / Actividad (opcional)</label>
+                        <input type="text" id="fmt-periodo-referencia" oninput="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" placeholder="Ej. Diciembre 2026 / Salida / Actividad..." style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label for="fmt-orientacion" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 3px;">Orientación de hoja</label>
+                        <select id="fmt-orientacion" onchange="if(window.actualizarResumenFormatoEsposa) window.actualizarResumenFormatoEsposa();" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; font-size: 0.84rem; font-weight: 700; color: #0369a1; box-sizing: border-box;">
+                            <option value="portrait">↕ Vertical</option>
+                            <option value="landscape">↔ Horizontal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Resumen dinámico de validación para mostrar a tu esposa -->
+                <div id="fmt-resumen-esposa" style="background: #ffffff; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: #334155; margin-bottom: 12px;">
+                    Selecciona un formato para revisar el alcance y los datos disponibles desde la base de datos.
+                </div>
+
+                <!-- Botones de acción -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                    <button type="button" onclick="if(window.imprimirFormatoBaseEsposa) window.imprimirFormatoBaseEsposa();" style="padding: 9px 16px; border: none; border-radius: 8px; background: #0f2e50; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 0.86rem;">
+                        🖨️ Generar / Imprimir Borrador Base
+                    </button>
+                    <span id="msg-formatos-esposa" style="font-size: 0.82rem; font-weight: 700; color: #b91c1c;"></span>
+                </div>
             </div>
         </div>
     </div>
