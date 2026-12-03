@@ -11080,6 +11080,11 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                         <label for="resp-persona-retiro" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Persona autorizada a retirar al menor *</label>
                         <input type="text" id="resp-persona-retiro" required placeholder="Nombre completo" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
                     </div>
+
+                    <div>
+                        <label for="est-direccion" style="display: block; font-size: 0.84rem; font-weight: 700; color: #1e293b; margin-bottom: 4px;">Dirección</label>
+                        <input type="text" id="est-direccion" name="direccion" placeholder="Ej. Cantón San José La Ceiba, pasaje / casa..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    </div>
                 </div>
 
                 <div id="msg-form-esposa" style="min-height: 20px; margin-bottom: 10px; font-size: 0.88rem; font-weight: 700; color: #0f766e;"></div>
@@ -11125,12 +11130,13 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                                 <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Tel. WhatsApp / Alt.</th>
                                 <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Correo Resp.</th>
                                 <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Autorizado Retiro</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Dirección</th>
                                 <th style="padding: 8px; border-bottom: 2px solid #cbd5e1;">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="cuerpo-tabla-esposa">
                             <tr>
-                                <td colspan="12" style="padding: 14px; text-align: center; color: #64748b;">Aún no hay registros ingresados.</td>
+                                <td colspan="13" style="padding: 14px; text-align: center; color: #64748b;">Aún no hay registros ingresados.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -11250,6 +11256,7 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="telefonos" checked> Teléfonos</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="correoResponsable"> Correo responsable</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="personaAutorizadaRetiro" checked> Autorizado retiro</label>
+                        <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="direccion"> Dirección</label>
                         <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"><input type="checkbox" class="chk-campo-pdf-esposa" value="firma"> Firma</label>
                     </div>
                 </div>
@@ -11263,7 +11270,6 @@ Se envían orientaciones para ejecutar el proceso.">✅ Nueva estrategia de aten
 <!-- ========================================== -->
 <!-- FIN MODULO ESPOSA -->
 <!-- ========================================== -->
-
                     </div> <!-- CIERRE DEL DASHBOARD MENU -->
 
 
