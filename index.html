@@ -18410,6 +18410,8 @@ function reproducirShort(idContenedor, idVideo) {
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
     let menuAbiertoKey = null;
+    let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
+    let paginaAct = 1;
 
     function calcularAnioSiguientePorDefecto() {
         return String(new Date().getFullYear() + 1);
@@ -18537,6 +18539,45 @@ function reproducirShort(idContenedor, idVideo) {
         fechaEl.addEventListener('change', () => window.pea2027SyncAnio(false));
         fechaEl.addEventListener('input', () => window.pea2027SyncAnio(false));
     }
+
+    function asegurarBarraPaginacionActividades() {
+        const panel = document.getElementById('pea-panel-actividades');
+        const wrap = panel?.querySelector('.pea2027-table-wrap');
+        if (!panel || !wrap || document.getElementById('pea-act-pager')) return;
+
+        const pager = document.createElement('div');
+        pager.id = 'pea-act-pager';
+        pager.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.85rem;';
+        pager.innerHTML = `
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label for="pea-act-block-size" style="font-weight:700;color:#0A2540;">Ver en bloques:</label>
+                <select id="pea-act-block-size" onchange="window.pea2027CambiarBloqueAct(this.value)" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-weight:600;">
+                    <option value="5">5 filas</option>
+                    <option value="10" selected>10 filas</option>
+                    <option value="15">15 filas</option>
+                    <option value="ALL">Todas</option>
+                </select>
+                <span id="pea-act-range" style="color:#475569;font-weight:600;"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" id="pea-act-prev" class="pea2027-btn pea2027-btn-muted" style="padding:5px 10px;font-size:0.82rem;" onclick="window.pea2027IrPaginaAct(paginaAct - 1)">← Anterior</button>
+                <span id="pea-act-page-info" style="font-weight:700;color:#0A2540;padding:0 6px;">Pág. 1 / 1</span>
+                <button type="button" id="pea-act-next" class="pea2027-btn pea2027-btn-muted" style="padding:5px 10px;font-size:0.82rem;" onclick="window.pea2027IrPaginaAct(paginaAct + 1)">Siguiente →</button>
+            </div>
+        `;
+        wrap.parentElement.insertBefore(pager, wrap);
+    }
+
+    window.pea2027CambiarBloqueAct = function (val) {
+        tamanoBloqueAct = val === 'ALL' ? 'ALL' : Math.max(1, parseInt(val, 10) || 10);
+        paginaAct = 1;
+        window.pea2027RenderActividades();
+    };
+
+    window.pea2027IrPaginaAct = function (nuevaPag) {
+        paginaAct = Math.max(1, parseInt(nuevaPag, 10) || 1);
+        window.pea2027RenderActividades();
+    };
 
     window.pea2027SyncAnio = function (manual) {
         const anioEl = document.getElementById('pea-anio');
@@ -18694,15 +18735,26 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     window.pea2027RenderActividades = function () {
+        asegurarBarraPaginacionActividades();
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
         const filas = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx));
         estadoActual.actividades[rubro] = filas;
         const tbody = document.getElementById('pea-tbody-actividades');
         if (!tbody) return;
-        let total = 0;
 
-        tbody.innerHTML = filas.map((r, i) => {
-            total += parseFloat(r.costo || 0) || 0;
+        const total = filas.reduce((acc, r) => acc + (parseFloat(r.costo || 0) || 0), 0);
+        const totalFilas = filas.length;
+        const tam = tamanoBloqueAct === 'ALL' ? Math.max(1, totalFilas) : tamanoBloqueAct;
+        const totalPaginas = Math.max(1, Math.ceil(totalFilas / tam));
+        if (paginaAct > totalPaginas) paginaAct = totalPaginas;
+        if (paginaAct < 1) paginaAct = 1;
+
+        const inicioIdx = tamanoBloqueAct === 'ALL' ? 0 : (paginaAct - 1) * tam;
+        const finIdx = tamanoBloqueAct === 'ALL' ? totalFilas : Math.min(totalFilas, inicioIdx + tam);
+        const filasVisibles = filas.slice(inicioIdx, finIdx);
+
+        tbody.innerHTML = filasVisibles.map((r, offset) => {
+            const i = inicioIdx + offset;
             const key = `${rubro}-${i}`;
             const radioName = `pea-act-radio-${rubro}-${i}`;
             const seleccionadaActual = (r.seleccionadas && r.seleccionadas[0]) || '';
@@ -18764,6 +18816,22 @@ function reproducirShort(idContenedor, idVideo) {
 
         const totEl = document.getElementById('pea-total-rubro');
         if (totEl) totEl.textContent = total.toFixed(2);
+
+        const rangeEl = document.getElementById('pea-act-range');
+        const pageInfoEl = document.getElementById('pea-act-page-info');
+        const prevBtn = document.getElementById('pea-act-prev');
+        const nextBtn = document.getElementById('pea-act-next');
+        const sizeSel = document.getElementById('pea-act-block-size');
+
+        if (sizeSel) sizeSel.value = String(tamanoBloqueAct);
+        if (rangeEl) {
+            rangeEl.textContent = totalFilas
+                ? `Mostrando ${inicioIdx + 1}–${finIdx} de ${totalFilas}`
+                : '0 actividades';
+        }
+        if (pageInfoEl) pageInfoEl.textContent = `Pág. ${paginaAct} / ${totalPaginas}`;
+        if (prevBtn) prevBtn.disabled = paginaAct <= 1;
+        if (nextBtn) nextBtn.disabled = paginaAct >= totalPaginas;
     };
 
     window.pea2027AgregarActividad = function () {
@@ -18782,6 +18850,7 @@ function reproducirShort(idContenedor, idVideo) {
             costo: 0, fuente: 'GOES'
         });
         estadoActual.actividades[rubro] = actuales;
+        paginaAct = 1;
         window.pea2027RenderActividades();
     };
 
@@ -18843,6 +18912,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     function pintarDOM(data) {
         estadoActual = Object.assign(crearEstadoVacio(), data || {});
+        paginaAct = 1;
         const id = estadoActual.identificacion;
         const anioCalculado = extraerAnioPEAdeFecha(id.fechaAprobacion);
         anioEditadoManualmente = Boolean(id.anio && (!anioCalculado || id.anio !== anioCalculado));
@@ -19161,48 +19231,13 @@ function reproducirShort(idContenedor, idVideo) {
 <meta charset="utf-8">
 <title>PEA ${anio} — ${esc(id.institucion || id.codigo || 'Documento')}</title>
 <style>
-  @page {
-    size: letter portrait;
-    margin: 1in 0.75in 1in 0.75in;
-  }
-  @page portada {
-    size: letter portrait;
-    margin: 1in 0.75in 1in 0.75in;
-    @bottom-right { content: none; }
-  }
-  @page toc {
-    size: letter portrait;
-    margin: 1in 0.75in 1in 0.75in;
-    @bottom-right { content: none; }
-  }
-  @page content {
-    size: letter portrait;
-    margin: 1in 0.75in 1in 0.75in;
-    @bottom-right {
-      content: counter(page);
-      font-family: Arial, sans-serif;
-      font-size: 10pt;
-      color: #374151;
-    }
-  }
-  @page landscape {
-    size: letter landscape;
-    margin: 0.65in 0.55in 0.65in 0.55in;
-    @bottom-right {
-      content: counter(page);
-      font-family: Arial, sans-serif;
-      font-size: 10pt;
-      color: #374151;
-    }
-  }
-  div.WordSectionLandscape {
-    page: WordSectionLandscape;
-  }
-  @page WordSectionLandscape {
-    size: 11in 8.5in;
-    mso-page-orientation: landscape;
-    margin: 0.65in 0.55in 0.65in 0.55in;
-  }
+  @page { size: letter portrait; margin: 1in 0.75in 1in 0.75in; }
+  @page portada { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: none; } }
+  @page toc { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: none; } }
+  @page content { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #374151; } }
+  @page landscape { size: letter landscape; margin: 0.65in 0.55in 0.65in 0.55in; @bottom-right { content: counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #374151; } }
+  div.WordSectionLandscape { page: WordSectionLandscape; }
+  @page WordSectionLandscape { size: 11in 8.5in; mso-page-orientation: landscape; margin: 0.65in 0.55in 0.65in 0.55in; }
   body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12pt; line-height: 1.5; counter-reset: page 1; }
   .page-portada { page: portada; }
   .page-toc { page: toc; page-break-before: always; break-before: page; counter-reset: page 2; }
@@ -19223,7 +19258,6 @@ function reproducirShort(idContenedor, idVideo) {
   .sig-inner { width: 100%; border-collapse: collapse; }
   .center { text-align: center; }
   .firma-linea { display: inline-block; width: 112px; border-bottom: 1px solid #111827; height: 12px; }
-
   .toc-h1 { color: #2b547e; font-size: 16pt; font-weight: 700; margin: 0 0 14px; text-align: left; }
   .toc-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
   .toc-row td { padding: 4px 0; vertical-align: baseline; }
@@ -19231,96 +19265,16 @@ function reproducirShort(idContenedor, idVideo) {
   .toc-dots { width: 100%; border-bottom: 1px dotted #64748b; height: 0.7em; }
   .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
   .toc-note { margin-top: 14px; font-size: 9.5pt; color: #64748b; }
-
-  .apa-h1 {
-    font-family: Arial, sans-serif;
-    font-size: 12pt;
-    font-weight: 700;
-    text-align: left;
-    color: #111827;
-    border-bottom: 1px solid #64748b;
-    padding-bottom: 6pt;
-    margin: 0 0 12pt 0;
-    page-break-after: avoid;
-    break-after: avoid;
-  }
-  .apa-h2 {
-    font-family: Arial, sans-serif;
-    font-size: 12pt;
-    font-weight: 700;
-    text-align: left;
-    color: #111827;
-    margin: 14pt 0 6pt 0;
-    page-break-after: avoid;
-    break-after: avoid;
-  }
-  .apa-p {
-    font-family: Arial, sans-serif;
-    font-size: 12pt;
-    line-height: 1.5;
-    text-indent: 0.5in;
-    text-align: justify;
-    margin: 0 0 12pt 0;
-    color: #111827;
-  }
-  .apa-list {
-    font-family: Arial, sans-serif;
-    font-size: 12pt;
-    line-height: 1.5;
-    margin: 0 0 12pt 0;
-    padding-left: 0.85in;
-    text-align: justify;
-    color: #111827;
-  }
+  .apa-h1 { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #111827; border-bottom: 1px solid #64748b; padding-bottom: 6pt; margin: 0 0 12pt 0; page-break-after: avoid; break-after: avoid; }
+  .apa-h2 { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #111827; margin: 14pt 0 6pt 0; page-break-after: avoid; break-after: avoid; }
+  .apa-p { font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5; text-indent: 0.5in; text-align: justify; margin: 0 0 12pt 0; color: #111827; }
+  .apa-list { font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5; margin: 0 0 12pt 0; padding-left: 0.85in; text-align: justify; color: #111827; }
   .apa-list li { margin-bottom: 8pt; }
-
-  .intro-section {
-    min-height: 8.6in;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .intro-body {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .intro-p {
-    font-family: Arial, sans-serif;
-    font-size: 12pt;
-    line-height: 1.5;
-    margin: 6pt 0 6pt 0;
-    padding: 4pt 0;
-    text-indent: 0.5in;
-    text-align: justify;
-    color: #111827;
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-
-  .sec-h2 {
-    font-family: Arial, sans-serif;
-    font-size: 12pt;
-    font-weight: 700;
-    text-align: left;
-    color: #0A2540;
-    border-bottom: 1.5px solid #0A2540;
-    padding-bottom: 3pt;
-    margin: 18pt 0 8pt;
-    page-break-after: avoid;
-    break-after: avoid;
-  }
-  .sub-h {
-    font-family: Arial, sans-serif;
-    font-size: 12pt;
-    font-weight: 700;
-    text-align: left;
-    color: #1e293b;
-    margin: 12pt 0 6pt;
-    page-break-after: avoid;
-    break-after: avoid;
-  }
+  .intro-section { min-height: 8.6in; display: flex; flex-direction: column; justify-content: space-between; }
+  .intro-body { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; }
+  .intro-p { font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5; margin: 6pt 0 6pt 0; padding: 4pt 0; text-indent: 0.5in; text-align: justify; color: #111827; page-break-inside: avoid; break-inside: avoid; }
+  .sec-h2 { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #0A2540; border-bottom: 1.5px solid #0A2540; padding-bottom: 3pt; margin: 18pt 0 8pt; page-break-after: avoid; break-after: avoid; }
+  .sub-h { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #1e293b; margin: 12pt 0 6pt; page-break-after: avoid; break-after: avoid; }
   .sec-block { page-break-inside: avoid; break-inside: avoid; }
   .p-text { white-space: pre-wrap; line-height: 1.5; font-size: 12pt; margin: 0 0 12pt; }
   .muted { color: #64748b; font-style: italic; font-size: 11pt; }
@@ -19336,18 +19290,11 @@ function reproducirShort(idContenedor, idVideo) {
 </style>
 </head>
 <body>
-  <!-- PÁGINA 1: PORTADA -->
   <section id="sec-portada" class="page-portada">
     <table class="hdr">
       <tr>
         <td rowspan="2" class="logo-cell">
-          <img src="${esc(LOGO_MINEDUCYT_SRC)}"
-               width="210"
-               height="64"
-               referrerpolicy="no-referrer"
-               alt="Gobierno de El Salvador - Ministerio de Educación, Ciencia y Tecnología"
-               class="logo-img"
-               onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <img src="${esc(LOGO_MINEDUCYT_SRC)}" width="210" height="64" referrerpolicy="no-referrer" alt="Gobierno de El Salvador - Ministerio de Educación, Ciencia y Tecnología" class="logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
           <span style="display:none;font-weight:700;font-size:8pt;line-height:1.2;">GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA</span>
         </td>
         <td rowspan="2" style="width:33%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
@@ -19397,24 +19344,17 @@ function reproducirShort(idContenedor, idVideo) {
     </table>
   </section>
 
-  <!-- PÁGINA 2: TABLA DE CONTENIDO -->
   <section id="sec-toc" class="page-toc">
     <h1 class="toc-h1">Tabla de contenido</h1>
     <table class="toc-table">${tocRows}</table>
     <p class="toc-note">Numeración calculada según el contenido registrado. Si abres el archivo en Word, puedes actualizar campos si realizas ediciones manuales.</p>
   </section>
 
-  <!-- PÁGINA 3: INTRODUCCIÓN -->
   <section id="sec-intro" class="page-break page-content intro-section">
-    <div>
-      <h2 class="apa-h1">Introducción</h2>
-    </div>
-    <div class="intro-body">
-      ${renderIntroduccionHTML(doc.marco?.introduccion, anio)}
-    </div>
+    <div><h2 class="apa-h1">Introducción</h2></div>
+    <div class="intro-body">${renderIntroduccionHTML(doc.marco?.introduccion, anio)}</div>
   </section>
 
-  <!-- PÁGINA 4: OBJETIVOS (EXCLUSIVA) -->
   <section id="sec-objetivos" class="page-break page-content">
     <h2 class="apa-h1">Objetivos</h2>
     <div id="sec-obj-general" class="sec-block">
@@ -19427,13 +19367,11 @@ function reproducirShort(idContenedor, idVideo) {
     </div>
   </section>
 
-  <!-- PÁGINA 5: METAS (EXCLUSIVA) -->
   <section id="sec-metas" class="page-break page-content">
     <h2 class="apa-h1">Metas</h2>
     ${renderMetasHTML(doc.marco?.metas, anio)}
   </section>
 
-  <!-- SECCIONES HORIZONTALES (LANDSCAPE): FINANCIERA, ADMINISTRATIVA Y PEDAGÓGICA -->
   ${wordSectionOpen}
   <section id="sec-act-fin" class="page-landscape">
     <h2 class="sec-h2">Actividades Financieras</h2>
@@ -19617,6 +19555,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     document.addEventListener('DOMContentLoaded', () => {
         asegurarCampoAnio();
+        asegurarBarraPaginacionActividades();
         poblarDatalistCodigos();
         pintarDOM(crearEstadoVacio());
         refrescarSelect();
