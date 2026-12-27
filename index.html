@@ -10365,7 +10365,7 @@
 <!-- ========================================== -->
 
 <!-- ========================================== -->
-<!-- PESTAÑA PLEGABLE: CREAR PEA 2027           -->
+<!-- PESTAÑA PLEGABLE: CREADOR DE PEA           -->
 <!-- ========================================== -->
 <style>
     .pea2027-accordion {
@@ -10443,7 +10443,30 @@
         background: #ffffff;
         font-family: inherit;
     }
+    .pea2027-field input[readonly] {
+        background: #f1f5f9;
+        color: #475569;
+        cursor: not-allowed;
+    }
     .pea2027-field textarea { min-height: 84px; resize: vertical; }
+    .pea2027-firmas-box {
+        margin-top: 10px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px;
+    }
+    .pea2027-firmas-title {
+        margin: 0 0 4px;
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: #0A2540;
+    }
+    .pea2027-firmas-sub {
+        margin: 0 0 12px;
+        font-size: 0.82rem;
+        color: #64748b;
+    }
     .pea2027-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; }
     .pea2027-table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.85rem; }
     .pea2027-table th, .pea2027-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
@@ -10463,11 +10486,11 @@
     }
 </style>
 
-<section class="pea2027-accordion" id="modulo-pea-2027" aria-label="Crear Plan Escolar Anual 2027">
+<section class="pea2027-accordion" id="modulo-pea-2027" aria-label="Creador de PEA">
     <button type="button" class="pea2027-toggle" id="pea2027-toggle-btn" aria-expanded="false" aria-controls="pea2027-body" onclick="window.pea2027Toggle()">
         <div>
-            <h3 class="pea2027-toggle-title">🏛️ Crear PEA 2027 — Plan Escolar Anual</h3>
-            <p class="pea2027-toggle-sub">Haz clic para desplegar el formulario institucional (MINEDUCYT · Distrito LL-12 · La Libertad Centro).</p>
+            <h3 class="pea2027-toggle-title">🏛️ CREADOR DE PEA</h3>
+            <p class="pea2027-toggle-sub">Haz clic para desplegar el formulario institucional (MINEDUCYT · Distrito San Juan Opico · La Libertad Centro).</p>
         </div>
         <div class="pea2027-toggle-right">
             <span class="pea2027-badge" id="pea2027-estado-pill">Plegado</span>
@@ -10477,7 +10500,7 @@
 
     <div class="pea2027-body" id="pea2027-body">
         <div class="pea2027-header">
-            <div><p style="margin:0;color:#64748b;font-size:0.9rem;">Instrumento de gestión operativa, financiera, organizativa y pedagógica.</p></div>
+            <div><p style="margin:0;color:#64748b;font-size:0.9rem;">CREADOR DE PEA — Plan Escolar Anual 2027 (gestión operativa, financiera, organizativa y pedagógica).</p></div>
             <div class="pea2027-field" style="min-width:240px;margin:0;">
                 <label for="pea2027-select-guardado">Borradores guardados</label>
                 <select id="pea2027-select-guardado" onchange="window.pea2027CargarSeleccion()">
@@ -10498,23 +10521,34 @@
             <div class="pea2027-grid">
                 <div class="pea2027-field">
                     <label for="pea-codigo">Código de Infraestructura</label>
-                    <input id="pea-codigo" placeholder="Ej. 11031" list="pea-codigos-datalist" oninput="window.pea2027BuscarPorCodigo()" onblur="window.pea2027BuscarPorCodigo()">
+                    <input id="pea-codigo" placeholder="Ej. 10130" list="pea-codigos-datalist" oninput="window.pea2027BuscarPorCodigo()" onblur="window.pea2027BuscarPorCodigo()">
                     <datalist id="pea-codigos-datalist"></datalist>
                 </div>
                 <div class="pea2027-field"><label for="pea-institucion">Institución Educativa</label><input id="pea-institucion" placeholder="Se autocompleta con el código"></div>
                 <div class="pea2027-field"><label for="pea-modalidad">Modalidad</label><input id="pea-modalidad" value="CDE"></div>
                 <div class="pea2027-field"><label for="pea-fecha-aprobacion">Fecha de aprobación</label><input type="date" id="pea-fecha-aprobacion"></div>
-                <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="LL-12"></div>
+                <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="San Juan Opico" readonly tabindex="-1"></div>
                 <div class="pea2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
                 <div class="pea2027-field"><label for="pea-direccion">Dirección</label><input id="pea-direccion" placeholder="Dirección de la institución"></div>
                 <div class="pea2027-field"><label for="pea-paginas">Páginas</label><input id="pea-paginas" placeholder="Ej. 38"></div>
-                <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Nombre completo"></div>
-                <div class="pea2027-field"><label for="pea-telefono">Teléfono</label><input id="pea-telefono" placeholder="0000-0000"></div>
+                <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Se autocompleta desde la BD"></div>
+                <div class="pea2027-field"><label for="pea-telefono">Teléfono</label><input id="pea-telefono" placeholder="Se autocompleta desde la BD"></div>
                 <div class="pea2027-field"><label for="pea-monitor">VoBo Monitor Educativo</label><input id="pea-monitor" value="Licdo. José Danilo Artiga Pérez"></div>
             </div>
-            <div class="pea2027-field">
-                <label for="pea-miembros-cde">Miembros de la modalidad que autorizan (Presidente, Tesorera, Consejales)</label>
-                <textarea id="pea-miembros-cde" placeholder="Nombres y cargos de los integrantes del organismo que autorizan el PEA 2027..."></textarea>
+
+            <div class="pea2027-firmas-box">
+                <p class="pea2027-firmas-title">Miembros de la modalidad que autorizan</p>
+                <p class="pea2027-firmas-sub">Completa únicamente los nombres que correspondan; no es obligatorio llenar todos los cargos.</p>
+                <div class="pea2027-grid" style="margin-bottom:0;">
+                    <div class="pea2027-field"><label for="firma-presidente">Presidente del Organismo</label><input id="firma-presidente" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-tesorera">Tesorera/o Propietaria/o</label><input id="firma-tesorera" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-docente">Consejal Propietaria/o Docente</label><input id="firma-docente" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-secretaria">Secretaria Propietaria</label><input id="firma-secretaria" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-padre">Consejal Propietaria/o Padre/Madre de Familia</label><input id="firma-padre" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-madre">Consejal Propietaria/o Madre/Padre de Familia</label><input id="firma-madre" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-alumno">Consejal Propietario/a Alumno/a</label><input id="firma-alumno" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-alumna">Consejal Propietaria/o Alumna/o</label><input id="firma-alumna" placeholder="Nombre completo (opcional)"></div>
+                </div>
             </div>
         </div>
 
@@ -10607,7 +10641,7 @@
         <div class="pea2027-status" id="pea2027-status" role="status"></div>
     </div>
 </section>
-<!-- FIN PESTAÑA PLEGABLE: CREAR PEA 2027 -->
+<!-- FIN PESTAÑA PLEGABLE: CREADOR DE PEA -->
 
 <!-- DIRECTORIO DDE LA LIBERTAD -->
 <div class="dde-container-box">
@@ -18183,20 +18217,31 @@ function reproducirShort(idContenedor, idVideo) {
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
+    const DISTRITO_FIJO = 'San Juan Opico';
     const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
 
-    // Base local de centros (agrega aquí los códigos y datos oficiales del distrito)
+    // Base local de centros (agrega aquí los códigos, director/a y teléfono del distrito)
     const BASE_CE_DISTRITO = {
         '11031': {
             institucion: 'Centro Escolar Gustavo Vides Valdés',
             modalidad: 'CDE',
-            distrito: 'LL-12',
             municipio: 'La Libertad Centro',
             direccion: 'San Juan Opico, La Libertad',
             director: '',
             telefono: ''
         }
     };
+
+    const CARGOS_FIRMA = [
+        { key: 'presidente', id: 'firma-presidente', cargo: 'Presidente del Organismo' },
+        { key: 'tesorera', id: 'firma-tesorera', cargo: 'Tesorera/o Propietaria/o' },
+        { key: 'docente', id: 'firma-docente', cargo: 'Consejal Propietaria/o Docente' },
+        { key: 'secretaria', id: 'firma-secretaria', cargo: 'Secretaria Propietaria' },
+        { key: 'padre', id: 'firma-padre', cargo: 'Consejal Propietaria/o Padre/Madre de Familia' },
+        { key: 'madre', id: 'firma-madre', cargo: 'Consejal Propietaria/o Madre/Padre de Familia' },
+        { key: 'alumno', id: 'firma-alumno', cargo: 'Consejal Propietario/a Alumno/a' },
+        { key: 'alumna', id: 'firma-alumna', cargo: 'Consejal Propietaria/o Alumna/o' }
+    ];
 
     let estadoActual = crearEstadoVacio();
 
@@ -18205,9 +18250,13 @@ function reproducirShort(idContenedor, idVideo) {
             id: '',
             identificacion: {
                 codigo: '', institucion: '', modalidad: 'CDE', fechaAprobacion: '',
-                distrito: 'LL-12', municipio: 'La Libertad Centro', direccion: '',
+                distrito: DISTRITO_FIJO, municipio: 'La Libertad Centro', direccion: '',
                 paginas: '', director: '', telefono: '',
-                monitor: 'Licdo. José Danilo Artiga Pérez', miembrosCde: ''
+                monitor: 'Licdo. José Danilo Artiga Pérez',
+                firmas: {
+                    presidente: '', tesorera: '', docente: '', secretaria: '',
+                    padre: '', madre: '', alumno: '', alumna: ''
+                }
             },
             marco: {
                 introduccion: 'Planificación anual operativa 2027 alineada con Acuerdo 15-1404, reforma integral Mi Nueva Escuela y Ley Crecer Juntos.',
@@ -18229,6 +18278,11 @@ function reproducirShort(idContenedor, idVideo) {
     function escribirLista(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
     function setStatus(msg) { const el = document.getElementById('pea2027-status'); if (el) el.textContent = msg; }
 
+    function forzarDistritoFijo() {
+        const el = document.getElementById('pea-distrito');
+        if (el) el.value = DISTRITO_FIJO;
+    }
+
     function poblarDatalistCodigos() {
         const dl = document.getElementById('pea-codigos-datalist');
         if (!dl) return;
@@ -18239,10 +18293,10 @@ function reproducirShort(idContenedor, idVideo) {
 
     function aplicarDatosCE(codigo, info) {
         if (!info) return;
-        setV('pea-institucion', info.institucion);
+        if (info.institucion) setV('pea-institucion', info.institucion);
         setV('pea-modalidad', info.modalidad || 'CDE');
-        setV('pea-distrito', info.distrito || 'LL-12');
-        setV('pea-municipio', info.municipio || 'La Libertad Centro');
+        forzarDistritoFijo();
+        if (info.municipio) setV('pea-municipio', info.municipio);
         if (info.direccion) setV('pea-direccion', info.direccion);
         if (info.director) setV('pea-director', info.director);
         if (info.telefono) setV('pea-telefono', info.telefono);
@@ -18250,6 +18304,7 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     window.pea2027BuscarPorCodigo = async function () {
+        forzarDistritoFijo();
         const codigo = v('pea-codigo');
         if (!codigo) return;
 
@@ -18264,7 +18319,7 @@ function reproducirShort(idContenedor, idVideo) {
                 if (res.ok) {
                     const data = await res.json();
                     const info = data?.centro || data?.[codigo];
-                    if (info && info.institucion) {
+                    if (info && (info.institucion || info.director || info.telefono)) {
                         BASE_CE_DISTRITO[codigo] = info;
                         aplicarDatosCE(codigo, info);
                     }
@@ -18284,6 +18339,7 @@ function reproducirShort(idContenedor, idVideo) {
         box.classList.toggle('is-open', nextOpen);
         btn.setAttribute('aria-expanded', String(nextOpen));
         if (pill) pill.textContent = nextOpen ? 'Desplegado' : 'Plegado';
+        forzarDistritoFijo();
     };
 
     window.pea2027Tab = function (tab) {
@@ -18346,12 +18402,16 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     function recolectarDOM() {
+        forzarDistritoFijo();
         const checks = Array.from(document.querySelectorAll('.pea-anexo-chk:checked')).map(c => c.value);
+        const firmas = {};
+        CARGOS_FIRMA.forEach(c => { firmas[c.key] = v(c.id); });
+
         estadoActual.identificacion = {
             codigo: v('pea-codigo'), institucion: v('pea-institucion'), modalidad: v('pea-modalidad'),
-            fechaAprobacion: v('pea-fecha-aprobacion'), distrito: v('pea-distrito'), municipio: v('pea-municipio'),
+            fechaAprobacion: v('pea-fecha-aprobacion'), distrito: DISTRITO_FIJO, municipio: v('pea-municipio'),
             direccion: v('pea-direccion'), paginas: v('pea-paginas'), director: v('pea-director'),
-            telefono: v('pea-telefono'), monitor: v('pea-monitor'), miembrosCde: v('pea-miembros-cde')
+            telefono: v('pea-telefono'), monitor: v('pea-monitor'), firmas
         };
         estadoActual.marco = {
             introduccion: v('pea-introduccion'), objGeneral: v('pea-obj-general'),
@@ -18374,9 +18434,12 @@ function reproducirShort(idContenedor, idVideo) {
         estadoActual = Object.assign(crearEstadoVacio(), data || {});
         const id = estadoActual.identificacion;
         setV('pea-codigo', id.codigo); setV('pea-institucion', id.institucion); setV('pea-modalidad', id.modalidad);
-        setV('pea-fecha-aprobacion', id.fechaAprobacion); setV('pea-distrito', id.distrito); setV('pea-municipio', id.municipio);
+        setV('pea-fecha-aprobacion', id.fechaAprobacion); forzarDistritoFijo(); setV('pea-municipio', id.municipio);
         setV('pea-direccion', id.direccion); setV('pea-paginas', id.paginas); setV('pea-director', id.director);
-        setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor); setV('pea-miembros-cde', id.miembrosCde);
+        setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor);
+
+        const firmas = id.firmas || {};
+        CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
 
         const m = estadoActual.marco;
         setV('pea-introduccion', m.introduccion); setV('pea-obj-general', m.objGeneral);
@@ -18433,10 +18496,10 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027ExportarActividadesCSV = function () {
         const doc = recolectarDOM();
-        const rows = [['codigo_ce', 'institucion', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
+        const rows = [['codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
         Object.entries(doc.actividades).forEach(([rubro, arr]) => {
             (arr || []).forEach((r, i) => rows.push([
-                doc.identificacion.codigo, doc.identificacion.institucion, rubro, i + 1,
+                doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
                 r.actividad, r.responsable, r.inicio, r.fin, r.recursos, r.costo || 0, r.fuente
             ]));
         });
