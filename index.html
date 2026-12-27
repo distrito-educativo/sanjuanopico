@@ -18213,6 +18213,7 @@ function reproducirShort(idContenedor, idVideo) {
     const DISTRITO_FIJO = 'San Juan Opico';
     const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
     const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
+    const TEXTO_INTRO_CORTO_RE = /^Planificación anual operativa/i;
 
     const BASE_CE_DISTRITO = {
         '11031': {
@@ -18247,9 +18248,17 @@ function reproducirShort(idContenedor, idVideo) {
             `El presente PEA-${y} denominado Plan Escolar Anual es una planificación de actividades para un plazo de un año escolar, en el que se contemplan los objetivos anuales, sus respectivas metas y las diversas actividades que van destinadas a dar respuesta a las necesidades planteadas en el diagnóstico de las propuestas pedagógicas y de esa forma contribuir al mejoramiento de los aprendizajes durante el presente año.`,
             `Se plantea el desarrollo de diferentes actividades de carácter pedagógico y administrativo con sus respectivos tiempos de ejecución, responsables y los costos estimados para su desarrollo.`,
             `En su elaboración se ha contado con el apoyo de todos los sectores de la comunidad Educativa (Padres/Madres de familia, CDE, estudiantes y Consejo de maestros de la institución); cumpliendo de esta manera el involucramiento de todos los protagonistas.`,
-            `Con los recursos financieros provenientes del Presupuesto Escolar, Donaciones, Otros Ingresos, los cuales se administrarán teniendo como base el Acuerdo 15-1404 en los rubros correspondientes, priorizando la inversión para una educación de calidad y mejorar los indicadores educativos, de tal manera que se aplique las acciones contempladas en la reforma integral de Educación “Mi nueva escuela el cual consiste en el desarrollo integral de la comunidad educativa, la transformación curricular para cambiar el método pedagógico de memorizar a un método de razonamiento; reforzar la formación de docentes con las nuevas plataformas digitales, incluir educación física y deporte, así como implementar el conocimiento del inglés y otros idiomas. Son importantes el arte y la cultura, al igual que la inteligencia emocional, vital en este momento de la vida.”`,
+            `Con los recursos financieros provenientes del Presupuesto Escolar, Donaciones, Otros Ingresos, los cuales se administrarán teniendo como base el Acuerdo 15-1404 en los rubros correspondientes, priorizando la inversión para una educación de calidad y mejorar los indicadores educativos, de tal manera que se aplique las acciones contempladas en la reforma integral de Educación “Mi nueva escuela”, el cual consiste en el desarrollo integral de la comunidad educativa, la transformación curricular para cambiar el método pedagógico de memorizar a un método de razonamiento; reforzar la formación de docentes con las nuevas plataformas digitales, incluir educación física y deporte, así como implementar el conocimiento del inglés y otros idiomas. Son importantes el arte y la cultura, al igual que la inteligencia emocional, vital en este momento de la vida.`,
             `Con las acciones descritas en el presente documento y dando cumplimiento al Art. 56 de la Constitución de la República, el cual establece que la educación es un deber del Estado, y como institución que representamos al estado, se debe garantizar el acceso a una Educación de calidad para todos, por ende, esta institución promueve, protege y fomenta una Educación integral.`
         ].join('\n\n');
+    }
+
+    function normalizarIntroduccion(texto, anio) {
+        const limpio = String(texto ?? '').trim();
+        if (!limpio || TEXTO_INTRO_CORTO_RE.test(limpio)) {
+            return construirIntroduccionPorDefecto(anio);
+        }
+        return limpio.replace(/PEA-\d{4}/g, `PEA-${anio}`);
     }
 
     let estadoActual = crearEstadoVacio();
@@ -18325,8 +18334,6 @@ function reproducirShort(idContenedor, idVideo) {
         const fecha = v('pea-fecha-aprobacion');
         const anioCalculado = extraerAnioPEAdeFecha(fecha);
 
-        const anioAnterior = estadoActual?.identificacion?.anio || calcularAnioSiguientePorDefecto();
-
         if (manual) {
             anioEditadoManualmente = true;
         } else if (anioCalculado && anioEl) {
@@ -18339,13 +18346,7 @@ function reproducirShort(idContenedor, idVideo) {
 
         const introEl = document.getElementById('pea-introduccion');
         if (introEl) {
-            const actualIntro = introEl.value || '';
-            const plantillaAnterior = construirIntroduccionPorDefecto(anioAnterior);
-            if (!actualIntro.trim() || actualIntro === plantillaAnterior) {
-                introEl.value = construirIntroduccionPorDefecto(anio);
-            } else if (/PEA-\d{4}/.test(actualIntro)) {
-                introEl.value = actualIntro.replace(/PEA-\d{4}/g, `PEA-${anio}`);
-            }
+            introEl.value = normalizarIntroduccion(introEl.value, anio);
         }
 
         const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
@@ -18501,8 +18502,10 @@ function reproducirShort(idContenedor, idVideo) {
             telefono: v('pea-telefono'), monitor: v('pea-monitor'), firmas
         };
         estadoActual.marco = {
-            introduccion: v('pea-introduccion'), objGeneral: v('pea-obj-general'),
-            objEspecificos: v('pea-obj-especificos'), metas: v('pea-metas')
+            introduccion: normalizarIntroduccion(v('pea-introduccion'), anio),
+            objGeneral: v('pea-obj-general'),
+            objEspecificos: v('pea-obj-especificos'),
+            metas: v('pea-metas')
         };
         estadoActual.presupuesto = {
             ingresos: parseFloat(v('pea-ingresos')) || 0,
@@ -18522,21 +18525,23 @@ function reproducirShort(idContenedor, idVideo) {
         const id = estadoActual.identificacion;
         const anioCalculado = extraerAnioPEAdeFecha(id.fechaAprobacion);
         anioEditadoManualmente = Boolean(id.anio && (!anioCalculado || id.anio !== anioCalculado));
-        setV('pea-anio', id.anio || anioCalculado || calcularAnioSiguientePorDefecto());
+        const anioActual = id.anio || anioCalculado || calcularAnioSiguientePorDefecto();
+
+        setV('pea-anio', anioActual);
         setV('pea-codigo', id.codigo); setV('pea-institucion', id.institucion); setV('pea-modalidad', id.modalidad);
         setV('pea-fecha-aprobacion', id.fechaAprobacion); forzarDistritoFijo(); setV('pea-municipio', id.municipio);
         setV('pea-direccion', id.direccion); setV('pea-paginas', id.paginas); setV('pea-director', id.director);
         setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor);
+
+        const m = estadoActual.marco || {};
+        setV('pea-introduccion', normalizarIntroduccion(m.introduccion, anioActual));
+        setV('pea-obj-general', m.objGeneral);
+        setV('pea-obj-especificos', m.objEspecificos); setV('pea-metas', m.metas);
+
         window.pea2027SyncAnio(anioEditadoManualmente);
 
         const firmas = id.firmas || {};
         CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
-
-        const m = estadoActual.marco;
-        const anioActual = id.anio || anioCalculado || calcularAnioSiguientePorDefecto();
-        setV('pea-introduccion', (m.introduccion && m.introduccion.trim()) ? m.introduccion : construirIntroduccionPorDefecto(anioActual));
-        setV('pea-obj-general', m.objGeneral);
-        setV('pea-obj-especificos', m.objEspecificos); setV('pea-metas', m.metas);
 
         const p = estadoActual.presupuesto;
         setV('pea-ingresos', p.ingresos ?? 0); setV('pea-egresos', p.egresos ?? 0);
@@ -18603,20 +18608,20 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     function renderIntroduccionHTML(texto, anio) {
-    const raw = (texto && texto.trim()) ? texto : construirIntroduccionPorDefecto(anio);
-    const parrafos = raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-    return parrafos.map((p) => {
-        let safe = esc(p)
-            .replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`)
-            .replace(/“+/g, '“')
-            .replace(/”+/g, '”');
-        safe = safe.replace(
-            /(“Mi nueva escuela[^”\n]*”|"Mi nueva escuela[^"\n]*")/g,
-            '<em style="font-style:italic;">$1</em>'
-        );
-        return `<p class="intro-p">${safe}</p>`;
-    }).join('');
-}
+        const raw = normalizarIntroduccion(texto, anio);
+        const parrafos = raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        return parrafos.map((p) => {
+            let safe = esc(p)
+                .replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`)
+                .replace(/“+/g, '“')
+                .replace(/”+/g, '”');
+            safe = safe.replace(
+                /(“Mi nueva escuela”)/g,
+                '<em style="font-style:italic;">$1</em>'
+            );
+            return `<p class="intro-p">${safe}</p>`;
+        }).join('');
+    }
 
     function renderTablaActividadesHTML(filas) {
         if (!filas || !filas.length) {
@@ -18959,32 +18964,43 @@ function reproducirShort(idContenedor, idVideo) {
             doc.write(htmlSinNumeros);
             doc.close();
 
-            requestAnimationFrame(() => {
-                setTimeout(() => {
-                    const pxPorIn = 96;
-                    const altoUtilPx = (11 - 2) * pxPorIn; // Carta 11in - 2in márgenes Moderado
+            const medir = () => {
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        const pxPorIn = 96;
+                        const altoUtilPx = (11 - 2) * pxPorIn; // Carta 11in - 2in márgenes Moderado
 
-                    const portadaEl = doc.getElementById('sec-portada');
-                    const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
-                    const ajustePxExtra = altoUtilPx - portadaHeight;
+                        const portadaEl = doc.getElementById('sec-portada');
+                        const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
+                        const ajustePxExtra = altoUtilPx - portadaHeight;
 
-                    const bodyHeight = doc.body.scrollHeight || altoUtilPx;
-                    const totalPaginas = Math.max(2, Math.ceil(bodyHeight / altoUtilPx));
+                        const bodyHeight = doc.body.scrollHeight || altoUtilPx;
+                        const totalPaginas = Math.max(2, Math.ceil(bodyHeight / altoUtilPx));
 
-                    const mapa = {};
-                    const items = construirItemsTOC(recolectarDOM());
-                    items.forEach((it) => {
-                        const el = doc.getElementById(it.id);
-                        if (el) {
-                            const top = el.getBoundingClientRect().top - doc.body.getBoundingClientRect().top;
-                            mapa[it.id] = Math.max(3, Math.floor(top / altoUtilPx) + 1);
-                        }
-                    });
+                        const mapa = {};
+                        const items = construirItemsTOC(recolectarDOM());
+                        items.forEach((it) => {
+                            const el = doc.getElementById(it.id);
+                            if (el) {
+                                const top = el.getBoundingClientRect().top - doc.body.getBoundingClientRect().top;
+                                mapa[it.id] = Math.max(3, Math.floor(top / altoUtilPx) + 1);
+                            }
+                        });
 
-                    document.body.removeChild(iframe);
-                    resolve({ mapa, totalPaginas, ajustePxExtra });
-                }, 140);
-            });
+                        if (iframe.parentNode) document.body.removeChild(iframe);
+                        resolve({ mapa, totalPaginas, ajustePxExtra });
+                    }, 140);
+                });
+            };
+
+            const img = doc.querySelector('.logo-img');
+            if (img && !img.complete) {
+                img.addEventListener('load', medir, { once: true });
+                img.addEventListener('error', medir, { once: true });
+                setTimeout(medir, 1200);
+            } else {
+                medir();
+            }
         });
     }
 
