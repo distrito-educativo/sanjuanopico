@@ -18235,6 +18235,11 @@ function reproducirShort(idContenedor, idVideo) {
         { key: 'alumna', id: 'firma-alumna', cargo: 'Consejal Propietaria/o Alumna/o' }
     ];
 
+    const MESES_PEDAGOGICOS = [
+        'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre'
+    ];
+
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
 
@@ -18569,7 +18574,64 @@ function reproducirShort(idContenedor, idVideo) {
         setStatus('CSV de actividades exportado.');
     };
 
-    function pea2027ConstruirPortadaHTML() {
+    function renderTablaActividadesHTML(filas) {
+        if (!filas || !filas.length) {
+            return `<p class="muted">Sin actividades registradas en este rubro.</p>`;
+        }
+        let total = 0;
+        const rows = filas.map((r, i) => {
+            const costo = parseFloat(r.costo || 0) || 0;
+            total += costo;
+            return `<tr>
+                <td>${i + 1}</td>
+                <td>${esc(r.actividad || '—')}</td>
+                <td>${esc(r.responsable || '—')}</td>
+                <td>${esc(r.inicio || '—')}</td>
+                <td>${esc(r.fin || '—')}</td>
+                <td>${esc(r.recursos || '—')}</td>
+                <td class="num">$${costo.toFixed(2)}</td>
+                <td>${esc(r.fuente || '—')}</td>
+            </tr>`;
+        }).join('');
+        return `<table class="tbl">
+            <thead>
+                <tr>
+                    <th style="width:42px;">No.</th><th>Actividad</th><th>Responsable</th>
+                    <th style="width:86px;">Inicio</th><th style="width:86px;">Fin</th>
+                    <th style="width:105px;">Recursos</th><th style="width:76px;">Costo</th><th style="width:95px;">Fuente</th>
+                </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr><td colspan="6" style="text-align:right;font-weight:700;">Total rubro</td><td class="num" style="font-weight:700;">$${total.toFixed(2)}</td><td></td></tr></tfoot>
+        </table>`;
+    }
+
+    function construirItemsTOC(doc) {
+        const anexosChecks = doc.anexos?.checks || [];
+        const items = [
+            { id: 'sec-intro', titulo: 'Introducción', nivel: 0 },
+            { id: 'sec-objetivos', titulo: 'Objetivos', nivel: 0 },
+            { id: 'sec-obj-general', titulo: 'General', nivel: 1 },
+            { id: 'sec-obj-especificos', titulo: 'Específicos', nivel: 1 },
+            { id: 'sec-metas', titulo: 'Metas', nivel: 0 },
+            { id: 'sec-act-fin', titulo: 'Actividades Financieras', nivel: 0 },
+            { id: 'sec-act-adm', titulo: 'Actividades Administrativas', nivel: 0 },
+            { id: 'sec-act-ped', titulo: 'Actividades Pedagógicas', nivel: 0 },
+            { id: 'sec-pres-ing', titulo: 'Presupuesto – Ingresos', nivel: 0 },
+            { id: 'sec-pres-egr', titulo: 'Presupuesto - Egresos', nivel: 0 },
+            { id: 'sec-plan-compras', titulo: 'Plan de Compras', nivel: 0 },
+            { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Pagos de Salarios | por persona)', nivel: 0 },
+            { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
+            { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
+            { id: 'sec-anexo-nota', titulo: 'Nota por no poseer otros ingresos', nivel: 1 }
+        ];
+        anexosChecks.forEach((chk, i) => {
+            items.push({ id: `sec-anexo-${i}`, titulo: chk, nivel: 1 });
+        });
+        return items;
+    }
+
+    function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas) {
         const doc = recolectarDOM();
         const id = doc.identificacion || {};
         const anio = esc(id.anio || obtenerAnioPEA());
@@ -18579,6 +18641,8 @@ function reproducirShort(idContenedor, idVideo) {
         const fechaAprob = id.fechaAprobacion
             ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })
             : linea(22);
+
+        const paginasPortada = totalPaginas ? String(totalPaginas) : (id.paginas ? esc(id.paginas) : linea(10));
 
         const miembrosCompletados = CARGOS_FIRMA
             .map((c) => ({ cargo: c.cargo, nombre: (firmas[c.key] || '').trim() }))
@@ -18603,17 +18667,43 @@ function reproducirShort(idContenedor, idVideo) {
             }).join('')
             : `<tr><td style="border:none;padding:18px 8px;text-align:center;color:#6b7280;font-size:8.8pt;">Sin miembros registrados para autorización.</td></tr>`;
 
+        const tocItems = construirItemsTOC(doc);
+        const tocRows = tocItems.map((it) => {
+            const pNum = paginasMap && paginasMap[it.id] ? paginasMap[it.id] : '—';
+            const padLeft = it.nivel ? '22px' : '0px';
+            const weight = it.nivel ? '400' : '600';
+            return `<tr class="toc-row">
+                <td class="toc-title" style="padding-left:${padLeft};font-weight:${weight};">${esc(it.titulo)}</td>
+                <td class="toc-dots"></td>
+                <td class="toc-page" data-toc-id="${esc(it.id)}">${esc(pNum)}</td>
+            </tr>`;
+        }).join('');
+
+        const actFin = doc.actividades?.FINANCIERA || [];
+        const actAdm = doc.actividades?.ADMINISTRATIVA || [];
+        const actPedBloques = MESES_PEDAGOGICOS.map((mes) => {
+            const filas = doc.actividades?.[mes] || [];
+            return `<h3 class="sub-h">${esc(mes)}</h3>${renderTablaActividadesHTML(filas)}`;
+        }).join('');
+
+        const saldo = ((parseFloat(doc.presupuesto?.ingresos) || 0) - (parseFloat(doc.presupuesto?.egresos) || 0)).toFixed(2);
+        const checks = doc.anexos?.checks || [];
+        const anexosHtml = checks.length
+            ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
+            : `<p class="muted">Sin anexos marcados.</p>`;
+
         return `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Portada PEA ${anio}</title>
+<title>PEA ${anio} — ${esc(id.institucion || id.codigo || 'Documento')}</title>
 <style>
   @page {
     size: letter portrait;
     margin: 1in 0.75in 1in 0.75in;
   }
-  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 0; }
+  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5pt; }
+  .page-break { page-break-before: always; break-before: page; }
   .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
   .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
   .title { text-align: center; font-size: 14pt; font-weight: 800; line-height: 1.1; }
@@ -18627,78 +18717,219 @@ function reproducirShort(idContenedor, idVideo) {
   .center { text-align: center; }
   .firma-espacio { padding-top: 14px; margin-bottom: 8px; }
   .firma-linea { display: inline-block; width: 112px; border-bottom: 1px solid #111827; height: 12px; }
+
+  .toc-h1 { color: #2b547e; font-size: 18pt; font-weight: 700; margin: 0 0 14px; }
+  .toc-table { width: 100%; border-collapse: collapse; font-size: 10.2pt; }
+  .toc-row td { padding: 4px 0; vertical-align: baseline; }
+  .toc-title { white-space: nowrap; padding-right: 6px; color: #111827; }
+  .toc-dots { width: 100%; border-bottom: 1px dotted #64748b; height: 0.7em; }
+  .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
+  .toc-note { margin-top: 14px; font-size: 8.5pt; color: #64748b; }
+
+  .sec-h2 { font-size: 13pt; font-weight: 700; color: #0A2540; border-bottom: 1.5px solid #0A2540; padding-bottom: 3px; margin: 18px 0 8px; page-break-after: avoid; break-after: avoid; }
+  .sub-h { font-size: 10.8pt; font-weight: 700; color: #1e293b; margin: 12px 0 6px; page-break-after: avoid; break-after: avoid; }
+  .sec-block { page-break-inside: avoid; break-inside: avoid; }
+  .p-text { white-space: pre-wrap; line-height: 1.45; margin: 0 0 10px; }
+  .muted { color: #64748b; font-style: italic; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 8.6pt; margin-bottom: 12px; }
+  .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
+  .tbl th { background: #f1f5f9; color: #0A2540; }
+  .tbl td.num, .tbl th.num { text-align: right; }
 </style>
 </head>
 <body>
-  <table class="hdr">
-    <tr>
-      <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:8.4pt;line-height:1.2;">
-        GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA
-      </td>
-      <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
-      <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
-    </tr>
-    <tr>
-      <td style="font-size:9pt;">Páginas: ${id.paginas ? esc(id.paginas) : linea(16)}</td>
-    </tr>
-  </table>
-  <div class="meta">
-    <div style="font-size:10.2pt;">Institución Educativa:</div>
-    <div class="inst">${id.institucion ? esc(id.institucion) : linea(42)}</div>
-    <div class="row"><strong>Modalidad</strong><br><strong>${esc(id.modalidad || 'CDE')}</strong></div>
-    <div class="row">Código: <strong>${id.codigo ? esc(id.codigo) : linea(10)}</strong></div>
-    <div class="row">Dirección: ${id.direccion ? esc(id.direccion) : linea(42)}</div>
-    <div class="row">Distrito: ${esc(DISTRITO_FIJO)} &nbsp;&nbsp;&nbsp;&nbsp; Municipio: ${id.municipio ? esc(id.municipio) : linea(22)}</div>
-  </div>
-  <table class="sig">
-    <thead>
+  <!-- PÁGINA 1: PORTADA -->
+  <section id="sec-portada">
+    <table class="hdr">
       <tr>
-        <th style="width:21%;">Presentó</th>
-        <th style="width:58%;">Miembros de la modalidad que autorizan.</th>
-        <th style="width:21%;">VoBo</th>
+        <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:8.4pt;line-height:1.2;">
+          GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA
+        </td>
+        <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
+        <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
       </tr>
-    </thead>
-    <tbody>
       <tr>
-        <td class="center" style="font-size:8.5pt;line-height:1.35;">
-          <div class="firma-espacio">F. <span class="firma-linea"></span></div>
-          <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
-          Director/a<br>Centro Escolar<br><br>
-          Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br>
-          Sello
-        </td>
-        <td style="padding:16px 8px 6px 8px;">
-          <table class="sig-inner">${filasFirmas}</table>
-        </td>
-        <td class="center" style="font-size:8.5pt;line-height:1.35;">
-          <div class="firma-espacio">F. <span class="firma-linea"></span></div>
-          <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
-          Monitor Educativo<br><br>
-          Teléfono:<br><strong>72489381</strong><br><br>
-          Sello
-        </td>
+        <td style="font-size:9pt;">Páginas: ${paginasPortada}</td>
       </tr>
-    </tbody>
-  </table>
+    </table>
+    <div class="meta">
+      <div style="font-size:10.2pt;">Institución Educativa:</div>
+      <div class="inst">${id.institucion ? esc(id.institucion) : linea(42)}</div>
+      <div class="row"><strong>Modalidad</strong><br><strong>${esc(id.modalidad || 'CDE')}</strong></div>
+      <div class="row">Código: <strong>${id.codigo ? esc(id.codigo) : linea(10)}</strong></div>
+      <div class="row">Dirección: ${id.direccion ? esc(id.direccion) : linea(42)}</div>
+      <div class="row">Distrito: ${esc(DISTRITO_FIJO)} &nbsp;&nbsp;&nbsp;&nbsp; Municipio: ${id.municipio ? esc(id.municipio) : linea(22)}</div>
+    </div>
+    <table class="sig">
+      <thead>
+        <tr>
+          <th style="width:21%;">Presentó</th>
+          <th style="width:58%;">Miembros de la modalidad que autorizan.</th>
+          <th style="width:21%;">VoBo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center" style="font-size:8.5pt;line-height:1.35;">
+            <div class="firma-espacio">F. <span class="firma-linea"></span></div>
+            <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
+            Director/a<br>Centro Escolar<br><br>
+            Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br>
+            Sello
+          </td>
+          <td style="padding:16px 8px 6px 8px;">
+            <table class="sig-inner">${filasFirmas}</table>
+          </td>
+          <td class="center" style="font-size:8.5pt;line-height:1.35;">
+            <div class="firma-espacio">F. <span class="firma-linea"></span></div>
+            <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
+            Monitor Educativo<br><br>
+            Teléfono:<br><strong>72489381</strong><br><br>
+            Sello
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- PÁGINA 2: TABLA DE CONTENIDO -->
+  <section id="sec-toc" class="page-break">
+    <h1 class="toc-h1">Tabla de contenido</h1>
+    <table class="toc-table">${tocRows}</table>
+    <p class="toc-note">Numeración calculada según el contenido registrado. Si abres el archivo en Word, puedes actualizar campos si realizas ediciones manuales.</p>
+  </section>
+
+  <!-- CUERPO DEL PEA -->
+  <section id="sec-intro" class="page-break">
+    <h2 class="sec-h2">Introducción</h2>
+    <p class="p-text">${esc(doc.marco?.introduccion || '')}</p>
+  </section>
+
+  <section id="sec-objetivos">
+    <h2 class="sec-h2">Objetivos</h2>
+    <div id="sec-obj-general" class="sec-block">
+      <h3 class="sub-h">General</h3>
+      <p class="p-text">${esc(doc.marco?.objGeneral || '')}</p>
+    </div>
+    <div id="sec-obj-especificos" class="sec-block">
+      <h3 class="sub-h">Específicos</h3>
+      <p class="p-text">${esc(doc.marco?.objEspecificos || 'Sin objetivos específicos registrados.')}</p>
+    </div>
+  </section>
+
+  <section id="sec-metas">
+    <h2 class="sec-h2">Metas</h2>
+    <p class="p-text">${esc(doc.marco?.metas || 'Sin metas registradas.')}</p>
+  </section>
+
+  <section id="sec-act-fin" class="page-break">
+    <h2 class="sec-h2">Actividades Financieras</h2>
+    ${renderTablaActividadesHTML(actFin)}
+  </section>
+
+  <section id="sec-act-adm">
+    <h2 class="sec-h2">Actividades Administrativas</h2>
+    ${renderTablaActividadesHTML(actAdm)}
+  </section>
+
+  <section id="sec-act-ped" class="page-break">
+    <h2 class="sec-h2">Actividades Pedagógicas</h2>
+    ${actPedBloques}
+  </section>
+
+  <section id="sec-presupuesto" class="page-break">
+    <div id="sec-pres-ing">
+      <h2 class="sec-h2">Presupuesto – Ingresos</h2>
+      <p class="p-text">Total ingresos presupuestados: <strong>$${(parseFloat(doc.presupuesto?.ingresos) || 0).toFixed(2)}</strong></p>
+    </div>
+    <div id="sec-pres-egr">
+      <h2 class="sec-h2">Presupuesto - Egresos</h2>
+      <p class="p-text">Total egresos presupuestados: <strong>$${(parseFloat(doc.presupuesto?.egresos) || 0).toFixed(2)}</strong></p>
+      <p class="p-text">Saldo / Diferencia: <strong>$${saldo}</strong></p>
+    </div>
+    <div id="sec-plan-compras">
+      <h2 class="sec-h2">Plan de Compras</h2>
+      <p class="p-text">${esc(doc.presupuesto?.planesCompra || 'Sin planes de compra registrados.')}</p>
+    </div>
+    <div id="sec-plan-inversion">
+      <h2 class="sec-h2">Plan de inversión (Pagos de Salarios | por persona)</h2>
+      <p class="p-text">Rubro de remuneraciones y plan de inversión institucional según presupuesto vigente.</p>
+    </div>
+    <div id="sec-organizacion">
+      <h2 class="sec-h2">Organización, Planta Docente, Horarios y Matrícula</h2>
+      <p class="p-text">${esc(doc.presupuesto?.plantaResumen || 'Sin resumen de organización o matrícula registrado.')}</p>
+    </div>
+  </section>
+
+  <section id="sec-anexos" class="page-break">
+    <h2 class="sec-h2">Anexos</h2>
+    <div id="sec-anexo-nota" class="sec-block">
+      <h3 class="sub-h">Nota por no poseer otros ingresos</h3>
+      <p class="p-text">Estado: <strong>${esc(doc.anexos?.otrosIngresos || 'NO')}</strong>${doc.anexos?.fuenteIngresos ? ` — Fuente: ${esc(doc.anexos.fuenteIngresos)}` : ''} (Fecha: ${esc(doc.anexos?.fechaNota || '')}).</p>
+    </div>
+    ${anexosHtml}
+  </section>
 </body>
 </html>`;
     }
 
-    window.pea2027ImprimirPDF = function () {
+    function calcularPaginacionEnIframe(htmlSinNumeros) {
+        return new Promise((resolve) => {
+            const iframe = document.createElement('iframe');
+            iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:8.5in;height:11in;border:0;visibility:hidden;';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentDocument || iframe.contentWindow.document;
+            doc.open();
+            doc.write(htmlSinNumeros);
+            doc.close();
+
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    const pxPorIn = 96;
+                    const altoUtilPx = (11 - 2) * pxPorIn; // Carta 11in - 2in márgenes Moderado
+                    const bodyHeight = doc.body.scrollHeight || altoUtilPx;
+                    const totalPaginas = Math.max(2, Math.ceil(bodyHeight / altoUtilPx));
+
+                    const mapa = {};
+                    const items = construirItemsTOC(recolectarDOM());
+                    items.forEach((it) => {
+                        const el = doc.getElementById(it.id);
+                        if (el) {
+                            const top = el.getBoundingClientRect().top - doc.body.getBoundingClientRect().top;
+                            mapa[it.id] = Math.max(3, Math.floor(top / altoUtilPx) + 1);
+                        }
+                    });
+
+                    document.body.removeChild(iframe);
+                    resolve({ mapa, totalPaginas });
+                }, 120);
+            });
+        });
+    }
+
+    window.pea2027ImprimirPDF = async function () {
         const w = window.open('', '_blank', 'width=900,height=700');
         if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
+
+        const borrador = pea2027ConstruirDocumentoHTML(null, null);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(borrador);
+        const htmlFinal = pea2027ConstruirDocumentoHTML(mapa, totalPaginas);
+
         w.document.open();
-        w.document.write(pea2027ConstruirPortadaHTML());
+        w.document.write(htmlFinal);
         w.document.close();
         w.focus();
         setTimeout(() => w.print(), 250);
     };
 
-    window.pea2027ImprimirWord = function () {
+    window.pea2027ImprimirWord = async function () {
         const doc = recolectarDOM();
-        const html = '\ufeff' + pea2027ConstruirPortadaHTML();
-        descargar(`Portada_PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', html, 'application/msword;charset=utf-8');
-        setStatus('Documento de Word generado.');
+        const borrador = pea2027ConstruirDocumentoHTML(null, null);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(borrador);
+        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas);
+        descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', htmlFinal, 'application/msword;charset=utf-8');
+        setStatus('Documento de Word con Tabla de contenido generado.');
     };
 
     function descargar(nombre, contenido, mime) {
