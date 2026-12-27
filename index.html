@@ -18238,11 +18238,25 @@ function reproducirShort(idContenedor, idVideo) {
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
 
+    function calcularAnioSiguientePorDefecto() {
+        return String(new Date().getFullYear() + 1);
+    }
+
+    function extraerAnioPEAdeFecha(fecha) {
+        if (!fecha) return '';
+        const match = String(fecha).match(/^(\d{4})/);
+        if (!match) return '';
+        const anioBase = parseInt(match[1], 10);
+        if (Number.isNaN(anioBase)) return '';
+        return String(anioBase + 1);
+    }
+
     function crearEstadoVacio() {
+        const anioDefault = calcularAnioSiguientePorDefecto();
         return {
             id: '',
             identificacion: {
-                anio: '2027',
+                anio: anioDefault,
                 codigo: '', institucion: '', modalidad: 'CDE', fechaAprobacion: '',
                 distrito: DISTRITO_FIJO, municipio: 'La Libertad Centro', direccion: '',
                 paginas: '', director: '', telefono: '',
@@ -18280,20 +18294,27 @@ function reproducirShort(idContenedor, idVideo) {
     function asegurarCampoAnio() {
         const fechaEl = document.getElementById('pea-fecha-aprobacion');
         if (!fechaEl || document.getElementById('pea-anio')) return;
+        const anioDefault = calcularAnioSiguientePorDefecto();
         const wrap = document.createElement('div');
         wrap.className = 'pea2027-field';
-        wrap.innerHTML = `<label for="pea-anio">Año del PEA</label><input type="number" id="pea-anio" min="2020" max="2099" value="2027" oninput="window.pea2027SyncAnio(true)">`;
+        wrap.innerHTML = `<label for="pea-anio">Año del PEA</label><input type="number" id="pea-anio" min="2020" max="2099" value="${anioDefault}" oninput="window.pea2027SyncAnio(true)">`;
         fechaEl.parentElement.insertAdjacentElement('beforebegin', wrap);
         fechaEl.addEventListener('change', () => window.pea2027SyncAnio(false));
+        fechaEl.addEventListener('input', () => window.pea2027SyncAnio(false));
     }
 
     window.pea2027SyncAnio = function (manual) {
-        if (manual) anioEditadoManualmente = true;
         const anioEl = document.getElementById('pea-anio');
         const fecha = v('pea-fecha-aprobacion');
-        if (!manual && !anioEditadoManualmente && fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && anioEl) {
-            anioEl.value = fecha.slice(0, 4);
+        const anioCalculado = extraerAnioPEAdeFecha(fecha);
+
+        if (manual) {
+            anioEditadoManualmente = true;
+        } else if (anioCalculado && anioEl) {
+            anioEditadoManualmente = false;
+            anioEl.value = anioCalculado;
         }
+
         const anio = obtenerAnioPEA();
         estadoActual.identificacion.anio = anio;
         const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
@@ -18303,9 +18324,11 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     function obtenerAnioPEA() {
-        const raw = v('pea-anio') || estadoActual?.identificacion?.anio || '2027';
+        const anioCalculado = extraerAnioPEAdeFecha(v('pea-fecha-aprobacion'));
+        if (!anioEditadoManualmente && anioCalculado) return anioCalculado;
+        const raw = v('pea-anio') || anioCalculado || estadoActual?.identificacion?.anio || calcularAnioSiguientePorDefecto();
         const limpio = String(raw).replace(/\D/g, '').slice(0, 4);
-        return limpio || '2027';
+        return limpio || calcularAnioSiguientePorDefecto();
     }
 
     function poblarDatalistCodigos() {
@@ -18466,13 +18489,14 @@ function reproducirShort(idContenedor, idVideo) {
     function pintarDOM(data) {
         estadoActual = Object.assign(crearEstadoVacio(), data || {});
         const id = estadoActual.identificacion;
-        anioEditadoManualmente = Boolean(id.anio);
-        setV('pea-anio', id.anio || '2027');
+        const anioCalculado = extraerAnioPEAdeFecha(id.fechaAprobacion);
+        anioEditadoManualmente = Boolean(id.anio && (!anioCalculado || id.anio !== anioCalculado));
+        setV('pea-anio', id.anio || anioCalculado || calcularAnioSiguientePorDefecto());
         setV('pea-codigo', id.codigo); setV('pea-institucion', id.institucion); setV('pea-modalidad', id.modalidad);
         setV('pea-fecha-aprobacion', id.fechaAprobacion); forzarDistritoFijo(); setV('pea-municipio', id.municipio);
         setV('pea-direccion', id.direccion); setV('pea-paginas', id.paginas); setV('pea-director', id.director);
         setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor);
-        window.pea2027SyncAnio(true);
+        window.pea2027SyncAnio(anioEditadoManualmente);
 
         const firmas = id.firmas || {};
         CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
@@ -18498,8 +18522,9 @@ function reproducirShort(idContenedor, idVideo) {
         const sel = document.getElementById('pea2027-select-guardado');
         if (!sel) return;
         const lista = leerLista();
+        const anioDefault = calcularAnioSiguientePorDefecto();
         sel.innerHTML = '<option value="">-- Nuevo PEA --</option>' + lista.map(item =>
-            `<option value="${esc(item.id)}">PEA ${esc(item.identificacion?.anio || '2027')} · ${esc(item.identificacion?.codigo || 'S/C')} — ${esc(item.identificacion?.institucion || 'Sin nombre')}</option>`
+            `<option value="${esc(item.id)}">PEA ${esc(item.identificacion?.anio || anioDefault)} · ${esc(item.identificacion?.codigo || 'S/C')} — ${esc(item.identificacion?.institucion || 'Sin nombre')}</option>`
         ).join('');
         if (estadoActual.id) sel.value = estadoActual.id;
     }
@@ -18517,7 +18542,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027CargarSeleccion = function () {
         const id = document.getElementById('pea2027-select-guardado')?.value;
-        if (!id) { pintarDOM(crearEstadoVacio()); setStatus('Nuevo PEA listo.'); return; }
+        if (!id) { anioEditadoManualmente = false; pintarDOM(crearEstadoVacio()); setStatus('Nuevo PEA listo.'); return; }
         const found = leerLista().find(x => x.id === id);
         if (found) { pintarDOM(found); window.pea2027Toggle(true); setStatus(`PEA ${found.identificacion?.anio || ''} cargado.`); }
     };
