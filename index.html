@@ -18236,11 +18236,13 @@ function reproducirShort(idContenedor, idVideo) {
     ];
 
     let estadoActual = crearEstadoVacio();
+    let anioEditadoManualmente = false;
 
     function crearEstadoVacio() {
         return {
             id: '',
             identificacion: {
+                anio: '2027',
                 codigo: '', institucion: '', modalidad: 'CDE', fechaAprobacion: '',
                 distrito: DISTRITO_FIJO, municipio: 'La Libertad Centro', direccion: '',
                 paginas: '', director: '', telefono: '',
@@ -18251,7 +18253,7 @@ function reproducirShort(idContenedor, idVideo) {
                 }
             },
             marco: {
-                introduccion: 'Planificación anual operativa 2027 alineada con Acuerdo 15-1404, reforma integral Mi Nueva Escuela y Ley Crecer Juntos.',
+                introduccion: 'Planificación anual operativa alineada con Acuerdo 15-1404, reforma integral Mi Nueva Escuela y Ley Crecer Juntos.',
                 objGeneral: 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa.',
                 objEspecificos: '', metas: ''
             },
@@ -18273,6 +18275,37 @@ function reproducirShort(idContenedor, idVideo) {
     function forzarDistritoFijo() {
         const el = document.getElementById('pea-distrito');
         if (el) el.value = DISTRITO_FIJO;
+    }
+
+    function asegurarCampoAnio() {
+        const fechaEl = document.getElementById('pea-fecha-aprobacion');
+        if (!fechaEl || document.getElementById('pea-anio')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'pea2027-field';
+        wrap.innerHTML = `<label for="pea-anio">Año del PEA</label><input type="number" id="pea-anio" min="2020" max="2099" value="2027" oninput="window.pea2027SyncAnio(true)">`;
+        fechaEl.parentElement.insertAdjacentElement('beforebegin', wrap);
+        fechaEl.addEventListener('change', () => window.pea2027SyncAnio(false));
+    }
+
+    window.pea2027SyncAnio = function (manual) {
+        if (manual) anioEditadoManualmente = true;
+        const anioEl = document.getElementById('pea-anio');
+        const fecha = v('pea-fecha-aprobacion');
+        if (!manual && !anioEditadoManualmente && fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && anioEl) {
+            anioEl.value = fecha.slice(0, 4);
+        }
+        const anio = obtenerAnioPEA();
+        estadoActual.identificacion.anio = anio;
+        const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
+        if (titleEl) {
+            titleEl.textContent = `CREADOR DE PEA — Plan Escolar Anual ${anio} (gestión operativa, financiera, organizativa y pedagógica).`;
+        }
+    };
+
+    function obtenerAnioPEA() {
+        const raw = v('pea-anio') || estadoActual?.identificacion?.anio || '2027';
+        const limpio = String(raw).replace(/\D/g, '').slice(0, 4);
+        return limpio || '2027';
     }
 
     function poblarDatalistCodigos() {
@@ -18404,8 +18437,10 @@ function reproducirShort(idContenedor, idVideo) {
         const checks = Array.from(document.querySelectorAll('.pea-anexo-chk:checked')).map(c => c.value);
         const firmas = {};
         CARGOS_FIRMA.forEach(c => { firmas[c.key] = v(c.id); });
+        const anio = obtenerAnioPEA();
 
         estadoActual.identificacion = {
+            anio,
             codigo: v('pea-codigo'), institucion: v('pea-institucion'), modalidad: v('pea-modalidad'),
             fechaAprobacion: v('pea-fecha-aprobacion'), distrito: DISTRITO_FIJO, municipio: v('pea-municipio'),
             direccion: v('pea-direccion'), paginas: v('pea-paginas'), director: v('pea-director'),
@@ -18424,17 +18459,20 @@ function reproducirShort(idContenedor, idVideo) {
             otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
             fechaNota: v('pea-fecha-nota'), checks
         };
-        if (!estadoActual.id) estadoActual.id = (estadoActual.identificacion.codigo || 'PEA') + '_' + Date.now();
+        if (!estadoActual.id) estadoActual.id = `PEA_${anio}_` + (estadoActual.identificacion.codigo || 'CE') + '_' + Date.now();
         return estadoActual;
     }
 
     function pintarDOM(data) {
         estadoActual = Object.assign(crearEstadoVacio(), data || {});
         const id = estadoActual.identificacion;
+        anioEditadoManualmente = Boolean(id.anio);
+        setV('pea-anio', id.anio || '2027');
         setV('pea-codigo', id.codigo); setV('pea-institucion', id.institucion); setV('pea-modalidad', id.modalidad);
         setV('pea-fecha-aprobacion', id.fechaAprobacion); forzarDistritoFijo(); setV('pea-municipio', id.municipio);
         setV('pea-direccion', id.direccion); setV('pea-paginas', id.paginas); setV('pea-director', id.director);
         setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor);
+        window.pea2027SyncAnio(true);
 
         const firmas = id.firmas || {};
         CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
@@ -18460,8 +18498,8 @@ function reproducirShort(idContenedor, idVideo) {
         const sel = document.getElementById('pea2027-select-guardado');
         if (!sel) return;
         const lista = leerLista();
-        sel.innerHTML = '<option value="">-- Nuevo PEA 2027 --</option>' + lista.map(item =>
-            `<option value="${esc(item.id)}">${esc(item.identificacion?.codigo || 'S/C')} — ${esc(item.identificacion?.institucion || 'Sin nombre')}</option>`
+        sel.innerHTML = '<option value="">-- Nuevo PEA --</option>' + lista.map(item =>
+            `<option value="${esc(item.id)}">PEA ${esc(item.identificacion?.anio || '2027')} · ${esc(item.identificacion?.codigo || 'S/C')} — ${esc(item.identificacion?.institucion || 'Sin nombre')}</option>`
         ).join('');
         if (estadoActual.id) sel.value = estadoActual.id;
     }
@@ -18474,41 +18512,42 @@ function reproducirShort(idContenedor, idVideo) {
         if (idx >= 0) lista[idx] = doc; else lista.unshift(doc);
         escribirLista(lista);
         refrescarSelect();
-        setStatus('PEA 2027 guardado en el navegador.');
+        setStatus(`PEA ${doc.identificacion.anio} guardado en el navegador.`);
     };
 
     window.pea2027CargarSeleccion = function () {
         const id = document.getElementById('pea2027-select-guardado')?.value;
-        if (!id) { pintarDOM(crearEstadoVacio()); setStatus('Nuevo PEA 2027 listo.'); return; }
+        if (!id) { pintarDOM(crearEstadoVacio()); setStatus('Nuevo PEA listo.'); return; }
         const found = leerLista().find(x => x.id === id);
-        if (found) { pintarDOM(found); window.pea2027Toggle(true); setStatus('PEA 2027 cargado.'); }
+        if (found) { pintarDOM(found); window.pea2027Toggle(true); setStatus(`PEA ${found.identificacion?.anio || ''} cargado.`); }
     };
 
-    window.pea2027Limpiar = function () { pintarDOM(crearEstadoVacio()); refrescarSelect(); setStatus('Formulario reiniciado.'); };
+    window.pea2027Limpiar = function () { anioEditadoManualmente = false; pintarDOM(crearEstadoVacio()); refrescarSelect(); setStatus('Formulario reiniciado.'); };
 
     window.pea2027ExportarJSON = function () {
         const doc = recolectarDOM();
-        descargar('PEA_2027_' + (doc.identificacion.codigo || 'institucion') + '.json', JSON.stringify(doc, null, 2), 'application/json');
+        descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'institucion') + '.json', JSON.stringify(doc, null, 2), 'application/json');
         setStatus('JSON exportado.');
     };
 
     window.pea2027ExportarActividadesCSV = function () {
         const doc = recolectarDOM();
-        const rows = [['codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
+        const rows = [['anio_pea', 'codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
         Object.entries(doc.actividades).forEach(([rubro, arr]) => {
             (arr || []).forEach((r, i) => rows.push([
-                doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
+                doc.identificacion.anio, doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
                 r.actividad, r.responsable, r.inicio, r.fin, r.recursos, r.costo || 0, r.fuente
             ]));
         });
         const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-        descargar('PEA_2027_actividades.csv', csv, 'text/csv;charset=utf-8;');
+        descargar(`PEA_${doc.identificacion.anio}_actividades.csv`, csv, 'text/csv;charset=utf-8;');
         setStatus('CSV de actividades exportado.');
     };
 
     function pea2027ConstruirPortadaHTML() {
         const doc = recolectarDOM();
         const id = doc.identificacion || {};
+        const anio = esc(id.anio || obtenerAnioPEA());
         const firmas = id.firmas || {};
         const linea = (n) => '_'.repeat(n);
 
@@ -18541,7 +18580,7 @@ function reproducirShort(idContenedor, idVideo) {
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Portada PEA 2027</title>
+<title>Portada PEA ${anio}</title>
 <style>
   @page {
     size: letter portrait;
@@ -18569,7 +18608,7 @@ function reproducirShort(idContenedor, idVideo) {
       <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:8.4pt;line-height:1.2;">
         GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA
       </td>
-      <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>2027</td>
+      <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
       <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
     </tr>
     <tr>
@@ -18631,7 +18670,7 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027ImprimirWord = function () {
         const doc = recolectarDOM();
         const html = '\ufeff' + pea2027ConstruirPortadaHTML();
-        descargar('Portada_PEA_2027_' + (doc.identificacion.codigo || 'borrador') + '.doc', html, 'application/msword;charset=utf-8');
+        descargar(`Portada_PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', html, 'application/msword;charset=utf-8');
         setStatus('Documento de Word generado.');
     };
 
@@ -18647,6 +18686,7 @@ function reproducirShort(idContenedor, idVideo) {
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     document.addEventListener('DOMContentLoaded', () => {
+        asegurarCampoAnio();
         poblarDatalistCodigos();
         pintarDOM(crearEstadoVacio());
         refrescarSelect();
