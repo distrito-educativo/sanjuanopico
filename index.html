@@ -10456,17 +10456,8 @@
         border-radius: 10px;
         padding: 14px;
     }
-    .pea2027-firmas-title {
-        margin: 0 0 4px;
-        font-size: 0.92rem;
-        font-weight: 800;
-        color: #0A2540;
-    }
-    .pea2027-firmas-sub {
-        margin: 0 0 12px;
-        font-size: 0.82rem;
-        color: #64748b;
-    }
+    .pea2027-firmas-title { margin: 0 0 4px; font-size: 0.92rem; font-weight: 800; color: #0A2540; }
+    .pea2027-firmas-sub { margin: 0 0 12px; font-size: 0.82rem; color: #64748b; }
     .pea2027-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; }
     .pea2027-table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.85rem; }
     .pea2027-table th, .pea2027-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
@@ -10524,15 +10515,15 @@
                     <input id="pea-codigo" placeholder="Ej. 10130" list="pea-codigos-datalist" oninput="window.pea2027BuscarPorCodigo()" onblur="window.pea2027BuscarPorCodigo()">
                     <datalist id="pea-codigos-datalist"></datalist>
                 </div>
-                <div class="pea2027-field"><label for="pea-institucion">Institución Educativa</label><input id="pea-institucion" placeholder="Se autocompleta con el código"></div>
+                <div class="pea2027-field"><label for="pea-institucion">Institución Educativa</label><input id="pea-institucion" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
                 <div class="pea2027-field"><label for="pea-modalidad">Modalidad</label><input id="pea-modalidad" value="CDE"></div>
                 <div class="pea2027-field"><label for="pea-fecha-aprobacion">Fecha de aprobación</label><input type="date" id="pea-fecha-aprobacion"></div>
                 <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="San Juan Opico" readonly tabindex="-1"></div>
                 <div class="pea2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
-                <div class="pea2027-field"><label for="pea-direccion">Dirección</label><input id="pea-direccion" placeholder="Dirección de la institución"></div>
+                <div class="pea2027-field"><label for="pea-direccion">Dirección</label><input id="pea-direccion" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
                 <div class="pea2027-field"><label for="pea-paginas">Páginas</label><input id="pea-paginas" placeholder="Ej. 38"></div>
-                <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Se autocompleta desde la BD"></div>
-                <div class="pea2027-field"><label for="pea-telefono">Teléfono</label><input id="pea-telefono" placeholder="Se autocompleta desde la BD"></div>
+                <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
+                <div class="pea2027-field"><label for="pea-telefono">Teléfono</label><input id="pea-telefono" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
                 <div class="pea2027-field"><label for="pea-monitor">VoBo Monitor Educativo</label><input id="pea-monitor" value="Licdo. José Danilo Artiga Pérez"></div>
             </div>
 
@@ -10543,7 +10534,7 @@
                     <div class="pea2027-field"><label for="firma-presidente">Presidente del Organismo</label><input id="firma-presidente" placeholder="Nombre completo (opcional)"></div>
                     <div class="pea2027-field"><label for="firma-tesorera">Tesorera/o Propietaria/o</label><input id="firma-tesorera" placeholder="Nombre completo (opcional)"></div>
                     <div class="pea2027-field"><label for="firma-docente">Consejal Propietaria/o Docente</label><input id="firma-docente" placeholder="Nombre completo (opcional)"></div>
-                    <div class="pea2027-field"><label for="firma-secretaria">Secretaria Propietaria</label><input id="firma-secretaria" placeholder="Nombre completo (opcional)"></div>
+                    <div class="pea2027-field"><label for="firma-secretaria">Secretaria/o Propietaria/o</label><input id="firma-secretaria" placeholder="Nombre completo (opcional)"></div>
                     <div class="pea2027-field"><label for="firma-padre">Consejal Propietaria/o Padre/Madre de Familia</label><input id="firma-padre" placeholder="Nombre completo (opcional)"></div>
                     <div class="pea2027-field"><label for="firma-madre">Consejal Propietaria/o Madre/Padre de Familia</label><input id="firma-madre" placeholder="Nombre completo (opcional)"></div>
                     <div class="pea2027-field"><label for="firma-alumno">Consejal Propietario/a Alumno/a</label><input id="firma-alumno" placeholder="Nombre completo (opcional)"></div>
@@ -18220,7 +18211,7 @@ function reproducirShort(idContenedor, idVideo) {
     const DISTRITO_FIJO = 'San Juan Opico';
     const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
 
-    // Base local de centros (agrega aquí los códigos, director/a y teléfono del distrito)
+    // Base local de centros (agrega aquí los códigos, institución, dirección, director/a y teléfono)
     const BASE_CE_DISTRITO = {
         '11031': {
             institucion: 'Centro Escolar Gustavo Vides Valdés',
@@ -18236,7 +18227,7 @@ function reproducirShort(idContenedor, idVideo) {
         { key: 'presidente', id: 'firma-presidente', cargo: 'Presidente del Organismo' },
         { key: 'tesorera', id: 'firma-tesorera', cargo: 'Tesorera/o Propietaria/o' },
         { key: 'docente', id: 'firma-docente', cargo: 'Consejal Propietaria/o Docente' },
-        { key: 'secretaria', id: 'firma-secretaria', cargo: 'Secretaria Propietaria' },
+        { key: 'secretaria', id: 'firma-secretaria', cargo: 'Secretaria/o Propietaria/o' },
         { key: 'padre', id: 'firma-padre', cargo: 'Consejal Propietaria/o Padre/Madre de Familia' },
         { key: 'madre', id: 'firma-madre', cargo: 'Consejal Propietaria/o Madre/Padre de Familia' },
         { key: 'alumno', id: 'firma-alumno', cargo: 'Consejal Propietario/a Alumno/a' },
@@ -18292,21 +18283,30 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function aplicarDatosCE(codigo, info) {
-        if (!info) return;
-        if (info.institucion) setV('pea-institucion', info.institucion);
-        setV('pea-modalidad', info.modalidad || 'CDE');
         forzarDistritoFijo();
+        if (!info) {
+            setV('pea-institucion', '');
+            setV('pea-direccion', '');
+            setV('pea-director', '');
+            setV('pea-telefono', '');
+            return;
+        }
+        setV('pea-institucion', info.institucion || '');
+        setV('pea-modalidad', info.modalidad || 'CDE');
         if (info.municipio) setV('pea-municipio', info.municipio);
-        if (info.direccion) setV('pea-direccion', info.direccion);
-        if (info.director) setV('pea-director', info.director);
-        if (info.telefono) setV('pea-telefono', info.telefono);
+        setV('pea-direccion', info.direccion || '');
+        setV('pea-director', info.director || '');
+        setV('pea-telefono', info.telefono || '');
         setStatus(`Datos autocompletados para el código ${codigo}.`);
     }
 
     window.pea2027BuscarPorCodigo = async function () {
         forzarDistritoFijo();
         const codigo = v('pea-codigo');
-        if (!codigo) return;
+        if (!codigo) {
+            aplicarDatosCE('', null);
+            return;
+        }
 
         if (BASE_CE_DISTRITO[codigo]) {
             aplicarDatosCE(codigo, BASE_CE_DISTRITO[codigo]);
@@ -18319,15 +18319,17 @@ function reproducirShort(idContenedor, idVideo) {
                 if (res.ok) {
                     const data = await res.json();
                     const info = data?.centro || data?.[codigo];
-                    if (info && (info.institucion || info.director || info.telefono)) {
+                    if (info && (info.institucion || info.director || info.telefono || info.direccion)) {
                         BASE_CE_DISTRITO[codigo] = info;
                         aplicarDatosCE(codigo, info);
+                        return;
                     }
                 }
             } catch (e) {
-                // Silencioso para no interrumpir la captura manual
+                // Silencioso
             }
         }
+        aplicarDatosCE(codigo, null);
     };
 
     window.pea2027Toggle = function (forceOpen) {
@@ -18470,7 +18472,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027Guardar = function () {
         const doc = recolectarDOM();
-        if (!doc.identificacion.institucion) { setStatus('Ingresa el nombre de la Institución Educativa.'); return; }
+        if (!doc.identificacion.institucion) { setStatus('Ingresa un código válido de la BD para autocompletar la Institución Educativa.'); return; }
         const lista = leerLista();
         const idx = lista.findIndex(x => x.id === doc.id);
         if (idx >= 0) lista[idx] = doc; else lista.unshift(doc);
