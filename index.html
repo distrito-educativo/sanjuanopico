@@ -18587,13 +18587,15 @@ function reproducirShort(idContenedor, idVideo) {
         const filasFirmas = miembrosCompletados.length
             ? miembrosCompletados.map((item, idx) => {
                 const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
+                const padTop = idx === 0 ? 10 : 6;
+                const firmaPadTop = idx === 0 ? 13 : 9;
                 return `
                     <tr style="page-break-inside:avoid;break-inside:avoid;">
-                        <td style="border:none;border-top:${borderTop};padding:6px 6px 6px 0;vertical-align:middle;">
+                        <td style="border:none;border-top:${borderTop};padding:${padTop}px 6px 6px 0;vertical-align:middle;">
                             <div style="font-size:8.2pt;line-height:1.18;margin-bottom:1px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
                             <div style="font-size:8.3pt;font-weight:700;color:#111827;line-height:1.15;">${esc(item.cargo)}</div>
                         </td>
-                        <td style="border:none;border-top:${borderTop};padding:9px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.3pt;">
+                        <td style="border:none;border-top:${borderTop};padding:${firmaPadTop}px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.3pt;">
                             F: <span style="display:inline-block;width:118px;border-bottom:1px solid #111827;">&nbsp;</span>
                         </td>
                     </tr>
@@ -18615,10 +18617,10 @@ function reproducirShort(idContenedor, idVideo) {
   .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
   .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
   .title { text-align: center; font-size: 14pt; font-weight: 800; line-height: 1.1; }
-  .meta { text-align: center; margin-top: 10px; line-height: 1.32; page-break-inside: avoid; break-inside: avoid; }
+  .meta { text-align: center; margin-top: 10px; padding-bottom: 4px; line-height: 1.32; page-break-inside: avoid; break-inside: avoid; }
   .meta .inst { font-size: 12pt; font-weight: 700; margin-top: 2px; }
   .meta .row { font-size: 10.2pt; margin-top: 4px; }
-  .sig { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
+  .sig { width: 100%; border-collapse: collapse; margin-top: 22px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
   .sig th { border: 1.5px solid #111827; padding: 5px 6px; font-size: 9pt; background: #f9fafb; }
   .sig > tbody > tr > td { border: 1.5px solid #111827; padding: 8px 8px; vertical-align: top; }
   .sig-inner { width: 100%; border-collapse: collapse; }
@@ -18665,7 +18667,7 @@ function reproducirShort(idContenedor, idVideo) {
           Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br>
           Sello
         </td>
-        <td style="padding:6px 8px;">
+        <td style="padding:16px 8px 6px 8px;">
           <table class="sig-inner">${filasFirmas}</table>
         </td>
         <td class="center" style="font-size:8.5pt;line-height:1.35;">
