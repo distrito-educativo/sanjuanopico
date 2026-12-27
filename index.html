@@ -18446,8 +18446,8 @@ function reproducirShort(idContenedor, idVideo) {
                 metas: construirMetasPorDefecto(anioDefault)
             },
             actividades: {
-                FINANCIERA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
-                ADMINISTRATIVA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: 'CDE', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+                FINANCIERA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+                ADMINISTRATIVA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'CDE', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
                 Febrero: [], Marzo: [], Abril: [], Mayo: [], Junio: [],
                 Julio: [], Agosto: [], Septiembre: [], Octubre: [], Noviembre: []
             },
@@ -18473,11 +18473,14 @@ function reproducirShort(idContenedor, idVideo) {
         return OPCIONES_FUENTE_FINANCIAMIENTO.includes(limpio) ? limpio : 'GOES';
     }
 
-    function normalizarFilaActividad(r) {
+    function normalizarFilaActividad(r, fallbackOrden) {
         const fila = Object.assign(
-            { actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' },
+            { _orden: typeof fallbackOrden === 'number' ? fallbackOrden : 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' },
             r || {}
         );
+        if (typeof fila._orden !== 'number' || Number.isNaN(fila._orden)) {
+            fila._orden = typeof fallbackOrden === 'number' ? fallbackOrden : 0;
+        }
         if (!Array.isArray(fila.seleccionadas) || !fila.seleccionadas.length) {
             if (fila.actividad) {
                 const partes = String(fila.actividad).split(/\s*;\s*|\s*\|\s*|\s*—\s*/).map(s => s.trim()).filter(Boolean);
@@ -18498,6 +18501,12 @@ function reproducirShort(idContenedor, idVideo) {
         fila.fuente = normalizarFuente(fila.fuente);
         fila.actividad = obtenerTextoActividad(fila);
         return fila;
+    }
+
+    function obtenerActividadesAscendentes(actividadesObj, rubro) {
+        const raw = actividadesObj?.[rubro] || [];
+        const normalizadas = raw.map((r, i) => normalizarFilaActividad(r, i));
+        return normalizadas.slice().sort((a, b) => (a._orden ?? 0) - (b._orden ?? 0));
     }
 
     function obtenerTextoActividad(fila) {
@@ -18661,7 +18670,7 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     window.pea2027SelectRadioAct = function (rubro, idx, optIdx) {
-        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx]);
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx);
         const opcion = optIdx >= 0 ? OPCIONES_ACTIVIDAD_FINANCIERA[optIdx] : '';
         fila.seleccionadas = opcion ? [opcion] : [];
         fila.actividad = obtenerTextoActividad(fila);
@@ -18672,7 +18681,7 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     window.pea2027UpdCustomAct = function (rubro, idx, val) {
-        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx]);
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx);
         fila.personalizada = val;
         fila.actividad = obtenerTextoActividad(fila);
         estadoActual.actividades[rubro][idx] = fila;
@@ -18686,7 +18695,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027RenderActividades = function () {
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
-        const filas = (estadoActual.actividades[rubro] || []).map(normalizarFilaActividad);
+        const filas = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx));
         estadoActual.actividades[rubro] = filas;
         const tbody = document.getElementById('pea-tbody-actividades');
         if (!tbody) return;
@@ -18698,6 +18707,7 @@ function reproducirShort(idContenedor, idVideo) {
             const radioName = `pea-act-radio-${rubro}-${i}`;
             const seleccionadaActual = (r.seleccionadas && r.seleccionadas[0]) || '';
             const resumen = obtenerTextoActividad(r) || 'Seleccionar actividad o personalizada...';
+            const numeroVisual = filas.length - i;
 
             const radiosHtml = [
                 `<label class="pea-act-item">
@@ -18714,7 +18724,7 @@ function reproducirShort(idContenedor, idVideo) {
             ].join('');
 
             return `<tr>
-                <td>${i + 1}</td>
+                <td>${numeroVisual}</td>
                 <td>
                     <div class="pea-act-picker">
                         <button type="button" class="pea-act-btn" onclick="event.stopPropagation();window.pea2027ToggleMenuAct('${key}',this)">
@@ -18758,8 +18768,11 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027AgregarActividad = function () {
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
-        estadoActual.actividades[rubro] = estadoActual.actividades[rubro] || [];
-        estadoActual.actividades[rubro].push({
+        const actuales = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx));
+        const maxOrden = actuales.reduce((max, r) => Math.max(max, typeof r._orden === 'number' ? r._orden : -1), -1);
+
+        actuales.unshift({
+            _orden: maxOrden + 1,
             actividad: '',
             seleccionadas: [],
             personalizada: '',
@@ -18768,6 +18781,7 @@ function reproducirShort(idContenedor, idVideo) {
             recursos: 'Humanos',
             costo: 0, fuente: 'GOES'
         });
+        estadoActual.actividades[rubro] = actuales;
         window.pea2027RenderActividades();
     };
 
@@ -18794,8 +18808,8 @@ function reproducirShort(idContenedor, idVideo) {
         const anio = obtenerAnioPEA();
 
         Object.keys(estadoActual.actividades || {}).forEach((rubro) => {
-            estadoActual.actividades[rubro] = (estadoActual.actividades[rubro] || []).map((r) => {
-                const norm = normalizarFilaActividad(r);
+            estadoActual.actividades[rubro] = (estadoActual.actividades[rubro] || []).map((r, idx) => {
+                const norm = normalizarFilaActividad(r, idx);
                 norm.actividad = obtenerTextoActividad(norm);
                 return norm;
             });
@@ -18904,9 +18918,9 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027ExportarActividadesCSV = function () {
         const doc = recolectarDOM();
         const rows = [['anio_pea', 'codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente_de_financiamiento']];
-        Object.entries(doc.actividades).forEach(([rubro, arr]) => {
-            (arr || []).forEach((r, i) => {
-                const norm = normalizarFilaActividad(r);
+        Object.keys(doc.actividades || {}).forEach((rubro) => {
+            const arrAsc = obtenerActividadesAscendentes(doc.actividades, rubro);
+            arrAsc.forEach((norm, i) => {
                 rows.push([
                     doc.identificacion.anio, doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
                     obtenerTextoActividad(norm), norm.responsable, norm.inicio, norm.fin, norm.recursos, norm.costo || 0, norm.fuente
@@ -18959,7 +18973,7 @@ function reproducirShort(idContenedor, idVideo) {
         }
         let total = 0;
         const rows = filas.map((r, i) => {
-            const norm = normalizarFilaActividad(r);
+            const norm = normalizarFilaActividad(r, i);
             const costo = parseFloat(norm.costo || 0) || 0;
             total += costo;
             const actTexto = obtenerTextoActividad(norm) || '—';
@@ -19104,19 +19118,18 @@ function reproducirShort(idContenedor, idVideo) {
             </tr>`;
         }).join('');
 
-        const actFin = doc.actividades?.FINANCIERA || [];
-        const actAdm = doc.actividades?.ADMINISTRATIVA || [];
+        const actFin = obtenerActividadesAscendentes(doc.actividades, 'FINANCIERA');
+        const actAdm = obtenerActividadesAscendentes(doc.actividades, 'ADMINISTRATIVA');
 
         let contadorPed = 1;
         let totalPed = 0;
         const actPedBloques = MESES_PEDAGOGICOS.map((mes) => {
-            const filas = doc.actividades?.[mes] || [];
+            const filas = obtenerActividadesAscendentes(doc.actividades, mes);
             const startIndex = contadorPed;
-            (filas || []).forEach((r) => {
-                const norm = normalizarFilaActividad(r);
+            filas.forEach((norm) => {
                 totalPed += parseFloat(norm.costo || 0) || 0;
             });
-            contadorPed += (filas || []).length;
+            contadorPed += filas.length;
             return `<h3 class="sub-h">${esc(mes)}</h3>${renderTablaActividadesHTML(filas, { startIndex, mostrarTotalFinal: false })}`;
         }).join('');
 
