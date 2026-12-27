@@ -18719,7 +18719,7 @@ function reproducirShort(idContenedor, idVideo) {
         return { padRow, padFirmaTop, sigMarginTop, lateralPadTop, lateralGap };
     }
 
-    function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas, ajustePxExtra) {
+    function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas, ajustePxExtra, esWord) {
         const doc = recolectarDOM();
         const id = doc.identificacion || {};
         const anio = esc(id.anio || obtenerAnioPEA());
@@ -18781,6 +18781,19 @@ function reproducirShort(idContenedor, idVideo) {
             ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
             : `<p class="muted">Sin anexos marcados.</p>`;
 
+        const wordFooterCss = esWord ? `
+          @page content {
+            size: letter portrait;
+            margin: 1in 0.75in 1in 0.75in;
+            @bottom-right {
+              content: counter(page);
+              font-family: Arial, sans-serif;
+              font-size: 10pt;
+              color: #374151;
+            }
+          }
+        ` : '';
+
         return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -18791,7 +18804,31 @@ function reproducirShort(idContenedor, idVideo) {
     size: letter portrait;
     margin: 1in 0.75in 1in 0.75in;
   }
-  body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12pt; line-height: 1.5; }
+  @page portada {
+    size: letter portrait;
+    margin: 1in 0.75in 1in 0.75in;
+    @bottom-right { content: none; }
+  }
+  @page toc {
+    size: letter portrait;
+    margin: 1in 0.75in 1in 0.75in;
+    @bottom-right { content: none; }
+  }
+  @page content {
+    size: letter portrait;
+    margin: 1in 0.75in 1in 0.75in;
+    @bottom-right {
+      content: counter(page);
+      font-family: Arial, sans-serif;
+      font-size: 10pt;
+      color: #374151;
+    }
+  }
+  ${wordFooterCss}
+  body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12pt; line-height: 1.5; counter-reset: page 1; }
+  .page-portada { page: portada; }
+  .page-toc { page: toc; page-break-before: always; break-before: page; counter-reset: page 2; }
+  .page-content { page: content; }
   .page-break { page-break-before: always; break-before: page; }
   .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
   .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
@@ -18913,11 +18950,22 @@ function reproducirShort(idContenedor, idVideo) {
   .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
   .tbl th { background: #f1f5f9; color: #0A2540; }
   .tbl td.num, .tbl th.num { text-align: right; }
+
+  .screen-folio { display: none; }
+  @media screen {
+    .screen-folio {
+      display: block;
+      text-align: right;
+      font-size: 10pt;
+      color: #374151;
+      margin-top: 18px;
+    }
+  }
 </style>
 </head>
 <body>
   <!-- PÁGINA 1: PORTADA -->
-  <section id="sec-portada">
+  <section id="sec-portada" class="page-portada">
     <table class="hdr">
       <tr>
         <td rowspan="2" class="logo-cell">
@@ -18978,14 +19026,14 @@ function reproducirShort(idContenedor, idVideo) {
   </section>
 
   <!-- PÁGINA 2: TABLA DE CONTENIDO -->
-  <section id="sec-toc" class="page-break">
+  <section id="sec-toc" class="page-toc">
     <h1 class="toc-h1">Tabla de contenido</h1>
     <table class="toc-table">${tocRows}</table>
     <p class="toc-note">Numeración calculada según el contenido registrado. Si abres el archivo en Word, puedes actualizar campos si realizas ediciones manuales.</p>
   </section>
 
   <!-- PÁGINA 3: INTRODUCCIÓN -->
-  <section id="sec-intro" class="page-break intro-section">
+  <section id="sec-intro" class="page-break page-content intro-section">
     <div>
       <h2 class="apa-h1">Introducción</h2>
     </div>
@@ -18995,7 +19043,7 @@ function reproducirShort(idContenedor, idVideo) {
   </section>
 
   <!-- PÁGINA 4: OBJETIVOS (EXCLUSIVA) -->
-  <section id="sec-objetivos" class="page-break">
+  <section id="sec-objetivos" class="page-break page-content">
     <h2 class="apa-h1">Objetivos</h2>
     <div id="sec-obj-general" class="sec-block">
       <h3 class="apa-h2">General</h3>
@@ -19007,27 +19055,27 @@ function reproducirShort(idContenedor, idVideo) {
     </div>
   </section>
 
-  <section id="sec-metas" class="page-break">
+  <section id="sec-metas" class="page-break page-content">
     <h2 class="apa-h1">Metas</h2>
     <p class="p-text">${esc(doc.marco?.metas || 'Sin metas registradas.')}</p>
   </section>
 
-  <section id="sec-act-fin" class="page-break">
+  <section id="sec-act-fin" class="page-break page-content">
     <h2 class="sec-h2">Actividades Financieras</h2>
     ${renderTablaActividadesHTML(actFin)}
   </section>
 
-  <section id="sec-act-adm">
+  <section id="sec-act-adm" class="page-content">
     <h2 class="sec-h2">Actividades Administrativas</h2>
     ${renderTablaActividadesHTML(actAdm)}
   </section>
 
-  <section id="sec-act-ped" class="page-break">
+  <section id="sec-act-ped" class="page-break page-content">
     <h2 class="sec-h2">Actividades Pedagógicas</h2>
     ${actPedBloques}
   </section>
 
-  <section id="sec-presupuesto" class="page-break">
+  <section id="sec-presupuesto" class="page-break page-content">
     <div id="sec-pres-ing">
       <h2 class="sec-h2">Presupuesto – Ingresos</h2>
       <p class="p-text">Total ingresos presupuestados: <strong>$${(parseFloat(doc.presupuesto?.ingresos) || 0).toFixed(2)}</strong></p>
@@ -19051,7 +19099,7 @@ function reproducirShort(idContenedor, idVideo) {
     </div>
   </section>
 
-  <section id="sec-anexos" class="page-break">
+  <section id="sec-anexos" class="page-break page-content">
     <h2 class="sec-h2">Anexos</h2>
     <div id="sec-anexo-nota" class="sec-block">
       <h3 class="sub-h">Nota por no poseer otros ingresos</h3>
@@ -19078,28 +19126,49 @@ function reproducirShort(idContenedor, idVideo) {
                 requestAnimationFrame(() => {
                     setTimeout(() => {
                         const pxPorIn = 96;
-                        const altoUtilPx = (11 - 2) * pxPorIn; // Carta 11in - 2in márgenes Moderado
+                        const altoUtilPx = (11 - 2) * pxPorIn; // Carta 11in - 2in márgenes
 
                         const portadaEl = doc.getElementById('sec-portada');
                         const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
                         const ajustePxExtra = altoUtilPx - portadaHeight;
 
+                        const bodyRect = doc.body.getBoundingClientRect();
                         const bodyHeight = doc.body.scrollHeight || altoUtilPx;
-                        const totalPaginas = Math.max(2, Math.ceil(bodyHeight / altoUtilPx));
+                        const totalPaginas = Math.max(3, Math.ceil(bodyHeight / altoUtilPx));
 
                         const mapa = {};
                         const items = construirItemsTOC(recolectarDOM());
+                        const secOrden = [
+                            'sec-intro', 'sec-objetivos', 'sec-metas',
+                            'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
+                            'sec-presupuesto', 'sec-anexos'
+                        ];
+                        const paginaPorSeccion = {};
+                        let cursorPag = 3;
+                        secOrden.forEach((secId) => {
+                            const el = doc.getElementById(secId);
+                            if (!el) return;
+                            const h = el.getBoundingClientRect().height || altoUtilPx;
+                            paginaPorSeccion[secId] = cursorPag;
+                            cursorPag += Math.max(1, Math.ceil(h / altoUtilPx));
+                        });
+
                         items.forEach((it) => {
-                            const el = doc.getElementById(it.id);
-                            if (el) {
-                                const top = el.getBoundingClientRect().top - doc.body.getBoundingClientRect().top;
-                                mapa[it.id] = Math.max(3, Math.floor(top / altoUtilPx) + 1);
+                            if (paginaPorSeccion[it.id]) {
+                                mapa[it.id] = paginaPorSeccion[it.id];
+                                return;
                             }
+                            const el = doc.getElementById(it.id);
+                            if (!el) return;
+                            const parentSec = el.closest('section[id]');
+                            const baseSec = parentSec ? (paginaPorSeccion[parentSec.id] || 3) : 3;
+                            const topRel = el.getBoundingClientRect().top - (parentSec ? parentSec.getBoundingClientRect().top : bodyRect.top);
+                            mapa[it.id] = baseSec + Math.max(0, Math.floor(topRel / altoUtilPx));
                         });
 
                         if (iframe.parentNode) document.body.removeChild(iframe);
-                        resolve({ mapa, totalPaginas, ajustePxExtra });
-                    }, 140);
+                        resolve({ mapa, totalPaginas: Math.max(totalPaginas, cursorPag - 1), ajustePxExtra });
+                    }, 160);
                 });
             };
 
@@ -19118,9 +19187,11 @@ function reproducirShort(idContenedor, idVideo) {
         const w = window.open('', '_blank', 'width=900,height=700');
         if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
 
-        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0);
-        const { mapa, totalPaginas, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
-        const htmlFinal = pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra);
+        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false);
+        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
+        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, false);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
+        const htmlFinal = pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, false);
 
         w.document.open();
         w.document.write(htmlFinal);
@@ -19140,11 +19211,13 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027ImprimirWord = async function () {
         const doc = recolectarDOM();
-        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0);
-        const { mapa, totalPaginas, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
-        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra);
+        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, true);
+        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
+        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, true);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
+        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, true);
         descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', htmlFinal, 'application/msword;charset=utf-8');
-        setStatus('Documento de Word con Tabla de contenido generado.');
+        setStatus('Documento de Word con Tabla de contenido actualizada generado.');
     };
 
     function descargar(nombre, contenido, mime) {
