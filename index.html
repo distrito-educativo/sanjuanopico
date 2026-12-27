@@ -18434,16 +18434,18 @@ function reproducirShort(idContenedor, idVideo) {
         );
         if (!Array.isArray(fila.seleccionadas) || !fila.seleccionadas.length) {
             if (fila.actividad) {
-                const partes = String(fila.actividad).split(/\s*;\s*|\s*\|\s*/).map(s => s.trim()).filter(Boolean);
+                const partes = String(fila.actividad).split(/\s*;\s*|\s*\|\s*|\s*—\s*/).map(s => s.trim()).filter(Boolean);
                 const sel = [];
                 const rest = [];
                 partes.forEach(p => {
-                    if (OPCIONES_ACTIVIDAD_FINANCIERA.includes(p)) sel.push(p);
+                    if (OPCIONES_ACTIVIDAD_FINANCIERA.includes(p) && sel.length === 0) sel.push(p);
                     else rest.push(p);
                 });
                 fila.seleccionadas = sel;
                 if (!fila.personalizada && rest.length) fila.personalizada = rest.join(' / ');
             }
+        } else {
+            fila.seleccionadas = fila.seleccionadas.slice(0, 1);
         }
         fila.responsable = normalizarResponsable(fila.responsable);
         fila.recursos = normalizarRecursos(fila.recursos);
@@ -18453,7 +18455,7 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function obtenerTextoActividad(fila) {
-        const sel = Array.isArray(fila.seleccionadas) ? fila.seleccionadas.filter(Boolean) : [];
+        const sel = Array.isArray(fila.seleccionadas) ? fila.seleccionadas.filter(Boolean).slice(0, 1) : [];
         const custom = String(fila.personalizada || '').trim();
         const union = [...sel];
         if (custom) union.push(custom);
@@ -18593,12 +18595,16 @@ function reproducirShort(idContenedor, idVideo) {
         if (bal) bal.value = (ing - egr).toFixed(2);
     };
 
+    function cerrarMenusAct() {
+        document.querySelectorAll('.pea-act-menu.is-open').forEach(m => m.classList.remove('is-open'));
+        menuAbiertoKey = null;
+    }
+
     window.pea2027ToggleMenuAct = function (key, btnEl) {
         const menu = document.getElementById('pea-act-menu-' + key);
         if (!menu) return;
         const yaAbierto = menu.classList.contains('is-open');
-        document.querySelectorAll('.pea-act-menu.is-open').forEach(m => m.classList.remove('is-open'));
-        menuAbiertoKey = null;
+        cerrarMenusAct();
         if (!yaAbierto && btnEl) {
             const rect = btnEl.getBoundingClientRect();
             menu.style.top = Math.min(window.innerHeight - 340, rect.bottom + 4) + 'px';
@@ -18608,17 +18614,15 @@ function reproducirShort(idContenedor, idVideo) {
         }
     };
 
-    window.pea2027ToggleChkAct = function (rubro, idx, optIdx, checked) {
+    window.pea2027SelectRadioAct = function (rubro, idx, optIdx) {
         const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx]);
-        const opcion = OPCIONES_ACTIVIDAD_FINANCIERA[optIdx];
-        if (!opcion) return;
-        const set = new Set(fila.seleccionadas || []);
-        if (checked) set.add(opcion); else set.delete(opcion);
-        fila.seleccionadas = Array.from(set);
+        const opcion = optIdx >= 0 ? OPCIONES_ACTIVIDAD_FINANCIERA[optIdx] : '';
+        fila.seleccionadas = opcion ? [opcion] : [];
         fila.actividad = obtenerTextoActividad(fila);
         estadoActual.actividades[rubro][idx] = fila;
         const labelEl = document.getElementById(`pea-act-label-${rubro}-${idx}`);
-        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividades o personalizada...';
+        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividad o personalizada...';
+        cerrarMenusAct();
     };
 
     window.pea2027UpdCustomAct = function (rubro, idx, val) {
@@ -18627,7 +18631,7 @@ function reproducirShort(idContenedor, idVideo) {
         fila.actividad = obtenerTextoActividad(fila);
         estadoActual.actividades[rubro][idx] = fila;
         const labelEl = document.getElementById(`pea-act-label-${rubro}-${idx}`);
-        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividades o personalizada...';
+        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividad o personalizada...';
     };
 
     function renderSelectOptions(opciones, valorActual) {
@@ -18645,14 +18649,23 @@ function reproducirShort(idContenedor, idVideo) {
         tbody.innerHTML = filas.map((r, i) => {
             total += parseFloat(r.costo || 0) || 0;
             const key = `${rubro}-${i}`;
-            const resumen = obtenerTextoActividad(r) || 'Seleccionar actividades o personalizada...';
-            const checksHtml = OPCIONES_ACTIVIDAD_FINANCIERA.map((op, oi) => {
-                const chk = (r.seleccionadas || []).includes(op) ? 'checked' : '';
-                return `<label class="pea-act-item">
-                    <input type="checkbox" ${chk} onchange="window.pea2027ToggleChkAct('${rubro}',${i},${oi},this.checked)">
-                    <span>${esc(op)}</span>
-                </label>`;
-            }).join('');
+            const radioName = `pea-act-radio-${rubro}-${i}`;
+            const seleccionadaActual = (r.seleccionadas && r.seleccionadas[0]) || '';
+            const resumen = obtenerTextoActividad(r) || 'Seleccionar actividad o personalizada...';
+
+            const radiosHtml = [
+                `<label class="pea-act-item">
+                    <input type="radio" name="${radioName}" ${!seleccionadaActual ? 'checked' : ''} onchange="window.pea2027SelectRadioAct('${rubro}',${i},-1)">
+                    <span><em>Ninguna (solo personalizada)</em></span>
+                </label>`,
+                ...OPCIONES_ACTIVIDAD_FINANCIERA.map((op, oi) => {
+                    const chk = seleccionadaActual === op ? 'checked' : '';
+                    return `<label class="pea-act-item">
+                        <input type="radio" name="${radioName}" ${chk} onchange="window.pea2027SelectRadioAct('${rubro}',${i},${oi})">
+                        <span>${esc(op)}</span>
+                    </label>`;
+                })
+            ].join('');
 
             return `<tr>
                 <td>${i + 1}</td>
@@ -18663,7 +18676,7 @@ function reproducirShort(idContenedor, idVideo) {
                             <span>▾</span>
                         </button>
                         <div class="pea-act-menu" id="pea-act-menu-${key}" onclick="event.stopPropagation()">
-                            ${checksHtml}
+                            ${radiosHtml}
                             <div class="pea-act-custom-wrap">
                                 <label style="display:block;font-size:0.76rem;font-weight:700;color:#0A2540;margin-bottom:4px;">Actividad personalizada (opcional)</label>
                                 <input type="text" placeholder="Digita una actividad personalizada..." value="${esc(r.personalizada || '')}" oninput="window.pea2027UpdCustomAct('${rubro}',${i},this.value)">
@@ -19540,10 +19553,7 @@ function reproducirShort(idContenedor, idVideo) {
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     document.addEventListener('click', () => {
-        if (menuAbiertoKey) {
-            document.querySelectorAll('.pea-act-menu.is-open').forEach(m => m.classList.remove('is-open'));
-            menuAbiertoKey = null;
-        }
+        if (menuAbiertoKey) cerrarMenusAct();
     });
 
     document.addEventListener('DOMContentLoaded', () => {
