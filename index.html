@@ -10365,18 +10365,47 @@
 <!-- ========================================== -->
 
 <!-- ========================================== -->
-<!-- MÓDULO CREAR PEA 2027 (PLAN ESCOLAR ANUAL) -->
+<!-- PESTAÑA PLEGABLE: CREAR PEA 2027           -->
 <!-- ========================================== -->
 <style>
-    .pea2027-card {
+    .pea2027-accordion {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-left: 5px solid #0A2540;
         border-radius: 14px;
-        padding: 24px 28px;
         margin: 22px 0;
         box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
     }
+    .pea2027-toggle {
+        width: 100%;
+        background: #ffffff;
+        border: none;
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+    }
+    .pea2027-toggle:hover { background: #f8fafc; }
+    .pea2027-toggle-title { margin: 0; color: #0A2540; font-size: 1.15rem; font-weight: 800; }
+    .pea2027-toggle-sub { margin: 3px 0 0; color: #64748b; font-size: 0.88rem; }
+    .pea2027-toggle-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .pea2027-badge {
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+    }
+    .pea2027-chevron { font-size: 1rem; font-weight: 800; color: #0A2540; transition: transform 0.2s ease; }
+    .pea2027-accordion.is-open .pea2027-chevron { transform: rotate(180deg); }
+    .pea2027-body { display: none; padding: 0 24px 24px; border-top: 1px solid #e2e8f0; }
+    .pea2027-accordion.is-open .pea2027-body { display: block; padding-top: 18px; }
     .pea2027-header {
         display: flex;
         justify-content: space-between;
@@ -10387,23 +10416,7 @@
         padding-bottom: 14px;
         margin-bottom: 16px;
     }
-    .pea2027-header h3 {
-        margin: 0;
-        color: #0A2540;
-        font-size: 1.25rem;
-        font-weight: 800;
-    }
-    .pea2027-header p {
-        margin: 4px 0 0;
-        color: #64748b;
-        font-size: 0.9rem;
-    }
-    .pea2027-tabs {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 16px;
-    }
+    .pea2027-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .pea2027-tab {
         border: 1px solid #cbd5e1;
         background: #f8fafc;
@@ -10414,29 +10427,12 @@
         font-weight: 700;
         cursor: pointer;
     }
-    .pea2027-tab.is-active {
-        background: #0A2540;
-        color: #ffffff;
-        border-color: #0A2540;
-    }
+    .pea2027-tab.is-active { background: #0A2540; color: #ffffff; border-color: #0A2540; }
     .pea2027-panel { display: none; }
     .pea2027-panel.is-active { display: block; }
-    .pea2027-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 12px;
-        margin-bottom: 14px;
-    }
-    .pea2027-field label {
-        display: block;
-        font-size: 0.8rem;
-        font-weight: 700;
-        color: #334155;
-        margin-bottom: 5px;
-    }
-    .pea2027-field input,
-    .pea2027-field select,
-    .pea2027-field textarea {
+    .pea2027-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .pea2027-field label { display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    .pea2027-field input, .pea2027-field select, .pea2027-field textarea {
         width: 100%;
         box-sizing: border-box;
         padding: 9px 11px;
@@ -10448,215 +10444,166 @@
         font-family: inherit;
     }
     .pea2027-field textarea { min-height: 84px; resize: vertical; }
-    .pea2027-table-wrap {
-        overflow-x: auto;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        margin-top: 10px;
-    }
-    .pea2027-table {
-        width: 100%;
-        border-collapse: collapse;
-        min-width: 780px;
-        font-size: 0.85rem;
-    }
-    .pea2027-table th,
-    .pea2027-table td {
-        padding: 8px 10px;
-        border-bottom: 1px solid #e2e8f0;
-        text-align: left;
-    }
+    .pea2027-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; }
+    .pea2027-table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.85rem; }
+    .pea2027-table th, .pea2027-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
     .pea2027-table th { background: #f8fafc; color: #0A2540; font-weight: 700; }
-    .pea2027-table input,
-    .pea2027-table select {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 6px 8px;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        font-size: 0.84rem;
-    }
-    .pea2027-toolbar {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-top: 16px;
-        padding-top: 14px;
-        border-top: 1px solid #e2e8f0;
-    }
-    .pea2027-btn {
-        border: none;
-        border-radius: 8px;
-        padding: 9px 14px;
-        font-size: 0.88rem;
-        font-weight: 700;
-        cursor: pointer;
-    }
+    .pea2027-table input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem; }
+    .pea2027-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+    .pea2027-btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
     .pea2027-btn-navy { background: #0A2540; color: #ffffff; }
     .pea2027-btn-blue { background: #0284c7; color: #ffffff; }
     .pea2027-btn-green { background: #16a34a; color: #ffffff; }
     .pea2027-btn-muted { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
     .pea2027-status { margin-top: 10px; font-size: 0.88rem; font-weight: 600; color: #0369a1; }
-    .pea2027-checklist {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 8px;
-        margin: 12px 0;
-    }
+    .pea2027-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin: 12px 0; }
     .pea2027-checklist label {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.88rem;
-        color: #1e293b;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 8px 10px;
+        display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #1e293b;
+        background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;
     }
 </style>
 
-<section class="pea2027-card" id="modulo-pea-2027" aria-label="Crear Plan Escolar Anual 2027">
-    <div class="pea2027-header">
+<section class="pea2027-accordion" id="modulo-pea-2027" aria-label="Crear Plan Escolar Anual 2027">
+    <button type="button" class="pea2027-toggle" id="pea2027-toggle-btn" aria-expanded="false" aria-controls="pea2027-body" onclick="window.pea2027Toggle()">
         <div>
-            <h3>🏛️ Crear PEA 2027 — Plan Escolar Anual</h3>
-            <p>Instrumento institucional de gestión operativa, financiera, organizativa y pedagógica (MINEDUCYT · Distrito LL-12 · La Libertad Centro).</p>
+            <h3 class="pea2027-toggle-title">🏛️ Crear PEA 2027 — Plan Escolar Anual</h3>
+            <p class="pea2027-toggle-sub">Haz clic para desplegar el formulario institucional (MINEDUCYT · Distrito LL-12 · La Libertad Centro).</p>
         </div>
-        <div class="pea2027-field" style="min-width: 240px; margin: 0;">
-            <label for="pea2027-select-guardado">Borradores guardados</label>
-            <select id="pea2027-select-guardado" onchange="window.pea2027CargarSeleccion()">
-                <option value="">-- Nuevo PEA 2027 --</option>
-            </select>
+        <div class="pea2027-toggle-right">
+            <span class="pea2027-badge" id="pea2027-estado-pill">Plegado</span>
+            <span class="pea2027-chevron" aria-hidden="true">▾</span>
         </div>
-    </div>
+    </button>
 
-    <div class="pea2027-tabs" role="tablist">
-        <button type="button" class="pea2027-tab is-active" data-pea-tab="identificacion" onclick="window.pea2027Tab('identificacion')">1. Identificación y VoBo</button>
-        <button type="button" class="pea2027-tab" data-pea-tab="marco" onclick="window.pea2027Tab('marco')">2. Marco y Metas</button>
-        <button type="button" class="pea2027-tab" data-pea-tab="actividades" onclick="window.pea2027Tab('actividades')">3. Actividades (Fin./Adm./Ped.)</button>
-        <button type="button" class="pea2027-tab" data-pea-tab="presupuesto" onclick="window.pea2027Tab('presupuesto')">4. Presupuesto y Planta</button>
-        <button type="button" class="pea2027-tab" data-pea-tab="anexos" onclick="window.pea2027Tab('anexos')">5. Anexos y Constancia</button>
-    </div>
-
-    <!-- 1. Identificación -->
-    <div class="pea2027-panel is-active" id="pea-panel-identificacion">
-        <div class="pea2027-grid">
-            <div class="pea2027-field"><label for="pea-institucion">Institución Educativa</label><input id="pea-institucion" placeholder="Nombre oficial del centro escolar"></div>
-            <div class="pea2027-field"><label for="pea-codigo">Código de Infraestructura</label><input id="pea-codigo" placeholder="Ej. 11031"></div>
-            <div class="pea2027-field"><label for="pea-modalidad">Modalidad</label><input id="pea-modalidad" value="CDE"></div>
-            <div class="pea2027-field"><label for="pea-fecha-aprobacion">Fecha de aprobación</label><input type="date" id="pea-fecha-aprobacion"></div>
-            <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="LL-12"></div>
-            <div class="pea2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
-            <div class="pea2027-field"><label for="pea-direccion">Dirección</label><input id="pea-direccion" placeholder="Dirección de la institución"></div>
-            <div class="pea2027-field"><label for="pea-paginas">Páginas</label><input id="pea-paginas" placeholder="Ej. 38"></div>
-            <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Nombre completo"></div>
-            <div class="pea2027-field"><label for="pea-telefono">Teléfono</label><input id="pea-telefono" placeholder="0000-0000"></div>
-            <div class="pea2027-field"><label for="pea-monitor">VoBo Monitor Educativo</label><input id="pea-monitor" value="Licdo. José Danilo Artiga Pérez"></div>
-        </div>
-        <div class="pea2027-field">
-            <label for="pea-miembros-cde">Miembros de la modalidad que autorizan (Presidente, Tesorera, Consejales)</label>
-            <textarea id="pea-miembros-cde" placeholder="Nombres y cargos de los integrantes del organismo que autorizan el PEA 2027..."></textarea>
-        </div>
-    </div>
-
-    <!-- 2. Marco y Metas -->
-    <div class="pea2027-panel" id="pea-panel-marco">
-        <div class="pea2027-field" style="margin-bottom:12px;">
-            <label for="pea-introduccion">Introducción / Contexto Institucional</label>
-            <textarea id="pea-introduccion">Planificación anual operativa 2027 aligned con Acuerdo 15-1404, reforma integral Mi Nueva Escuela y Ley Crecer Juntos.</textarea>
-        </div>
-        <div class="pea2027-grid">
-            <div class="pea2027-field"><label for="pea-obj-general">Objetivo General</label><textarea id="pea-obj-general">Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa.</textarea></div>
-            <div class="pea2027-field"><label for="pea-obj-especificos">Objetivos Específicos</label><textarea id="pea-obj-especificos" placeholder="Calidad educativa, inversión del presupuesto, paquetes escolares, días lectivos..."></textarea></div>
-            <div class="pea2027-field"><label for="pea-metas">Metas Anuales</label><textarea id="pea-metas" placeholder="100% formación docente, 100% paquetes escolares, 100% inversión del presupuesto..."></textarea></div>
-        </div>
-    </div>
-
-    <!-- 3. Actividades -->
-    <div class="pea2027-panel" id="pea-panel-actividades">
-        <div class="pea2027-grid">
-            <div class="pea2027-field">
-                <label for="pea-mes-filtro">Rubro / Mes Pedagógico</label>
-                <select id="pea-mes-filtro" onchange="window.pea2027RenderActividades()">
-                    <option value="FINANCIERA">Actividades Financieras</option>
-                    <option value="ADMINISTRATIVA">Actividades Administrativas</option>
-                    <option value="Febrero">Pedagógicas — Febrero</option>
-                    <option value="Marzo">Pedagógicas — Marzo</option>
-                    <option value="Abril">Pedagógicas — Abril</option>
-                    <option value="Mayo">Pedagógicas — Mayo</option>
-                    <option value="Junio">Pedagógicas — Junio</option>
-                    <option value="Julio">Pedagógicas — Julio</option>
-                    <option value="Agosto">Pedagógicas — Agosto</option>
-                    <option value="Septiembre">Pedagógicas — Septiembre</option>
-                    <option value="Octubre">Pedagógicas — Octubre</option>
-                    <option value="Noviembre">Pedagógicas — Noviembre</option>
+    <div class="pea2027-body" id="pea2027-body">
+        <div class="pea2027-header">
+            <div><p style="margin:0;color:#64748b;font-size:0.9rem;">Instrumento de gestión operativa, financiera, organizativa y pedagógica.</p></div>
+            <div class="pea2027-field" style="min-width:240px;margin:0;">
+                <label for="pea2027-select-guardado">Borradores guardados</label>
+                <select id="pea2027-select-guardado" onchange="window.pea2027CargarSeleccion()">
+                    <option value="">-- Nuevo PEA 2027 --</option>
                 </select>
             </div>
-            <div class="pea2027-field" style="display:flex;align-items:flex-end;gap:8px;">
-                <button type="button" class="pea2027-btn pea2027-btn-blue" onclick="window.pea2027AgregarActividad()">+ Agregar actividad</button>
-                <div style="font-size:0.9rem;font-weight:700;color:#0A2540;">Total rubro: $<span id="pea-total-rubro">0.00</span></div>
+        </div>
+
+        <div class="pea2027-tabs" role="tablist">
+            <button type="button" class="pea2027-tab is-active" data-pea-tab="identificacion" onclick="window.pea2027Tab('identificacion')">1. Identificación y VoBo</button>
+            <button type="button" class="pea2027-tab" data-pea-tab="marco" onclick="window.pea2027Tab('marco')">2. Marco y Metas</button>
+            <button type="button" class="pea2027-tab" data-pea-tab="actividades" onclick="window.pea2027Tab('actividades')">3. Actividades (Fin./Adm./Ped.)</button>
+            <button type="button" class="pea2027-tab" data-pea-tab="presupuesto" onclick="window.pea2027Tab('presupuesto')">4. Presupuesto y Planta</button>
+            <button type="button" class="pea2027-tab" data-pea-tab="anexos" onclick="window.pea2027Tab('anexos')">5. Anexos y Constancia</button>
+        </div>
+
+        <div class="pea2027-panel is-active" id="pea-panel-identificacion">
+            <div class="pea2027-grid">
+                <div class="pea2027-field"><label for="pea-institucion">Institución Educativa</label><input id="pea-institucion" placeholder="Nombre oficial del centro escolar"></div>
+                <div class="pea2027-field"><label for="pea-codigo">Código de Infraestructura</label><input id="pea-codigo" placeholder="Ej. 11031"></div>
+                <div class="pea2027-field"><label for="pea-modalidad">Modalidad</label><input id="pea-modalidad" value="CDE"></div>
+                <div class="pea2027-field"><label for="pea-fecha-aprobacion">Fecha de aprobación</label><input type="date" id="pea-fecha-aprobacion"></div>
+                <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="LL-12"></div>
+                <div class="pea2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
+                <div class="pea2027-field"><label for="pea-direccion">Dirección</label><input id="pea-direccion" placeholder="Dirección de la institución"></div>
+                <div class="pea2027-field"><label for="pea-paginas">Páginas</label><input id="pea-paginas" placeholder="Ej. 38"></div>
+                <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Nombre completo"></div>
+                <div class="pea2027-field"><label for="pea-telefono">Teléfono</label><input id="pea-telefono" placeholder="0000-0000"></div>
+                <div class="pea2027-field"><label for="pea-monitor">VoBo Monitor Educativo</label><input id="pea-monitor" value="Licdo. José Danilo Artiga Pérez"></div>
+            </div>
+            <div class="pea2027-field">
+                <label for="pea-miembros-cde">Miembros de la modalidad que autorizan (Presidente, Tesorera, Consejales)</label>
+                <textarea id="pea-miembros-cde" placeholder="Nombres y cargos de los integrantes del organismo que autorizan el PEA 2027..."></textarea>
             </div>
         </div>
-        <div class="pea2027-table-wrap">
-            <table class="pea2027-table">
-                <thead>
-                    <tr>
-                        <th style="width:55px;">No.</th>
-                        <th>Actividad</th>
-                        <th>Responsable</th>
-                        <th style="width:130px;">Inicio</th>
-                        <th style="width:130px;">Fin</th>
-                        <th style="width:140px;">Recursos</th>
-                        <th style="width:110px;">Costo ($)</th>
-                        <th style="width:140px;">Fuente</th>
-                        <th style="width:70px;">Quitar</th>
-                    </tr>
-                </thead>
-                <tbody id="pea-tbody-actividades"></tbody>
-            </table>
-        </div>
-    </div>
 
-    <!-- 4. Presupuesto y Planta -->
-    <div class="pea2027-panel" id="pea-panel-presupuesto">
-        <div class="pea2027-grid">
-            <div class="pea2027-field"><label for="pea-ingresos">Presupuesto — Ingresos ($)</label><input type="number" step="0.01" id="pea-ingresos" value="0.00" oninput="window.pea2027CalcBalance()"></div>
-            <div class="pea2027-field"><label for="pea-egresos">Presupuesto — Egresos ($)</label><input type="number" step="0.01" id="pea-egresos" value="0.00" oninput="window.pea2027CalcBalance()"></div>
-            <div class="pea2027-field"><label>Saldo / Diferencia ($)</label><input type="text" id="pea-balance" value="0.00" readonly></div>
+        <div class="pea2027-panel" id="pea-panel-marco">
+            <div class="pea2027-field" style="margin-bottom:12px;">
+                <label for="pea-introduccion">Introducción / Contexto Institucional</label>
+                <textarea id="pea-introduccion">Planificación anual operativa 2027 alineada con Acuerdo 15-1404, reforma integral Mi Nueva Escuela y Ley Crecer Juntos.</textarea>
+            </div>
+            <div class="pea2027-grid">
+                <div class="pea2027-field"><label for="pea-obj-general">Objetivo General</label><textarea id="pea-obj-general">Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa.</textarea></div>
+                <div class="pea2027-field"><label for="pea-obj-especificos">Objetivos Específicos</label><textarea id="pea-obj-especificos"></textarea></div>
+                <div class="pea2027-field"><label for="pea-metas">Metas Anuales</label><textarea id="pea-metas"></textarea></div>
+            </div>
         </div>
-        <div class="pea2027-grid">
-            <div class="pea2027-field"><label for="pea-planes-compra">Planes de compra / Plan de inversión (rubros)</label><textarea id="pea-planes-compra" placeholder="Detalle de rubros, compras y planilla de salarios..."></textarea></div>
-            <div class="pea2027-field"><label for="pea-planta-resumen">Organización, Planta Docente, Horarios y Matrícula (SIGES)</label><textarea id="pea-planta-resumen" placeholder="Resumen de docentes (NIP, turno, propiedad/interino), DAI, carga horaria y matrícula por turno..."></textarea></div>
-        </div>
-    </div>
 
-    <!-- 5. Anexos y Constancia -->
-    <div class="pea2027-panel" id="pea-panel-anexos">
-        <div class="pea2027-grid">
-            <div class="pea2027-field"><label for="pea-otros-ingresos">Nota por no poseer otros ingresos</label><select id="pea-otros-ingresos"><option value="NO">No posee otros ingresos</option><option value="SI">Sí posee otros ingresos</option></select></div>
-            <div class="pea2027-field"><label for="pea-fuente-ingresos">Fuente (si aplica)</label><input id="pea-fuente-ingresos" placeholder="Especificar fuente"></div>
-            <div class="pea2027-field"><label for="pea-fecha-nota">Fecha de nota / constancia</label><input id="pea-fecha-nota" value="27 de diciembre de 2026"></div>
+        <div class="pea2027-panel" id="pea-panel-actividades">
+            <div class="pea2027-grid">
+                <div class="pea2027-field">
+                    <label for="pea-mes-filtro">Rubro / Mes Pedagógico</label>
+                    <select id="pea-mes-filtro" onchange="window.pea2027RenderActividades()">
+                        <option value="FINANCIERA">Actividades Financieras</option>
+                        <option value="ADMINISTRATIVA">Actividades Administrativas</option>
+                        <option value="Febrero">Pedagógicas — Febrero</option>
+                        <option value="Marzo">Pedagógicas — Marzo</option>
+                        <option value="Abril">Pedagógicas — Abril</option>
+                        <option value="Mayo">Pedagógicas — Mayo</option>
+                        <option value="Junio">Pedagógicas — Junio</option>
+                        <option value="Julio">Pedagógicas — Julio</option>
+                        <option value="Agosto">Pedagógicas — Agosto</option>
+                        <option value="Septiembre">Pedagógicas — Septiembre</option>
+                        <option value="Octubre">Pedagógicas — Octubre</option>
+                        <option value="Noviembre">Pedagógicas — Noviembre</option>
+                    </select>
+                </div>
+                <div class="pea2027-field" style="display:flex;align-items:flex-end;gap:8px;">
+                    <button type="button" class="pea2027-btn pea2027-btn-blue" onclick="window.pea2027AgregarActividad()">+ Agregar actividad</button>
+                    <div style="font-size:0.9rem;font-weight:700;color:#0A2540;">Total rubro: $<span id="pea-total-rubro">0.00</span></div>
+                </div>
+            </div>
+            <div class="pea2027-table-wrap">
+                <table class="pea2027-table">
+                    <thead>
+                        <tr>
+                            <th style="width:55px;">No.</th><th>Actividad</th><th>Responsable</th>
+                            <th style="width:130px;">Inicio</th><th style="width:130px;">Fin</th>
+                            <th style="width:140px;">Recursos</th><th style="width:110px;">Costo ($)</th>
+                            <th style="width:140px;">Fuente</th><th style="width:70px;">Quitar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pea-tbody-actividades"></tbody>
+                </table>
+            </div>
         </div>
-        <div class="pea2027-checklist">
-            <label><input type="checkbox" class="pea-anexo-chk" value="Acta de divulgación certificada"> Acta de divulgación certificada</label>
-            <label><input type="checkbox" class="pea-anexo-chk" value="Contratos (docente/administrativo)"> Contratos (docente/administrativo)</label>
-            <label><input type="checkbox" class="pea2027-chk" value="Recibos de transferencias"> Recibos de transferencias</label>
-            <label><input type="checkbox" class="pea2027-chk" value="Croquis actualizado"> Croquis actualizado</label>
-            <label><input type="checkbox" class="pea-anexo-chk" value="Proyectos complementarios"> Proyectos complementarios</label>
-            <label><input type="checkbox" class="pea-anexo-chk" value="Fondos circulantes"> Actas de fondos circulantes</label>
-            <label><input type="checkbox" class="pea-anexo-chk" value="COMPRASAL / Infraestructura"> COMPRASAL / Infraestructura</label>
-        </div>
-    </div>
 
-    <div class="pea2027-toolbar">
-        <button type="button" class="pea2027-btn pea2027-btn-navy" onclick="window.pea2027Guardar()">💾 Guardar PEA 2027</button>
-        <button type="button" class="pea2027-btn pea2027-btn-green" onclick="window.pea2027ExportarJSON()">⬇️ Exportar JSON</button>
-        <button type="button" class="pea2027-btn pea2027-btn-blue" onclick="window.pea2027ExportarActividadesCSV()">⬇️ CSV Actividades</button>
-        <button type="button" class="pea2027-btn pea2027-btn-muted" onclick="window.pea2027Limpiar()">Limpiar</button>
+        <div class="pea2027-panel" id="pea-panel-presupuesto">
+            <div class="pea2027-grid">
+                <div class="pea2027-field"><label for="pea-ingresos">Presupuesto — Ingresos ($)</label><input type="number" step="0.01" id="pea-ingresos" value="0.00" oninput="window.pea2027CalcBalance()"></div>
+                <div class="pea2027-field"><label for="pea-egresos">Presupuesto — Egresos ($)</label><input type="number" step="0.01" id="pea-egresos" value="0.00" oninput="window.pea2027CalcBalance()"></div>
+                <div class="pea2027-field"><label>Saldo / Diferencia ($)</label><input type="text" id="pea-balance" value="0.00" readonly></div>
+            </div>
+            <div class="pea2027-grid">
+                <div class="pea2027-field"><label for="pea-planes-compra">Planes de compra / Plan de inversión (rubros)</label><textarea id="pea-planes-compra"></textarea></div>
+                <div class="pea2027-field"><label for="pea-planta-resumen">Organización, Planta Docente, Horarios y Matrícula (SIGES)</label><textarea id="pea-planta-resumen"></textarea></div>
+            </div>
+        </div>
+
+        <div class="pea2027-panel" id="pea-panel-anexos">
+            <div class="pea2027-grid">
+                <div class="pea2027-field"><label for="pea-otros-ingresos">Nota por no poseer otros ingresos</label><select id="pea-otros-ingresos"><option value="NO">No posee otros ingresos</option><option value="SI">Sí posee otros ingresos</option></select></div>
+                <div class="pea2027-field"><label for="pea-fuente-ingresos">Fuente (si aplica)</label><input id="pea-fuente-ingresos"></div>
+                <div class="pea2027-field"><label for="pea-fecha-nota">Fecha de nota / constancia</label><input id="pea-fecha-nota" value="27 de diciembre de 2026"></div>
+            </div>
+            <div class="pea2027-checklist">
+                <label><input type="checkbox" class="pea-anexo-chk" value="Acta de divulgación certificada"> Acta de divulgación certificada</label>
+                <label><input type="checkbox" class="pea-anexo-chk" value="Contratos (docente/administrativo)"> Contratos (docente/administrativo)</label>
+                <label><input type="checkbox" class="pea-anexo-chk" value="Recibos de transferencias"> Recibos de transferencias</label>
+                <label><input type="checkbox" class="pea-anexo-chk" value="Croquis actualizado"> Croquis actualizado</label>
+                <label><input type="checkbox" class="pea-anexo-chk" value="Proyectos complementarios"> Proyectos complementarios</label>
+                <label><input type="checkbox" class="pea-anexo-chk" value="Fondos circulantes"> Actas de fondos circulantes</label>
+                <label><input type="checkbox" class="pea-anexo-chk" value="COMPRASAL / Infraestructura"> COMPRASAL / Infraestructura</label>
+            </div>
+        </div>
+
+        <div class="pea2027-toolbar">
+            <button type="button" class="pea2027-btn pea2027-btn-navy" onclick="window.pea2027Guardar()">💾 Guardar PEA 2027</button>
+            <button type="button" class="pea2027-btn pea2027-btn-green" onclick="window.pea2027ExportarJSON()">⬇️ Exportar JSON</button>
+            <button type="button" class="pea2027-btn pea2027-btn-blue" onclick="window.pea2027ExportarActividadesCSV()">⬇️ CSV Actividades</button>
+            <button type="button" class="pea2027-btn pea2027-btn-muted" onclick="window.pea2027Limpiar()">Limpiar</button>
+        </div>
+        <div class="pea2027-status" id="pea2027-status" role="status"></div>
     </div>
-    <div class="pea2027-status" id="pea2027-status" role="status"></div>
 </section>
-<!-- FIN MÓDULO CREAR PEA 2027 -->
+<!-- FIN PESTAÑA PLEGABLE: CREAR PEA 2027 -->
 
 <!-- DIRECTORIO DDE LA LIBERTAD -->
 <div class="dde-container-box">
