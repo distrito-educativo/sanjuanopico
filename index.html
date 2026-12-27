@@ -18212,10 +18212,7 @@ function reproducirShort(idContenedor, idVideo) {
     const KEY = 'portal_distrital_pea2027_v1';
     const DISTRITO_FIJO = 'San Juan Opico';
     const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
-
-    // Coloca aquí la ruta real de tu archivo (ej. 'assets/logos_mineducyt_2.png')
-    // o un Data URI 'data:image/png;base64,...' para incrustarlo directamente.
-    const LOGO_MINEDUCYT_SRC = 'assets/logos_mineducyt_2.png';
+    const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
 
     const BASE_CE_DISTRITO = {
         '11031': {
@@ -18654,24 +18651,12 @@ function reproducirShort(idContenedor, idVideo) {
         return { padRow, padFirmaTop, sigMarginTop, lateralPadTop, lateralGap };
     }
 
-    function resolverLogoSrc() {
-        const raw = (LOGO_MINEDUCYT_SRC || '').trim();
-        if (!raw) return '';
-        if (/^(data:|https?:|\/)/i.test(raw)) return raw;
-        try {
-            return new URL(raw, window.location.href).href;
-        } catch (e) {
-            return raw;
-        }
-    }
-
     function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas, ajustePxExtra) {
         const doc = recolectarDOM();
         const id = doc.identificacion || {};
         const anio = esc(id.anio || obtenerAnioPEA());
         const firmas = id.firmas || {};
         const linea = (n) => '_'.repeat(n);
-        const logoSrc = resolverLogoSrc();
 
         const fechaAprob = id.fechaAprobacion
             ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -18780,8 +18765,14 @@ function reproducirShort(idContenedor, idVideo) {
     <table class="hdr">
       <tr>
         <td rowspan="2" class="logo-cell">
-          <img src="${esc(logoSrc)}" alt="Gobierno de El Salvador - Ministerio de Educación, Ciencia y Tecnología" class="logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
-          <span style="display:none;font-size:7.6pt;color:#64748b;">Configura <code>logos_mineducyt_2.png</code> (ruta o Base64)</span>
+          <img src="${esc(LOGO_MINEDUCYT_SRC)}"
+               width="210"
+               height="64"
+               referrerpolicy="no-referrer"
+               alt="Gobierno de El Salvador - Ministerio de Educación, Ciencia y Tecnología"
+               class="logo-img"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <span style="display:none;font-weight:700;font-size:8pt;line-height:1.2;">GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA</span>
         </td>
         <td rowspan="2" style="width:33%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
         <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
@@ -18963,7 +18954,16 @@ function reproducirShort(idContenedor, idVideo) {
         w.document.write(htmlFinal);
         w.document.close();
         w.focus();
-        setTimeout(() => w.print(), 250);
+
+        const dispararPrint = () => setTimeout(() => w.print(), 150);
+        const img = w.document.querySelector('.logo-img');
+        if (img && !img.complete) {
+            img.addEventListener('load', dispararPrint, { once: true });
+            img.addEventListener('error', dispararPrint, { once: true });
+            setTimeout(dispararPrint, 2000);
+        } else {
+            dispararPrint();
+        }
     };
 
     window.pea2027ImprimirWord = async function () {
