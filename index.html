@@ -18215,6 +18215,15 @@ function reproducirShort(idContenedor, idVideo) {
     const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
     const TEXTO_INTRO_CORTO_RE = /^Planificación anual operativa/i;
 
+    const OBJ_GENERAL_DEFECTO = 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa, propiciando la integración con los diferentes sectores.';
+    const OBJ_ESPECIFICOS_DEFECTO = [
+        'Mejorar la Calidad de la Educación del Centro Escolar mediante la ejecución del Modelo Pedagógico enfocados en la propuesta pedagógica institucional según la LEY CRECER JUNTOS.',
+        'Solventar las necesidades priorizadas y derivadas de la propuesta pedagógica con énfasis en la inversión del presupuesto escolar.',
+        'Dotar de paquetes escolares a toda la población estudiantil.',
+        'Velar por el cumplimiento de los días lectivos en atención a los estudiantes en sus diferentes modalidades.',
+        'Lograr la incorporación de las diversas fuerzas vivas e instituciones existentes en la comunidad para un trabajo colaborativo y armónico en beneficio y apoyo al Centro Escolar.'
+    ].join('\n');
+
     const BASE_CE_DISTRITO = {
         '11031': {
             institucion: 'Centro Escolar Gustavo Vides Valdés',
@@ -18294,8 +18303,9 @@ function reproducirShort(idContenedor, idVideo) {
             },
             marco: {
                 introduccion: construirIntroduccionPorDefecto(anioDefault),
-                objGeneral: 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa.',
-                objEspecificos: '', metas: ''
+                objGeneral: OBJ_GENERAL_DEFECTO,
+                objEspecificos: OBJ_ESPECIFICOS_DEFECTO,
+                metas: ''
             },
             actividades: {
                 FINANCIERA: [{ actividad: 'Otros tipos de remuneraciones', responsable: 'Director', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
@@ -18503,8 +18513,8 @@ function reproducirShort(idContenedor, idVideo) {
         };
         estadoActual.marco = {
             introduccion: normalizarIntroduccion(v('pea-introduccion'), anio),
-            objGeneral: v('pea-obj-general'),
-            objEspecificos: v('pea-obj-especificos'),
+            objGeneral: v('pea-obj-general') || OBJ_GENERAL_DEFECTO,
+            objEspecificos: v('pea-obj-especificos') || OBJ_ESPECIFICOS_DEFECTO,
             metas: v('pea-metas')
         };
         estadoActual.presupuesto = {
@@ -18535,8 +18545,9 @@ function reproducirShort(idContenedor, idVideo) {
 
         const m = estadoActual.marco || {};
         setV('pea-introduccion', normalizarIntroduccion(m.introduccion, anioActual));
-        setV('pea-obj-general', m.objGeneral);
-        setV('pea-obj-especificos', m.objEspecificos); setV('pea-metas', m.metas);
+        setV('pea-obj-general', (m.objGeneral && m.objGeneral.trim()) ? m.objGeneral : OBJ_GENERAL_DEFECTO);
+        setV('pea-obj-especificos', (m.objEspecificos && m.objEspecificos.trim()) ? m.objEspecificos : OBJ_ESPECIFICOS_DEFECTO);
+        setV('pea-metas', m.metas);
 
         window.pea2027SyncAnio(anioEditadoManualmente);
 
@@ -18621,6 +18632,15 @@ function reproducirShort(idContenedor, idVideo) {
             );
             return `<p class="intro-p">${safe}</p>`;
         }).join('');
+    }
+
+    function renderObjetivosEspecificosHTML(texto) {
+        const raw = (texto && texto.trim()) ? texto : OBJ_ESPECIFICOS_DEFECTO;
+        const lineas = raw
+            .split(/\r?\n/)
+            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
+            .filter(Boolean);
+        return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
 
     function renderTablaActividadesHTML(filas) {
@@ -18771,7 +18791,7 @@ function reproducirShort(idContenedor, idVideo) {
     size: letter portrait;
     margin: 1in 0.75in 1in 0.75in;
   }
-  body { font-family: Arial, Calibri, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5pt; }
+  body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12pt; line-height: 1.5; }
   .page-break { page-break-before: always; break-before: page; }
   .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
   .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
@@ -18788,30 +18808,62 @@ function reproducirShort(idContenedor, idVideo) {
   .center { text-align: center; }
   .firma-linea { display: inline-block; width: 112px; border-bottom: 1px solid #111827; height: 12px; }
 
-  .toc-h1 { color: #2b547e; font-size: 18pt; font-weight: 700; margin: 0 0 14px; }
-  .toc-table { width: 100%; border-collapse: collapse; font-size: 10.2pt; }
+  .toc-h1 { color: #2b547e; font-size: 16pt; font-weight: 700; margin: 0 0 14px; text-align: center; }
+  .toc-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
   .toc-row td { padding: 4px 0; vertical-align: baseline; }
   .toc-title { white-space: nowrap; padding-right: 6px; color: #111827; }
   .toc-dots { width: 100%; border-bottom: 1px dotted #64748b; height: 0.7em; }
   .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
-  .toc-note { margin-top: 14px; font-size: 8.5pt; color: #64748b; }
+  .toc-note { margin-top: 14px; font-size: 9.5pt; color: #64748b; }
+
+  /* APA 7.a: Nivel 1 (centrado, negrita, 12pt) y Nivel 2 (izquierda, negrita, 12pt) */
+  .apa-h1 {
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    text-align: center;
+    color: #111827;
+    border-bottom: 1px solid #64748b;
+    padding-bottom: 6pt;
+    margin: 0 0 12pt 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .apa-h2 {
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    text-align: left;
+    color: #111827;
+    margin: 14pt 0 6pt 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .apa-p {
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    text-indent: 0.5in;
+    text-align: justify;
+    margin: 0 0 12pt 0;
+    color: #111827;
+  }
+  .apa-list {
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    margin: 0 0 12pt 0;
+    padding-left: 0.85in;
+    text-align: justify;
+    color: #111827;
+  }
+  .apa-list li { margin-bottom: 8pt; }
 
   .intro-section {
     min-height: 8.6in;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-  }
-  .intro-h2 {
-    font-family: Arial, sans-serif;
-    font-size: 15pt;
-    font-weight: 700;
-    color: #111827;
-    border-bottom: 1.5px solid #64748b;
-    padding-bottom: 8px;
-    margin: 0 0 12pt 0;
-    page-break-after: avoid;
-    break-after: avoid;
   }
   .intro-body {
     flex: 1 1 auto;
@@ -18825,19 +18877,39 @@ function reproducirShort(idContenedor, idVideo) {
     line-height: 1.5;
     margin: 6pt 0 6pt 0;
     padding: 4pt 0;
-    text-indent: 28px;
+    text-indent: 0.5in;
     text-align: justify;
-    color: #1f2937;
+    color: #111827;
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
-  .sec-h2 { font-size: 13pt; font-weight: 700; color: #0A2540; border-bottom: 1.5px solid #0A2540; padding-bottom: 3px; margin: 18px 0 8px; page-break-after: avoid; break-after: avoid; }
-  .sub-h { font-size: 10.8pt; font-weight: 700; color: #1e293b; margin: 12px 0 6px; page-break-after: avoid; break-after: avoid; }
+  .sec-h2 {
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    text-align: center;
+    color: #0A2540;
+    border-bottom: 1.5px solid #0A2540;
+    padding-bottom: 3pt;
+    margin: 18pt 0 8pt;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .sub-h {
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    text-align: left;
+    color: #1e293b;
+    margin: 12pt 0 6pt;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
   .sec-block { page-break-inside: avoid; break-inside: avoid; }
-  .p-text { white-space: pre-wrap; line-height: 1.45; margin: 0 0 10px; }
-  .muted { color: #64748b; font-style: italic; }
-  .tbl { width: 100%; border-collapse: collapse; font-size: 8.6pt; margin-bottom: 12px; }
+  .p-text { white-space: pre-wrap; line-height: 1.5; font-size: 12pt; margin: 0 0 12pt; }
+  .muted { color: #64748b; font-style: italic; font-size: 11pt; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 12px; }
   .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
   .tbl th { background: #f1f5f9; color: #0A2540; }
   .tbl td.num, .tbl th.num { text-align: right; }
@@ -18915,27 +18987,28 @@ function reproducirShort(idContenedor, idVideo) {
   <!-- PÁGINA 3: INTRODUCCIÓN -->
   <section id="sec-intro" class="page-break intro-section">
     <div>
-      <h2 class="intro-h2">Introducción</h2>
+      <h2 class="apa-h1">Introducción</h2>
     </div>
     <div class="intro-body">
       ${renderIntroduccionHTML(doc.marco?.introduccion, anio)}
     </div>
   </section>
 
+  <!-- PÁGINA 4: OBJETIVOS (EXCLUSIVA) -->
   <section id="sec-objetivos" class="page-break">
-    <h2 class="sec-h2">Objetivos</h2>
+    <h2 class="apa-h1">Objetivos</h2>
     <div id="sec-obj-general" class="sec-block">
-      <h3 class="sub-h">General</h3>
-      <p class="p-text">${esc(doc.marco?.objGeneral || '')}</p>
+      <h3 class="apa-h2">General</h3>
+      <p class="apa-p">${esc(doc.marco?.objGeneral || OBJ_GENERAL_DEFECTO)}</p>
     </div>
     <div id="sec-obj-especificos" class="sec-block">
-      <h3 class="sub-h">Específicos</h3>
-      <p class="p-text">${esc(doc.marco?.objEspecificos || 'Sin objetivos específicos registrados.')}</p>
+      <h3 class="apa-h2">Específicos</h3>
+      ${renderObjetivosEspecificosHTML(doc.marco?.objEspecificos)}
     </div>
   </section>
 
-  <section id="sec-metas">
-    <h2 class="sec-h2">Metas</h2>
+  <section id="sec-metas" class="page-break">
+    <h2 class="apa-h1">Metas</h2>
     <p class="p-text">${esc(doc.marco?.metas || 'Sin metas registradas.')}</p>
   </section>
 
