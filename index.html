@@ -18538,13 +18538,33 @@ function reproducirShort(idContenedor, idVideo) {
             : `<tr><td style="border:none;padding:24px 8px;text-align:center;color:#6b7280;font-size:9pt;">Sin miembros registrados para autorización.</td></tr>`;
 
         return `<!DOCTYPE html>
-<html lang="es">
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      lang="es">
 <head>
 <meta charset="utf-8">
 <title>Portada PEA 2027</title>
+<xml>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
 <style>
-  @page { size: letter; margin: 10mm 13mm; }
-  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 10px; }
+  @page {
+    size: letter portrait;
+    margin: 1in 0.75in 1in 0.75in;
+  }
+  @page WordSection1 {
+    size: 8.5in 11.0in;
+    margin: 1.0in 0.75in 1.0in 0.75in;
+    mso-header-margin: 0.5in;
+    mso-footer-margin: 0.5in;
+    mso-paper-source: 0;
+  }
+  div.WordSection1 { page: WordSection1; }
+  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 0; }
   .hdr { width: 100%; border-collapse: collapse; }
   .hdr td { border: 1.5px solid #111827; padding: 7px 10px; vertical-align: middle; }
   .title { text-align: center; font-size: 15.5pt; font-weight: 800; line-height: 1.15; }
@@ -18561,6 +18581,7 @@ function reproducirShort(idContenedor, idVideo) {
 </style>
 </head>
 <body>
+<div class="WordSection1">
   <table class="hdr">
     <tr>
       <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:9pt;">
@@ -18611,6 +18632,7 @@ function reproducirShort(idContenedor, idVideo) {
       </tr>
     </tbody>
   </table>
+</div>
 </body>
 </html>`;
     }
