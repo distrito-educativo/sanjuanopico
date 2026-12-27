@@ -18241,6 +18241,17 @@ function reproducirShort(idContenedor, idVideo) {
         'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre'
     ];
 
+    function construirIntroduccionPorDefecto(anio) {
+        const y = String(anio || calcularAnioSiguientePorDefecto());
+        return [
+            `El presente PEA-${y} denominado Plan Escolar Anual es una planificación de actividades para un plazo de un año escolar, en el que se contemplan los objetivos anuales, sus respectivas metas y las diversas actividades que van destinadas a dar respuesta a las necesidades planteadas en el diagnóstico de las propuestas pedagógicas y de esa forma contribuir al mejoramiento de los aprendizajes durante el presente año.`,
+            `Se plantea el desarrollo de diferentes actividades de carácter pedagógico y administrativo con sus respectivos tiempos de ejecución, responsables y los costos estimados para su desarrollo.`,
+            `En su elaboración se ha contado con el apoyo de todos los sectores de la comunidad Educativa (Padres/Madres de familia, CDE, estudiantes y Consejo de maestros de la institución); cumpliendo de esta manera el involucramiento de todos los protagonistas.`,
+            `Con los recursos financieros provenientes del Presupuesto Escolar, Donaciones, Otros Ingresos, los cuales se administrarán teniendo como base el Acuerdo 15-1404 en los rubros correspondientes, priorizando la inversión para una educación de calidad y mejorar los indicadores educativos, de tal manera que se aplique las acciones contempladas en la reforma integral de Educación “Mi nueva escuela el cual consiste en el desarrollo integral de la comunidad educativa, la transformación curricular para cambiar el método pedagógico de memorizar a un método de razonamiento; reforzar la formación de docentes con las nuevas plataformas digitales, incluir educación física y deporte, así como implementar el conocimiento del inglés y otros idiomas. Son importantes el arte y la cultura, al igual que la inteligencia emocional, vital en este momento de la vida.”`,
+            `Con las acciones descritas en el presente documento y dando cumplimiento al Art. 56 de la Constitución de la República, el cual establece que la educación es un deber del Estado, y como institución que representamos al estado, se debe garantizar el acceso a una Educación de calidad para todos, por ende, esta institución promueve, protege y fomenta una Educación integral.`
+        ].join('\n\n');
+    }
+
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
 
@@ -18273,7 +18284,7 @@ function reproducirShort(idContenedor, idVideo) {
                 }
             },
             marco: {
-                introduccion: 'Planificación anual operativa alineada con Acuerdo 15-1404, reforma integral Mi Nueva Escuela y Ley Crecer Juntos.',
+                introduccion: construirIntroduccionPorDefecto(anioDefault),
                 objGeneral: 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa.',
                 objEspecificos: '', metas: ''
             },
@@ -18314,6 +18325,8 @@ function reproducirShort(idContenedor, idVideo) {
         const fecha = v('pea-fecha-aprobacion');
         const anioCalculado = extraerAnioPEAdeFecha(fecha);
 
+        const anioAnterior = estadoActual?.identificacion?.anio || calcularAnioSiguientePorDefecto();
+
         if (manual) {
             anioEditadoManualmente = true;
         } else if (anioCalculado && anioEl) {
@@ -18323,6 +18336,18 @@ function reproducirShort(idContenedor, idVideo) {
 
         const anio = obtenerAnioPEA();
         estadoActual.identificacion.anio = anio;
+
+        const introEl = document.getElementById('pea-introduccion');
+        if (introEl) {
+            const actualIntro = introEl.value || '';
+            const plantillaAnterior = construirIntroduccionPorDefecto(anioAnterior);
+            if (!actualIntro.trim() || actualIntro === plantillaAnterior) {
+                introEl.value = construirIntroduccionPorDefecto(anio);
+            } else if (/PEA-\d{4}/.test(actualIntro)) {
+                introEl.value = actualIntro.replace(/PEA-\d{4}/g, `PEA-${anio}`);
+            }
+        }
+
         const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
         if (titleEl) {
             titleEl.textContent = `CREADOR DE PEA — Plan Escolar Anual ${anio} (gestión operativa, financiera, organizativa y pedagógica).`;
@@ -18508,7 +18533,9 @@ function reproducirShort(idContenedor, idVideo) {
         CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
 
         const m = estadoActual.marco;
-        setV('pea-introduccion', m.introduccion); setV('pea-obj-general', m.objGeneral);
+        const anioActual = id.anio || anioCalculado || calcularAnioSiguientePorDefecto();
+        setV('pea-introduccion', (m.introduccion && m.introduccion.trim()) ? m.introduccion : construirIntroduccionPorDefecto(anioActual));
+        setV('pea-obj-general', m.objGeneral);
         setV('pea-obj-especificos', m.objEspecificos); setV('pea-metas', m.metas);
 
         const p = estadoActual.presupuesto;
@@ -18574,6 +18601,19 @@ function reproducirShort(idContenedor, idVideo) {
         descargar(`PEA_${doc.identificacion.anio}_actividades.csv`, csv, 'text/csv;charset=utf-8;');
         setStatus('CSV de actividades exportado.');
     };
+
+    function renderIntroduccionHTML(texto, anio) {
+        const raw = (texto && texto.trim()) ? texto : construirIntroduccionPorDefecto(anio);
+        const parrafos = raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        return parrafos.map((p) => {
+            let safe = esc(p).replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`);
+            safe = safe.replace(
+                /(“Mi nueva escuela[^”]*”)/g,
+                '<em style="font-style:italic;">$1</em>'
+            );
+            return `<p class="intro-p">${safe}</p>`;
+        }).join('');
+    }
 
     function renderTablaActividadesHTML(filas) {
         if (!filas || !filas.length) {
@@ -18748,6 +18788,9 @@ function reproducirShort(idContenedor, idVideo) {
   .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
   .toc-note { margin-top: 14px; font-size: 8.5pt; color: #64748b; }
 
+  .intro-h2 { font-size: 15pt; font-weight: 700; color: #111827; border-bottom: 1.5px solid #64748b; padding-bottom: 8px; margin: 0 0 22px; page-break-after: avoid; break-after: avoid; }
+  .intro-p { font-size: 11.2pt; line-height: 1.58; text-indent: 28px; text-align: left; margin: 0 0 18px; color: #1f2937; }
+
   .sec-h2 { font-size: 13pt; font-weight: 700; color: #0A2540; border-bottom: 1.5px solid #0A2540; padding-bottom: 3px; margin: 18px 0 8px; page-break-after: avoid; break-after: avoid; }
   .sub-h { font-size: 10.8pt; font-weight: 700; color: #1e293b; margin: 12px 0 6px; page-break-after: avoid; break-after: avoid; }
   .sec-block { page-break-inside: avoid; break-inside: avoid; }
@@ -18828,10 +18871,10 @@ function reproducirShort(idContenedor, idVideo) {
     <p class="toc-note">Numeración calculada según el contenido registrado. Si abres el archivo en Word, puedes actualizar campos si realizas ediciones manuales.</p>
   </section>
 
-  <!-- CUERPO DEL PEA -->
+  <!-- PÁGINA 3: INTRODUCCIÓN -->
   <section id="sec-intro" class="page-break">
-    <h2 class="sec-h2">Introducción</h2>
-    <p class="p-text">${esc(doc.marco?.introduccion || '')}</p>
+    <h2 class="intro-h2">Introducción</h2>
+    ${renderIntroduccionHTML(doc.marco?.introduccion, anio)}
   </section>
 
   <section id="sec-objetivos">
