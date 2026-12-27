@@ -10459,10 +10459,54 @@
     .pea2027-firmas-title { margin: 0 0 4px; font-size: 0.92rem; font-weight: 800; color: #0A2540; }
     .pea2027-firmas-sub { margin: 0 0 12px; font-size: 0.82rem; color: #64748b; }
     .pea2027-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; }
-    .pea2027-table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.85rem; }
-    .pea2027-table th, .pea2027-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .pea2027-table { width: 100%; border-collapse: collapse; min-width: 980px; font-size: 0.85rem; }
+    .pea2027-table th, .pea2027-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
     .pea2027-table th { background: #f8fafc; color: #0A2540; font-weight: 700; }
-    .pea2027-table input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem; }
+    .pea2027-table input, .pea2027-table select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem; background: #fff; }
+    .pea-act-picker { position: relative; min-width: 260px; }
+    .pea-act-btn {
+        width: 100%;
+        text-align: left;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 0.83rem;
+        color: #0f172a;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+    }
+    .pea-act-menu {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        background: #ffffff;
+        border: 1px solid #94a3b8;
+        border-radius: 8px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+        padding: 8px;
+        width: 380px;
+        max-width: 92vw;
+        max-height: 330px;
+        overflow-y: auto;
+    }
+    .pea-act-menu.is-open { display: block; }
+    .pea-act-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 5px 6px;
+        border-radius: 6px;
+        font-size: 0.82rem;
+        color: #1e293b;
+        cursor: pointer;
+    }
+    .pea-act-item:hover { background: #f1f5f9; }
+    .pea-act-item input[type="checkbox"] { width: auto; margin-top: 2px; flex-shrink: 0; }
+    .pea-act-custom-wrap { margin-top: 6px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
     .pea2027-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
     .pea2027-btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
     .pea2027-btn-navy { background: #0A2540; color: #ffffff; }
@@ -10518,7 +10562,7 @@
                 <div class="pea2027-field"><label for="pea-modalidad">Modalidad</label><input id="pea-modalidad" value="CDE"></div>
                 <div class="pea2027-field"><label for="pea-fecha-aprobacion">Fecha de aprobación</label><input type="date" id="pea-fecha-aprobacion"></div>
                 <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="San Juan Opico" readonly tabindex="-1"></div>
-                <div class="pea2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
+                <div class="pea-2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
                 <div class="pea2027-field"><label for="pea-direccion">Dirección</label><input id="pea-direccion" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
                 <div class="pea2027-field"><label for="pea-paginas">Páginas</label><input id="pea-paginas" placeholder="Ej. 38"></div>
                 <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
@@ -10570,10 +10614,15 @@
                 <table class="pea2027-table">
                     <thead>
                         <tr>
-                            <th style="width:55px;">No.</th><th>Actividad</th><th>Responsable</th>
-                            <th style="width:130px;">Inicio</th><th style="width:130px;">Fin</th>
-                            <th style="width:140px;">Recursos</th><th style="width:110px;">Costo ($)</th>
-                            <th style="width:140px;">Fuente</th><th style="width:70px;">Quitar</th>
+                            <th style="width:52px;">No.</th>
+                            <th style="min-width:290px;">Actividad (Checklist + Personalizada)</th>
+                            <th style="width:145px;">Responsable</th>
+                            <th style="width:130px;">Inicio</th>
+                            <th style="width:130px;">Fin</th>
+                            <th style="width:135px;">Recursos</th>
+                            <th style="width:105px;">Costo ($)</th>
+                            <th style="width:130px;">Fuente</th>
+                            <th style="width:65px;">Quitar</th>
                         </tr>
                     </thead>
                     <tbody id="pea-tbody-actividades"></tbody>
@@ -18206,6 +18255,20 @@ function reproducirShort(idContenedor, idVideo) {
     const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
     const TEXTO_INTRO_CORTO_RE = /^Planificación anual operativa/i;
 
+    const OPCIONES_ACTIVIDAD_FINANCIERA = [
+        'Pago de Salarios a Personal Administrativo contratado por el O.A.E',
+        'Pago de Telefonía e Internet',
+        'Pago de servicio de Agua Potable',
+        'Pago de Servicio de Energía Eléctrica',
+        'Pago de servicio alarma',
+        'Pago de Servicios y Honorarios',
+        'Pago de Impuestos sobre la renta',
+        'Pago de prestaciones patronales: AFP, ISSS, ISR, IPSFA',
+        'Pago de transporte',
+        'Pago de servicio Telefónico',
+        'Pago Prestaciones Laborales: Indemnización, Aguinaldo, Vacaciones'
+    ];
+
     const OBJ_GENERAL_DEFECTO = 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa, propiciando la integración con los diferentes sectores.';
     const OBJ_ESPECIFICOS_DEFECTO = [
         'Mejorar la Calidad de la Educación del Centro Escolar mediante la ejecución del Modelo Pedagógico enfocados en la propuesta pedagógica institucional según la LEY CRECER JUNTOS.',
@@ -18284,6 +18347,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
+    let menuAbiertoKey = null;
 
     function calcularAnioSiguientePorDefecto() {
         return String(new Date().getFullYear() + 1);
@@ -18320,14 +18384,41 @@ function reproducirShort(idContenedor, idVideo) {
                 metas: construirMetasPorDefecto(anioDefault)
             },
             actividades: {
-                FINANCIERA: [{ actividad: 'Otros tipos de remuneraciones', responsable: 'Director', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
-                ADMINISTRATIVA: [{ actividad: '', responsable: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
+                FINANCIERA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
+                ADMINISTRATIVA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
                 Febrero: [], Marzo: [], Abril: [], Mayo: [], Junio: [],
                 Julio: [], Agosto: [], Septiembre: [], Octubre: [], Noviembre: []
             },
             presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '' },
             anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
         };
+    }
+
+    function normalizarFilaActividad(r) {
+        const fila = Object.assign({ actividad: '', seleccionadas: [], personalizada: '', responsable: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }, r || {});
+        if (!Array.isArray(fila.seleccionadas) || !fila.seleccionadas.length) {
+            if (fila.actividad) {
+                const partes = String(fila.actividad).split(/\s*;\s*|\s*\|\s*/).map(s => s.trim()).filter(Boolean);
+                const sel = [];
+                const rest = [];
+                partes.forEach(p => {
+                    if (OPCIONES_ACTIVIDAD_FINANCIERA.includes(p)) sel.push(p);
+                    else rest.push(p);
+                });
+                fila.seleccionadas = sel;
+                if (!fila.personalizada && rest.length) fila.personalizada = rest.join(' / ');
+            }
+        }
+        fila.actividad = obtenerTextoActividad(fila);
+        return fila;
+    }
+
+    function obtenerTextoActividad(fila) {
+        const sel = Array.isArray(fila.seleccionadas) ? fila.seleccionadas.filter(Boolean) : [];
+        const custom = String(fila.personalizada || '').trim();
+        const union = [...sel];
+        if (custom) union.push(custom);
+        return union.join(' — ');
     }
 
     function leerLista() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
@@ -18367,14 +18458,10 @@ function reproducirShort(idContenedor, idVideo) {
         estadoActual.identificacion.anio = anio;
 
         const introEl = document.getElementById('pea-introduccion');
-        if (introEl) {
-            introEl.value = normalizarIntroduccion(introEl.value, anio);
-        }
+        if (introEl) introEl.value = normalizarIntroduccion(introEl.value, anio);
 
         const metasEl = document.getElementById('pea-metas');
-        if (metasEl) {
-            metasEl.value = normalizarMetas(metasEl.value, anio);
-        }
+        if (metasEl) metasEl.value = normalizarMetas(metasEl.value, anio);
 
         const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
         if (titleEl) {
@@ -18467,17 +18554,80 @@ function reproducirShort(idContenedor, idVideo) {
         if (bal) bal.value = (ing - egr).toFixed(2);
     };
 
+    window.pea2027ToggleMenuAct = function (key, btnEl) {
+        const menu = document.getElementById('pea-act-menu-' + key);
+        if (!menu) return;
+        const yaAbierto = menu.classList.contains('is-open');
+        document.querySelectorAll('.pea-act-menu.is-open').forEach(m => m.classList.remove('is-open'));
+        menuAbiertoKey = null;
+        if (!yaAbierto && btnEl) {
+            const rect = btnEl.getBoundingClientRect();
+            menu.style.top = Math.min(window.innerHeight - 340, rect.bottom + 4) + 'px';
+            menu.style.left = Math.max(8, Math.min(window.innerWidth - 395, rect.left)) + 'px';
+            menu.classList.add('is-open');
+            menuAbiertoKey = key;
+        }
+    };
+
+    window.pea2027ToggleChkAct = function (rubro, idx, optIdx, checked) {
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx]);
+        const opcion = OPCIONES_ACTIVIDAD_FINANCIERA[optIdx];
+        if (!opcion) return;
+        const set = new Set(fila.seleccionadas || []);
+        if (checked) set.add(opcion); else set.delete(opcion);
+        fila.seleccionadas = Array.from(set);
+        fila.actividad = obtenerTextoActividad(fila);
+        estadoActual.actividades[rubro][idx] = fila;
+        const labelEl = document.getElementById(`pea-act-label-${rubro}-${idx}`);
+        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividades o personalizada...';
+    };
+
+    window.pea2027UpdCustomAct = function (rubro, idx, val) {
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx]);
+        fila.personalizada = val;
+        fila.actividad = obtenerTextoActividad(fila);
+        estadoActual.actividades[rubro][idx] = fila;
+        const labelEl = document.getElementById(`pea-act-label-${rubro}-${idx}`);
+        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividades o personalizada...';
+    };
+
     window.pea2027RenderActividades = function () {
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
-        const filas = estadoActual.actividades[rubro] || [];
+        const filas = (estadoActual.actividades[rubro] || []).map(normalizarFilaActividad);
+        estadoActual.actividades[rubro] = filas;
         const tbody = document.getElementById('pea-tbody-actividades');
         if (!tbody) return;
         let total = 0;
+
         tbody.innerHTML = filas.map((r, i) => {
             total += parseFloat(r.costo || 0) || 0;
+            const key = `${rubro}-${i}`;
+            const resumen = obtenerTextoActividad(r) || 'Seleccionar actividades o personalizada...';
+            const checksHtml = OPCIONES_ACTIVIDAD_FINANCIERA.map((op, oi) => {
+                const chk = (r.seleccionadas || []).includes(op) ? 'checked' : '';
+                return `<label class="pea-act-item">
+                    <input type="checkbox" ${chk} onchange="window.pea2027ToggleChkAct('${rubro}',${i},${oi},this.checked)">
+                    <span>${esc(op)}</span>
+                </label>`;
+            }).join('');
+
             return `<tr>
                 <td>${i + 1}</td>
-                <td><input value="${esc(r.actividad)}" onchange="window.pea2027UpdAct('${rubro}',${i},'actividad',this.value)"></td>
+                <td>
+                    <div class="pea-act-picker">
+                        <button type="button" class="pea-act-btn" onclick="event.stopPropagation();window.pea2027ToggleMenuAct('${key}',this)">
+                            <span id="pea-act-label-${key}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(resumen)}</span>
+                            <span>▾</span>
+                        </button>
+                        <div class="pea-act-menu" id="pea-act-menu-${key}" onclick="event.stopPropagation()">
+                            ${checksHtml}
+                            <div class="pea-act-custom-wrap">
+                                <label style="display:block;font-size:0.76rem;font-weight:700;color:#0A2540;margin-bottom:4px;">Actividad personalizada (opcional)</label>
+                                <input type="text" placeholder="Digita una actividad personalizada..." value="${esc(r.personalizada || '')}" oninput="window.pea2027UpdCustomAct('${rubro}',${i},this.value)">
+                            </div>
+                        </div>
+                    </div>
+                </td>
                 <td><input value="${esc(r.responsable)}" onchange="window.pea2027UpdAct('${rubro}',${i},'responsable',this.value)"></td>
                 <td><input type="date" value="${esc(r.inicio)}" onchange="window.pea2027UpdAct('${rubro}',${i},'inicio',this.value)"></td>
                 <td><input type="date" value="${esc(r.fin)}" onchange="window.pea2027UpdAct('${rubro}',${i},'fin',this.value)"></td>
@@ -18487,6 +18637,7 @@ function reproducirShort(idContenedor, idVideo) {
                 <td><button type="button" class="pea2027-btn pea2027-btn-muted" style="padding:4px 8px;" onclick="window.pea2027DelAct('${rubro}',${i})">✕</button></td>
             </tr>`;
         }).join('') || `<tr><td colspan="9" style="color:#64748b;">Sin actividades registradas en ${esc(rubro)}.</td></tr>`;
+
         const totEl = document.getElementById('pea-total-rubro');
         if (totEl) totEl.textContent = total.toFixed(2);
     };
@@ -18495,8 +18646,11 @@ function reproducirShort(idContenedor, idVideo) {
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
         estadoActual.actividades[rubro] = estadoActual.actividades[rubro] || [];
         estadoActual.actividades[rubro].push({
-            actividad: rubro === 'FINANCIERA' ? 'Otros tipos de remuneraciones' : '',
-            responsable: '', inicio: '', fin: '',
+            actividad: '',
+            seleccionadas: [],
+            personalizada: '',
+            responsable: rubro === 'FINANCIERA' ? 'Director' : '',
+            inicio: '', fin: '',
             recursos: rubro === 'FINANCIERA' || rubro === 'ADMINISTRATIVA' ? 'Humanos' : 'Humanos - Materiales',
             costo: 0, fuente: ''
         });
@@ -18520,6 +18674,14 @@ function reproducirShort(idContenedor, idVideo) {
         const firmas = {};
         CARGOS_FIRMA.forEach(c => { firmas[c.key] = v(c.id); });
         const anio = obtenerAnioPEA();
+
+        Object.keys(estadoActual.actividades || {}).forEach((rubro) => {
+            estadoActual.actividades[rubro] = (estadoActual.actividades[rubro] || []).map((r) => {
+                const norm = normalizarFilaActividad(r);
+                norm.actividad = obtenerTextoActividad(norm);
+                return norm;
+            });
+        });
 
         estadoActual.identificacion = {
             anio,
@@ -18625,10 +18787,13 @@ function reproducirShort(idContenedor, idVideo) {
         const doc = recolectarDOM();
         const rows = [['anio_pea', 'codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
         Object.entries(doc.actividades).forEach(([rubro, arr]) => {
-            (arr || []).forEach((r, i) => rows.push([
-                doc.identificacion.anio, doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
-                r.actividad, r.responsable, r.inicio, r.fin, r.recursos, r.costo || 0, r.fuente
-            ]));
+            (arr || []).forEach((r, i) => {
+                const norm = normalizarFilaActividad(r);
+                rows.push([
+                    doc.identificacion.anio, doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
+                    obtenerTextoActividad(norm), norm.responsable, norm.inicio, norm.fin, norm.recursos, norm.costo || 0, norm.fuente
+                ]);
+            });
         });
         const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
         descargar(`PEA_${doc.identificacion.anio}_actividades.csv`, csv, 'text/csv;charset=utf-8;');
@@ -18675,25 +18840,27 @@ function reproducirShort(idContenedor, idVideo) {
         }
         let total = 0;
         const rows = filas.map((r, i) => {
-            const costo = parseFloat(r.costo || 0) || 0;
+            const norm = normalizarFilaActividad(r);
+            const costo = parseFloat(norm.costo || 0) || 0;
             total += costo;
+            const actTexto = obtenerTextoActividad(norm) || '—';
             return `<tr>
                 <td>${i + 1}</td>
-                <td>${esc(r.actividad || '—')}</td>
-                <td>${esc(r.responsable || '—')}</td>
-                <td>${esc(r.inicio || '—')}</td>
-                <td>${esc(r.fin || '—')}</td>
-                <td>${esc(r.recursos || '—')}</td>
+                <td>${esc(actTexto)}</td>
+                <td>${esc(norm.responsable || '—')}</td>
+                <td>${esc(norm.inicio || '—')}</td>
+                <td>${esc(norm.fin || '—')}</td>
+                <td>${esc(norm.recursos || '—')}</td>
                 <td class="num">$${costo.toFixed(2)}</td>
-                <td>${esc(r.fuente || '—')}</td>
+                <td>${esc(norm.fuente || '—')}</td>
             </tr>`;
         }).join('');
-        return `<table class="tbl">
+        return `<table class="tbl tbl-landscape">
             <thead>
                 <tr>
-                    <th style="width:42px;">No.</th><th>Actividad</th><th>Responsable</th>
+                    <th style="width:42px;">No.</th><th>Actividad</th><th style="width:120px;">Responsable</th>
                     <th style="width:86px;">Inicio</th><th style="width:86px;">Fin</th>
-                    <th style="width:105px;">Recursos</th><th style="width:76px;">Costo</th><th style="width:95px;">Fuente</th>
+                    <th style="width:110px;">Recursos</th><th style="width:76px;">Costo</th><th style="width:100px;">Fuente</th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -18807,18 +18974,8 @@ function reproducirShort(idContenedor, idVideo) {
             ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
             : `<p class="muted">Sin anexos marcados.</p>`;
 
-        const wordFooterCss = esWord ? `
-          @page content {
-            size: letter portrait;
-            margin: 1in 0.75in 1in 0.75in;
-            @bottom-right {
-              content: counter(page);
-              font-family: Arial, sans-serif;
-              font-size: 10pt;
-              color: #374151;
-            }
-          }
-        ` : '';
+        const wordSectionOpen = esWord ? `<div class="WordSectionLandscape">` : '';
+        const wordSectionClose = esWord ? `</div>` : '';
 
         return `<!DOCTYPE html>
 <html lang="es">
@@ -18850,11 +19007,29 @@ function reproducirShort(idContenedor, idVideo) {
       color: #374151;
     }
   }
-  ${wordFooterCss}
+  @page landscape {
+    size: letter landscape;
+    margin: 0.75in 0.75in 0.75in 0.75in;
+    @bottom-right {
+      content: counter(page);
+      font-family: Arial, sans-serif;
+      font-size: 10pt;
+      color: #374151;
+    }
+  }
+  div.WordSectionLandscape {
+    page: WordSectionLandscape;
+  }
+  @page WordSectionLandscape {
+    size: 11in 8.5in;
+    mso-page-orientation: landscape;
+    margin: 0.75in 0.75in 0.75in 0.75in;
+  }
   body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12pt; line-height: 1.5; counter-reset: page 1; }
   .page-portada { page: portada; }
   .page-toc { page: toc; page-break-before: always; break-before: page; counter-reset: page 2; }
   .page-content { page: content; }
+  .page-landscape { page: landscape; page-break-before: always; break-before: page; }
   .page-break { page-break-before: always; break-before: page; }
   .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
   .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
@@ -18879,7 +19054,6 @@ function reproducirShort(idContenedor, idVideo) {
   .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
   .toc-note { margin-top: 14px; font-size: 9.5pt; color: #64748b; }
 
-  /* APA 7.a con títulos alineados a la izquierda (12pt, negrita) */
   .apa-h1 {
     font-family: Arial, sans-serif;
     font-size: 12pt;
@@ -19076,20 +19250,23 @@ function reproducirShort(idContenedor, idVideo) {
     ${renderMetasHTML(doc.marco?.metas, anio)}
   </section>
 
-  <section id="sec-act-fin" class="page-break page-content">
+  <!-- SECCIONES HORIZONTALES (LANDSCAPE): FINANCIERA, ADMINISTRATIVA Y PEDAGÓGICA -->
+  ${wordSectionOpen}
+  <section id="sec-act-fin" class="page-landscape">
     <h2 class="sec-h2">Actividades Financieras</h2>
     ${renderTablaActividadesHTML(actFin)}
   </section>
 
-  <section id="sec-act-adm" class="page-content">
+  <section id="sec-act-adm" class="page-break page-landscape">
     <h2 class="sec-h2">Actividades Administrativas</h2>
     ${renderTablaActividadesHTML(actAdm)}
   </section>
 
-  <section id="sec-act-ped" class="page-break page-content">
+  <section id="sec-act-ped" class="page-break page-landscape">
     <h2 class="sec-h2">Actividades Pedagógicas</h2>
     ${actPedBloques}
   </section>
+  ${wordSectionClose}
 
   <section id="sec-presupuesto" class="page-break page-content">
     <div id="sec-pres-ing">
@@ -19142,7 +19319,7 @@ function reproducirShort(idContenedor, idVideo) {
                 requestAnimationFrame(() => {
                     setTimeout(() => {
                         const pxPorIn = 96;
-                        const altoUtilPx = (11 - 2) * pxPorIn; // Carta 11in - 2in márgenes
+                        const altoUtilPx = (11 - 2) * pxPorIn;
 
                         const portadaEl = doc.getElementById('sec-portada');
                         const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
@@ -19164,9 +19341,11 @@ function reproducirShort(idContenedor, idVideo) {
                         secOrden.forEach((secId) => {
                             const el = doc.getElementById(secId);
                             if (!el) return;
-                            const h = el.getBoundingClientRect().height || altoUtilPx;
+                            const esLand = el.classList.contains('page-landscape');
+                            const altoRef = esLand ? (8.5 - 1.5) * pxPorIn : altoUtilPx;
+                            const h = el.getBoundingClientRect().height || altoRef;
                             paginaPorSeccion[secId] = cursorPag;
-                            cursorPag += Math.max(1, Math.ceil(h / altoUtilPx));
+                            cursorPag += Math.max(1, Math.ceil(h / altoRef));
                         });
 
                         items.forEach((it) => {
@@ -19178,8 +19357,9 @@ function reproducirShort(idContenedor, idVideo) {
                             if (!el) return;
                             const parentSec = el.closest('section[id]');
                             const baseSec = parentSec ? (paginaPorSeccion[parentSec.id] || 3) : 3;
+                            const altoRef = parentSec?.classList.contains('page-landscape') ? (8.5 - 1.5) * pxPorIn : altoUtilPx;
                             const topRel = el.getBoundingClientRect().top - (parentSec ? parentSec.getBoundingClientRect().top : bodyRect.top);
-                            mapa[it.id] = baseSec + Math.max(0, Math.floor(topRel / altoUtilPx));
+                            mapa[it.id] = baseSec + Math.max(0, Math.floor(topRel / altoRef));
                         });
 
                         if (iframe.parentNode) document.body.removeChild(iframe);
@@ -19200,7 +19380,7 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     window.pea2027ImprimirPDF = async function () {
-        const w = window.open('', '_blank', 'width=900,height=700');
+        const w = window.open('', '_blank', 'width=960,height=720');
         if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
 
         const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false);
@@ -19233,7 +19413,7 @@ function reproducirShort(idContenedor, idVideo) {
         const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
         const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, true);
         descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', htmlFinal, 'application/msword;charset=utf-8');
-        setStatus('Documento de Word con Tabla de contenido actualizada generado.');
+        setStatus('Documento de Word con actividades en horizontal y Tabla de contenido actualizada generado.');
     };
 
     function descargar(nombre, contenido, mime) {
@@ -19246,6 +19426,13 @@ function reproducirShort(idContenedor, idVideo) {
     function v(id) { return document.getElementById(id)?.value?.trim() ?? ''; }
     function setV(id, val) { const el = document.getElementById(id); if (el) el.value = val ?? ''; }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    document.addEventListener('click', () => {
+        if (menuAbiertoKey) {
+            document.querySelectorAll('.pea-act-menu.is-open').forEach(m => m.classList.remove('is-open'));
+            menuAbiertoKey = null;
+        }
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
         asegurarCampoAnio();
