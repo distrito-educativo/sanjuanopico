@@ -18771,7 +18771,7 @@ function reproducirShort(idContenedor, idVideo) {
     size: letter portrait;
     margin: 1in 0.75in 1in 0.75in;
   }
-  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5pt; }
+  body { font-family: Arial, Calibri, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5pt; }
   .page-break { page-break-before: always; break-before: page; }
   .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
   .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
@@ -18796,8 +18796,41 @@ function reproducirShort(idContenedor, idVideo) {
   .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
   .toc-note { margin-top: 14px; font-size: 8.5pt; color: #64748b; }
 
-  .intro-h2 { font-size: 15pt; font-weight: 700; color: #111827; border-bottom: 1.5px solid #64748b; padding-bottom: 8px; margin: 0 0 22px; page-break-after: avoid; break-after: avoid; }
-  .intro-p { font-size: 11.2pt; line-height: 1.58; text-indent: 28px; text-align: left; margin: 0 0 18px; color: #1f2937; }
+  .intro-section {
+    min-height: 8.6in;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .intro-h2 {
+    font-family: Arial, sans-serif;
+    font-size: 15pt;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 1.5px solid #64748b;
+    padding-bottom: 8px;
+    margin: 0 0 12pt 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .intro-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .intro-p {
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    margin: 6pt 0 6pt 0;
+    padding: 4pt 0;
+    text-indent: 28px;
+    text-align: justify;
+    color: #1f2937;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
 
   .sec-h2 { font-size: 13pt; font-weight: 700; color: #0A2540; border-bottom: 1.5px solid #0A2540; padding-bottom: 3px; margin: 18px 0 8px; page-break-after: avoid; break-after: avoid; }
   .sub-h { font-size: 10.8pt; font-weight: 700; color: #1e293b; margin: 12px 0 6px; page-break-after: avoid; break-after: avoid; }
@@ -18880,12 +18913,16 @@ function reproducirShort(idContenedor, idVideo) {
   </section>
 
   <!-- PÁGINA 3: INTRODUCCIÓN -->
-  <section id="sec-intro" class="page-break">
-    <h2 class="intro-h2">Introducción</h2>
-    ${renderIntroduccionHTML(doc.marco?.introduccion, anio)}
+  <section id="sec-intro" class="page-break intro-section">
+    <div>
+      <h2 class="intro-h2">Introducción</h2>
+    </div>
+    <div class="intro-body">
+      ${renderIntroduccionHTML(doc.marco?.introduccion, anio)}
+    </div>
   </section>
 
-  <section id="sec-objetivos">
+  <section id="sec-objetivos" class="page-break">
     <h2 class="sec-h2">Objetivos</h2>
     <div id="sec-obj-general" class="sec-block">
       <h3 class="sub-h">General</h3>
