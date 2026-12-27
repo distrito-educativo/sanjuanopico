@@ -18175,5 +18175,224 @@ function reproducirShort(idContenedor, idVideo) {
   });
 })();
 </script>
+
+<script>
+(function () {
+    const KEY = 'portal_distrital_pea2027_v1';
+    let estadoActual = crearEstadoVacio();
+
+    function crearEstadoVacio() {
+        return {
+            id: '',
+            identificacion: {
+                institucion: '', codigo: '', modalidad: 'CDE', fechaAprobacion: '',
+                distrito: 'LL-12', municipio: 'La Libertad Centro', direccion: '',
+                paginas: '', director: '', telefono: '',
+                monitor: 'Licdo. José Danilo Artiga Pérez', miembrosCde: ''
+            },
+            marco: {
+                introduccion: 'Planificación anual operativa 2027 alineada con Acuerdo 15-1404, reforma integral Mi Nueva Escuela y Ley Crecer Juntos.',
+                objGeneral: 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa.',
+                objEspecificos: '', metas: ''
+            },
+            actividades: {
+                FINANCIERA: [{ actividad: 'Otros tipos de remuneraciones', responsable: 'Director', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
+                ADMINISTRATIVA: [{ actividad: '', responsable: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
+                Febrero: [], Marzo: [], Abril: [], Mayo: [], Junio: [],
+                Julio: [], Agosto: [], Septiembre: [], Octubre: [], Noviembre: []
+            },
+            presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '' },
+            anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
+        };
+    }
+
+    function leerLista() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+    function escribirLista(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
+    function setStatus(msg) { const el = document.getElementById('pea2027-status'); if (el) el.textContent = msg; }
+
+    window.pea2027Toggle = function (forceOpen) {
+        const box = document.getElementById('modulo-pea-2027');
+        const btn = document.getElementById('pea2027-toggle-btn');
+        const pill = document.getElementById('pea2027-estado-pill');
+        if (!box || !btn) return;
+        const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !box.classList.contains('is-open');
+        box.classList.toggle('is-open', nextOpen);
+        btn.setAttribute('aria-expanded', String(nextOpen));
+        if (pill) pill.textContent = nextOpen ? 'Desplegado' : 'Plegado';
+    };
+
+    window.pea2027Tab = function (tab) {
+        document.querySelectorAll('.pea2027-tab').forEach(b => b.classList.toggle('is-active', b.dataset.peaTab === tab));
+        document.querySelectorAll('.pea2027-panel').forEach(p => p.classList.toggle('is-active', p.id === 'pea-panel-' + tab));
+    };
+
+    window.pea2027CalcBalance = function () {
+        const ing = parseFloat(document.getElementById('pea-ingresos')?.value || 0) || 0;
+        const egr = parseFloat(document.getElementById('pea-egresos')?.value || 0) || 0;
+        const bal = document.getElementById('pea-balance');
+        if (bal) bal.value = (ing - egr).toFixed(2);
+    };
+
+    window.pea2027RenderActividades = function () {
+        const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
+        const filas = estadoActual.actividades[rubro] || [];
+        const tbody = document.getElementById('pea-tbody-actividades');
+        if (!tbody) return;
+        let total = 0;
+        tbody.innerHTML = filas.map((r, i) => {
+            total += parseFloat(r.costo || 0) || 0;
+            return `<tr>
+                <td>${i + 1}</td>
+                <td><input value="${esc(r.actividad)}" onchange="window.pea2027UpdAct('${rubro}',${i},'actividad',this.value)"></td>
+                <td><input value="${esc(r.responsable)}" onchange="window.pea2027UpdAct('${rubro}',${i},'responsable',this.value)"></td>
+                <td><input type="date" value="${esc(r.inicio)}" onchange="window.pea2027UpdAct('${rubro}',${i},'inicio',this.value)"></td>
+                <td><input type="date" value="${esc(r.fin)}" onchange="window.pea2027UpdAct('${rubro}',${i},'fin',this.value)"></td>
+                <td><input value="${esc(r.recursos)}" onchange="window.pea2027UpdAct('${rubro}',${i},'recursos',this.value)"></td>
+                <td><input type="number" step="0.01" value="${r.costo || 0}" onchange="window.pea2027UpdAct('${rubro}',${i},'costo',this.value)"></td>
+                <td><input value="${esc(r.fuente)}" onchange="window.pea2027UpdAct('${rubro}',${i},'fuente',this.value)"></td>
+                <td><button type="button" class="pea2027-btn pea2027-btn-muted" style="padding:4px 8px;" onclick="window.pea2027DelAct('${rubro}',${i})">✕</button></td>
+            </tr>`;
+        }).join('') || `<tr><td colspan="9" style="color:#64748b;">Sin actividades registradas en ${esc(rubro)}.</td></tr>`;
+        const totEl = document.getElementById('pea-total-rubro');
+        if (totEl) totEl.textContent = total.toFixed(2);
+    };
+
+    window.pea2027AgregarActividad = function () {
+        const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
+        estadoActual.actividades[rubro] = estadoActual.actividades[rubro] || [];
+        estadoActual.actividades[rubro].push({
+            actividad: rubro === 'FINANCIERA' ? 'Otros tipos de remuneraciones' : '',
+            responsable: '', inicio: '', fin: '',
+            recursos: rubro === 'FINANCIERA' || rubro === 'ADMINISTRATIVA' ? 'Humanos' : 'Humanos - Materiales',
+            costo: 0, fuente: ''
+        });
+        window.pea2027RenderActividades();
+    };
+
+    window.pea2027UpdAct = function (rubro, idx, campo, val) {
+        if (!estadoActual.actividades[rubro]?.[idx]) return;
+        estadoActual.actividades[rubro][idx][campo] = campo === 'costo' ? (parseFloat(val) || 0) : val;
+        window.pea2027RenderActividades();
+    };
+
+    window.pea2027DelAct = function (rubro, idx) {
+        estadoActual.actividades[rubro].splice(idx, 1);
+        window.pea2027RenderActividades();
+    };
+
+    function recolectarDOM() {
+        const checks = Array.from(document.querySelectorAll('.pea-anexo-chk:checked')).map(c => c.value);
+        estadoActual.identificacion = {
+            institucion: v('pea-institucion'), codigo: v('pea-codigo'), modalidad: v('pea-modalidad'),
+            fechaAprobacion: v('pea-fecha-aprobacion'), distrito: v('pea-distrito'), municipio: v('pea-municipio'),
+            direccion: v('pea-direccion'), paginas: v('pea-paginas'), director: v('pea-director'),
+            telefono: v('pea-telefono'), monitor: v('pea-monitor'), miembrosCde: v('pea-miembros-cde')
+        };
+        estadoActual.marco = {
+            introduccion: v('pea-introduccion'), objGeneral: v('pea-obj-general'),
+            objEspecificos: v('pea-obj-especificos'), metas: v('pea-metas')
+        };
+        estadoActual.presupuesto = {
+            ingresos: parseFloat(v('pea-ingresos')) || 0,
+            egresos: parseFloat(v('pea-egresos')) || 0,
+            planesCompra: v('pea-planes-compra'), plantaResumen: v('pea-planta-resumen')
+        };
+        estadoActual.anexos = {
+            otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
+            fechaNota: v('pea-fecha-nota'), checks
+        };
+        if (!estadoActual.id) estadoActual.id = (estadoActual.identificacion.codigo || 'PEA') + '_' + Date.now();
+        return estadoActual;
+    }
+
+    function pintarDOM(data) {
+        estadoActual = Object.assign(crearEstadoVacio(), data || {});
+        const id = estadoActual.identificacion;
+        setV('pea-institucion', id.institucion); setV('pea-codigo', id.codigo); setV('pea-modalidad', id.modalidad);
+        setV('pea-fecha-aprobacion', id.fechaAprobacion); setV('pea-distrito', id.distrito); setV('pea-municipio', id.municipio);
+        setV('pea-direccion', id.direccion); setV('pea-paginas', id.paginas); setV('pea-director', id.director);
+        setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor); setV('pea-miembros-cde', id.miembrosCde);
+
+        const m = estadoActual.marco;
+        setV('pea-introduccion', m.introduccion); setV('pea-obj-general', m.objGeneral);
+        setV('pea-obj-especificos', m.objEspecificos); setV('pea-metas', m.metas);
+
+        const p = estadoActual.presupuesto;
+        setV('pea-ingresos', p.ingresos ?? 0); setV('pea-egresos', p.egresos ?? 0);
+        setV('pea-planes-compra', p.planesCompra); setV('pea-planta-resumen', p.plantaResumen);
+        window.pea2027CalcBalance();
+
+        const a = estadoActual.anexos;
+        setV('pea-otros-ingresos', a.otrosIngresos || 'NO'); setV('pea-fuente-ingresos', a.fuenteIngresos);
+        setV('pea-fecha-nota', a.fechaNota || '27 de diciembre de 2026');
+        document.querySelectorAll('.pea-anexo-chk').forEach(c => { c.checked = (a.checks || []).includes(c.value); });
+
+        window.pea2027RenderActividades();
+    }
+
+    function refrescarSelect() {
+        const sel = document.getElementById('pea2027-select-guardado');
+        if (!sel) return;
+        const lista = leerLista();
+        sel.innerHTML = '<option value="">-- Nuevo PEA 2027 --</option>' + lista.map(item =>
+            `<option value="${esc(item.id)}">${esc(item.identificacion?.codigo || 'S/C')} — ${esc(item.identificacion?.institucion || 'Sin nombre')}</option>`
+        ).join('');
+        if (estadoActual.id) sel.value = estadoActual.id;
+    }
+
+    window.pea2027Guardar = function () {
+        const doc = recolectarDOM();
+        if (!doc.identificacion.institucion) { setStatus('Ingresa el nombre de la Institución Educativa.'); return; }
+        const lista = leerLista();
+        const idx = lista.findIndex(x => x.id === doc.id);
+        if (idx >= 0) lista[idx] = doc; else lista.unshift(doc);
+        escribirLista(lista);
+        refrescarSelect();
+        setStatus('PEA 2027 guardado en el navegador.');
+    };
+
+    window.pea2027CargarSeleccion = function () {
+        const id = document.getElementById('pea2027-select-guardado')?.value;
+        if (!id) { pintarDOM(crearEstadoVacio()); setStatus('Nuevo PEA 2027 listo.'); return; }
+        const found = leerLista().find(x => x.id === id);
+        if (found) { pintarDOM(found); window.pea2027Toggle(true); setStatus('PEA 2027 cargado.'); }
+    };
+
+    window.pea2027Limpiar = function () { pintarDOM(crearEstadoVacio()); refrescarSelect(); setStatus('Formulario reiniciado.'); };
+
+    window.pea2027ExportarJSON = function () {
+        const doc = recolectarDOM();
+        descargar('PEA_2027_' + (doc.identificacion.codigo || 'institucion') + '.json', JSON.stringify(doc, null, 2), 'application/json');
+        setStatus('JSON exportado.');
+    };
+
+    window.pea2027ExportarActividadesCSV = function () {
+        const doc = recolectarDOM();
+        const rows = [['codigo_ce', 'institucion', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
+        Object.entries(doc.actividades).forEach(([rubro, arr]) => {
+            (arr || []).forEach((r, i) => rows.push([
+                doc.identificacion.codigo, doc.identificacion.institucion, rubro, i + 1,
+                r.actividad, r.responsable, r.inicio, r.fin, r.recursos, r.costo || 0, r.fuente
+            ]));
+        });
+        const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        descargar('PEA_2027_actividades.csv', csv, 'text/csv;charset=utf-8;');
+        setStatus('CSV de actividades exportado.');
+    };
+
+    function descargar(nombre, contenido, mime) {
+        const blob = new Blob([contenido], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = nombre; a.click();
+        URL.revokeObjectURL(url);
+    }
+    function v(id) { return document.getElementById(id)?.value?.trim() ?? ''; }
+    function setV(id, val) { const el = document.getElementById(id); if (el) el.value = val ?? ''; }
+    function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    document.addEventListener('DOMContentLoaded', () => { pintarDOM(crearEstadoVacio()); refrescarSelect(); });
+})();
+</script>
 </body>
 </html>
