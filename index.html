@@ -18516,24 +18516,26 @@ function reproducirShort(idContenedor, idVideo) {
             ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })
             : linea(22);
 
-        const filasFirmas = CARGOS_FIRMA.map((c, idx) => {
-            const nombre = (firmas[c.key] || '').trim();
-            const nombreHtml = nombre
-                ? `<span style="color:#111827;font-weight:600;">${esc(nombre)}</span>`
-                : `<span style="color:#9ca3af;">${linea(28)}</span>`;
-            const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
-            return `
-                <tr>
-                    <td style="border:none;border-top:${borderTop};padding:7px 8px 7px 0;vertical-align:middle;">
-                        <div style="font-size:8.4pt;line-height:1.25;margin-bottom:2px;">${nombreHtml}</div>
-                        <div style="font-size:8.6pt;font-weight:700;color:#111827;line-height:1.2;">${esc(c.cargo)}</div>
-                    </td>
-                    <td style="border:none;border-top:${borderTop};padding:7px 0 7px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:155px;font-size:8.6pt;">
-                        F: <span style="display:inline-block;width:128px;border-bottom:1px solid #111827;">&nbsp;</span>
-                    </td>
-                </tr>
-            `;
-        }).join('');
+        const miembrosCompletados = CARGOS_FIRMA
+            .map((c) => ({ cargo: c.cargo, nombre: (firmas[c.key] || '').trim() }))
+            .filter((item) => item.nombre.length > 0);
+
+        const filasFirmas = miembrosCompletados.length
+            ? miembrosCompletados.map((item, idx) => {
+                const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
+                return `
+                    <tr>
+                        <td style="border:none;border-top:${borderTop};padding:7px 8px 7px 0;vertical-align:middle;">
+                            <div style="font-size:8.4pt;line-height:1.25;margin-bottom:2px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
+                            <div style="font-size:8.6pt;font-weight:700;color:#111827;line-height:1.2;">${esc(item.cargo)}</div>
+                        </td>
+                        <td style="border:none;border-top:${borderTop};padding:7px 0 7px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:155px;font-size:8.6pt;">
+                            F: <span style="display:inline-block;width:128px;border-bottom:1px solid #111827;">&nbsp;</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('')
+            : `<tr><td style="border:none;padding:18px 8px;text-align:center;color:#6b7280;font-size:9pt;">Sin miembros registrados para autorización.</td></tr>`;
 
         return `<!DOCTYPE html>
 <html lang="es">
