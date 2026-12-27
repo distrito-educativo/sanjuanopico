@@ -18212,6 +18212,7 @@ function reproducirShort(idContenedor, idVideo) {
     const KEY = 'portal_distrital_pea2027_v1';
     const DISTRITO_FIJO = 'San Juan Opico';
     const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
+    const LOGO_MINEDUCYT_SRC = 'assets/logos_mineducyt.png'; // Coloca logos_mineducyt.png ahí o usa tu URL/DataURI
 
     const BASE_CE_DISTRITO = {
         '11031': {
@@ -18631,6 +18632,21 @@ function reproducirShort(idContenedor, idVideo) {
         return items;
     }
 
+    function calcularEspaciadoDinamicoFirmas(id, cantidadFirmas) {
+        const lenInst = (id.institucion || '').length;
+        const lenDir = (id.direccion || '').length;
+        const lineasExtraMeta = (lenInst > 42 ? 1 : 0) + (lenDir > 48 ? 1 : 0);
+
+        const basePadRow = cantidadFirmas <= 3 ? 16 : cantidadFirmas <= 5 ? 11 : cantidadFirmas <= 7 ? 8 : 6;
+        const padRow = Math.max(4, basePadRow - lineasExtraMeta * 2);
+        const padFirmaTop = padRow + 4;
+        const sigMarginTop = Math.max(12, 22 - lineasExtraMeta * 4);
+        const lateralPadTop = Math.max(14, 34 - lineasExtraMeta * 6);
+        const lateralGap = cantidadFirmas <= 4 ? 18 : 12;
+
+        return { padRow, padFirmaTop, sigMarginTop, lateralPadTop, lateralGap };
+    }
+
     function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas) {
         const doc = recolectarDOM();
         const id = doc.identificacion || {};
@@ -18648,24 +18664,25 @@ function reproducirShort(idContenedor, idVideo) {
             .map((c) => ({ cargo: c.cargo, nombre: (firmas[c.key] || '').trim() }))
             .filter((item) => item.nombre.length > 0);
 
+        const layoutFirmas = calcularEspaciadoDinamicoFirmas(id, miembrosCompletados.length);
+
         const filasFirmas = miembrosCompletados.length
             ? miembrosCompletados.map((item, idx) => {
                 const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
-                const padTop = idx === 0 ? 10 : 6;
-                const firmaPadTop = idx === 0 ? 13 : 9;
+                const padTop = idx === 0 ? layoutFirmas.padRow + 4 : layoutFirmas.padRow;
                 return `
                     <tr style="page-break-inside:avoid;break-inside:avoid;">
-                        <td style="border:none;border-top:${borderTop};padding:${padTop}px 6px 6px 0;vertical-align:middle;">
-                            <div style="font-size:8.2pt;line-height:1.18;margin-bottom:1px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
-                            <div style="font-size:8.3pt;font-weight:700;color:#111827;line-height:1.15;">${esc(item.cargo)}</div>
+                        <td style="border:none;border-top:${borderTop};padding:${padTop}px 6px ${layoutFirmas.padRow}px 0;vertical-align:middle;">
+                            <div style="font-size:8.3pt;line-height:1.18;margin-bottom:1px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
+                            <div style="font-size:8.4pt;font-weight:700;color:#111827;line-height:1.15;">${esc(item.cargo)}</div>
                         </td>
-                        <td style="border:none;border-top:${borderTop};padding:${firmaPadTop}px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.3pt;">
+                        <td style="border:none;border-top:${borderTop};padding:${layoutFirmas.padFirmaTop}px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.4pt;">
                             F: <span style="display:inline-block;width:118px;border-bottom:1px solid #111827;">&nbsp;</span>
                         </td>
                     </tr>
                 `;
             }).join('')
-            : `<tr><td style="border:none;padding:18px 8px;text-align:center;color:#6b7280;font-size:8.8pt;">Sin miembros registrados para autorización.</td></tr>`;
+            : `<tr><td style="border:none;padding:34px 8px;text-align:center;color:#6b7280;font-size:9pt;">Sin miembros registrados para autorización.</td></tr>`;
 
         const tocItems = construirItemsTOC(doc);
         const tocRows = tocItems.map((it) => {
@@ -18706,16 +18723,17 @@ function reproducirShort(idContenedor, idVideo) {
   .page-break { page-break-before: always; break-before: page; }
   .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
   .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
+  .logo-cell { width: 32%; text-align: center; padding: 4px 6px !important; }
+  .logo-img { max-width: 100%; max-height: 66px; width: auto; height: auto; display: block; margin: 0 auto; object-fit: contain; }
   .title { text-align: center; font-size: 14pt; font-weight: 800; line-height: 1.1; }
   .meta { text-align: center; margin-top: 10px; padding-bottom: 4px; line-height: 1.32; page-break-inside: avoid; break-inside: avoid; }
   .meta .inst { font-size: 12pt; font-weight: 700; margin-top: 2px; }
   .meta .row { font-size: 10.2pt; margin-top: 4px; }
-  .sig { width: 100%; border-collapse: collapse; margin-top: 22px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
+  .sig { width: 100%; border-collapse: collapse; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
   .sig th { border: 1.5px solid #111827; padding: 5px 6px; font-size: 9pt; background: #f9fafb; }
-  .sig > tbody > tr > td { border: 1.5px solid #111827; padding: 8px 8px; vertical-align: top; }
+  .sig > tbody > tr > td { border: 1.5px solid #111827; vertical-align: top; }
   .sig-inner { width: 100%; border-collapse: collapse; }
   .center { text-align: center; }
-  .firma-espacio { padding-top: 14px; margin-bottom: 8px; }
   .firma-linea { display: inline-block; width: 112px; border-bottom: 1px solid #111827; height: 12px; }
 
   .toc-h1 { color: #2b547e; font-size: 18pt; font-weight: 700; margin: 0 0 14px; }
@@ -18742,10 +18760,11 @@ function reproducirShort(idContenedor, idVideo) {
   <section id="sec-portada">
     <table class="hdr">
       <tr>
-        <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:8.4pt;line-height:1.2;">
-          GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA
+        <td rowspan="2" class="logo-cell">
+          <img src="${esc(LOGO_MINEDUCYT_SRC)}" alt="Gobierno de El Salvador - Ministerio de Educación, Ciencia y Tecnología" class="logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <span style="display:none;font-weight:700;font-size:8.2pt;line-height:1.2;">GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA</span>
         </td>
-        <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
+        <td rowspan="2" style="width:33%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
         <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
       </tr>
       <tr>
@@ -18760,7 +18779,7 @@ function reproducirShort(idContenedor, idVideo) {
       <div class="row">Dirección: ${id.direccion ? esc(id.direccion) : linea(42)}</div>
       <div class="row">Distrito: ${esc(DISTRITO_FIJO)} &nbsp;&nbsp;&nbsp;&nbsp; Municipio: ${id.municipio ? esc(id.municipio) : linea(22)}</div>
     </div>
-    <table class="sig">
+    <table class="sig" style="margin-top:${layoutFirmas.sigMarginTop}px;">
       <thead>
         <tr>
           <th style="width:21%;">Presentó</th>
@@ -18770,22 +18789,22 @@ function reproducirShort(idContenedor, idVideo) {
       </thead>
       <tbody>
         <tr>
-          <td class="center" style="font-size:8.5pt;line-height:1.35;">
-            <div class="firma-espacio">F. <span class="firma-linea"></span></div>
+          <td class="center" style="font-size:8.6pt;line-height:1.38;padding:${layoutFirmas.lateralPadTop}px 8px 14px 8px;">
+            <div style="margin-bottom:${layoutFirmas.lateralGap}px;">F. <span class="firma-linea"></span></div>
             <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
-            Director/a<br>Centro Escolar<br><br>
-            Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br>
-            Sello
+            Director/a<br>Centro Escolar<br>
+            <div style="margin-top:${layoutFirmas.lateralGap}px;">Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong></div>
+            <div style="margin-top:${layoutFirmas.lateralGap + 10}px;">Sello</div>
           </td>
-          <td style="padding:16px 8px 6px 8px;">
+          <td style="padding:10px 8px;">
             <table class="sig-inner">${filasFirmas}</table>
           </td>
-          <td class="center" style="font-size:8.5pt;line-height:1.35;">
-            <div class="firma-espacio">F. <span class="firma-linea"></span></div>
+          <td class="center" style="font-size:8.6pt;line-height:1.38;padding:${layoutFirmas.lateralPadTop}px 8px 14px 8px;">
+            <div style="margin-bottom:${layoutFirmas.lateralGap}px;">F. <span class="firma-linea"></span></div>
             <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
-            Monitor Educativo<br><br>
-            Teléfono:<br><strong>72489381</strong><br><br>
-            Sello
+            Monitor Educativo<br>
+            <div style="margin-top:${layoutFirmas.lateralGap}px;">Teléfono:<br><strong>72489381</strong></div>
+            <div style="margin-top:${layoutFirmas.lateralGap + 10}px;">Sello</div>
           </td>
         </tr>
       </tbody>
