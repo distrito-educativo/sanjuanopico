@@ -18207,6 +18207,10 @@ function reproducirShort(idContenedor, idVideo) {
 })();
 </script>
 
+
+
+
+
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -18223,6 +18227,27 @@ function reproducirShort(idContenedor, idVideo) {
         'Velar por el cumplimiento de los días lectivos en atención a los estudiantes en sus diferentes modalidades.',
         'Lograr la incorporación de las diversas fuerzas vivas e instituciones existentes en la comunidad para un trabajo colaborativo y armónico en beneficio y apoyo al Centro Escolar.'
     ].join('\n');
+
+    function construirMetasPorDefecto(anio) {
+        const y = String(anio || calcularAnioSiguientePorDefecto());
+        return [
+            'Cumplir en un 100% la ejecución de actividades de formación docente y garantizar su aplicación en el aula.',
+            'Apoyar en un 100% las actividades que se deriven de la integración de las áreas Educativas, brindando los recursos materiales y humanos para el desarrollo de las actividades de la propuesta pedagógica institucional.',
+            'Realizar en un 100% la entrega de los paquetes escolares a los estudiantes y de esa forma contribuir con su permanencia escolar durante el horario establecido.',
+            `Invertir eficazmente el 100% de los fondos de presupuesto escolar del año ${y} para solventar las necesidades educativas de la institución.`,
+            'Implementar estrategias pedagógicas que permitan que el 100% de estudiantes logren las competencias necesarias para aprobar su año lectivo.',
+            'Garantizar en un 100%, el desarrollo de los programas de estudio de las diferentes disciplinas y/o indicadores educativos en los niveles que se imparte en el Centro Educativo.'
+        ].join('\n');
+    }
+
+    function normalizarMetas(texto, anio) {
+        const y = String(anio || calcularAnioSiguientePorDefecto());
+        const limpio = String(texto ?? '').trim();
+        if (!limpio) return construirMetasPorDefecto(y);
+        return limpio
+            .replace(/\baño\s+\d{4}\b/gi, `año ${y}`)
+            .replace(/PEA-\d{4}/g, `PEA-${y}`);
+    }
 
     const BASE_CE_DISTRITO = {
         '11031': {
@@ -18305,7 +18330,7 @@ function reproducirShort(idContenedor, idVideo) {
                 introduccion: construirIntroduccionPorDefecto(anioDefault),
                 objGeneral: OBJ_GENERAL_DEFECTO,
                 objEspecificos: OBJ_ESPECIFICOS_DEFECTO,
-                metas: ''
+                metas: construirMetasPorDefecto(anioDefault)
             },
             actividades: {
                 FINANCIERA: [{ actividad: 'Otros tipos de remuneraciones', responsable: 'Director', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
@@ -18357,6 +18382,11 @@ function reproducirShort(idContenedor, idVideo) {
         const introEl = document.getElementById('pea-introduccion');
         if (introEl) {
             introEl.value = normalizarIntroduccion(introEl.value, anio);
+        }
+
+        const metasEl = document.getElementById('pea-metas');
+        if (metasEl) {
+            metasEl.value = normalizarMetas(metasEl.value, anio);
         }
 
         const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
@@ -18515,7 +18545,7 @@ function reproducirShort(idContenedor, idVideo) {
             introduccion: normalizarIntroduccion(v('pea-introduccion'), anio),
             objGeneral: v('pea-obj-general') || OBJ_GENERAL_DEFECTO,
             objEspecificos: v('pea-obj-especificos') || OBJ_ESPECIFICOS_DEFECTO,
-            metas: v('pea-metas')
+            metas: normalizarMetas(v('pea-metas'), anio)
         };
         estadoActual.presupuesto = {
             ingresos: parseFloat(v('pea-ingresos')) || 0,
@@ -18547,7 +18577,7 @@ function reproducirShort(idContenedor, idVideo) {
         setV('pea-introduccion', normalizarIntroduccion(m.introduccion, anioActual));
         setV('pea-obj-general', (m.objGeneral && m.objGeneral.trim()) ? m.objGeneral : OBJ_GENERAL_DEFECTO);
         setV('pea-obj-especificos', (m.objEspecificos && m.objEspecificos.trim()) ? m.objEspecificos : OBJ_ESPECIFICOS_DEFECTO);
-        setV('pea-metas', m.metas);
+        setV('pea-metas', normalizarMetas(m.metas, anioActual));
 
         window.pea2027SyncAnio(anioEditadoManualmente);
 
@@ -18636,6 +18666,15 @@ function reproducirShort(idContenedor, idVideo) {
 
     function renderObjetivosEspecificosHTML(texto) {
         const raw = (texto && texto.trim()) ? texto : OBJ_ESPECIFICOS_DEFECTO;
+        const lineas = raw
+            .split(/\r?\n/)
+            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
+            .filter(Boolean);
+        return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    }
+
+    function renderMetasHTML(texto, anio) {
+        const raw = normalizarMetas(texto, anio);
         const lineas = raw
             .split(/\r?\n/)
             .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
@@ -18845,7 +18884,7 @@ function reproducirShort(idContenedor, idVideo) {
   .center { text-align: center; }
   .firma-linea { display: inline-block; width: 112px; border-bottom: 1px solid #111827; height: 12px; }
 
-  .toc-h1 { color: #2b547e; font-size: 16pt; font-weight: 700; margin: 0 0 14px; text-align: center; }
+  .toc-h1 { color: #2b547e; font-size: 16pt; font-weight: 700; margin: 0 0 14px; text-align: left; }
   .toc-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
   .toc-row td { padding: 4px 0; vertical-align: baseline; }
   .toc-title { white-space: nowrap; padding-right: 6px; color: #111827; }
@@ -18853,12 +18892,12 @@ function reproducirShort(idContenedor, idVideo) {
   .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
   .toc-note { margin-top: 14px; font-size: 9.5pt; color: #64748b; }
 
-  /* APA 7.a: Nivel 1 (centrado, negrita, 12pt) y Nivel 2 (izquierda, negrita, 12pt) */
+  /* APA 7.a con títulos alineados a la izquierda (12pt, negrita) */
   .apa-h1 {
     font-family: Arial, sans-serif;
     font-size: 12pt;
     font-weight: 700;
-    text-align: center;
+    text-align: left;
     color: #111827;
     border-bottom: 1px solid #64748b;
     padding-bottom: 6pt;
@@ -18925,7 +18964,7 @@ function reproducirShort(idContenedor, idVideo) {
     font-family: Arial, sans-serif;
     font-size: 12pt;
     font-weight: 700;
-    text-align: center;
+    text-align: left;
     color: #0A2540;
     border-bottom: 1.5px solid #0A2540;
     padding-bottom: 3pt;
@@ -18950,17 +18989,6 @@ function reproducirShort(idContenedor, idVideo) {
   .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
   .tbl th { background: #f1f5f9; color: #0A2540; }
   .tbl td.num, .tbl th.num { text-align: right; }
-
-  .screen-folio { display: none; }
-  @media screen {
-    .screen-folio {
-      display: block;
-      text-align: right;
-      font-size: 10pt;
-      color: #374151;
-      margin-top: 18px;
-    }
-  }
 </style>
 </head>
 <body>
@@ -19055,9 +19083,10 @@ function reproducirShort(idContenedor, idVideo) {
     </div>
   </section>
 
+  <!-- PÁGINA 5: METAS (EXCLUSIVA) -->
   <section id="sec-metas" class="page-break page-content">
     <h2 class="apa-h1">Metas</h2>
-    <p class="p-text">${esc(doc.marco?.metas || 'Sin metas registradas.')}</p>
+    ${renderMetasHTML(doc.marco?.metas, anio)}
   </section>
 
   <section id="sec-act-fin" class="page-break page-content">
