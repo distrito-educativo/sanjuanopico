@@ -18516,13 +18516,23 @@ function reproducirShort(idContenedor, idVideo) {
             ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })
             : linea(22);
 
-        const filasFirmas = CARGOS_FIRMA.map((c) => {
+        const filasFirmas = CARGOS_FIRMA.map((c, idx) => {
             const nombre = (firmas[c.key] || '').trim();
-            const nombreHtml = nombre ? esc(nombre) : `<span style="color:#64748b;">${linea(28)}</span>`;
-            return `<div style="margin-bottom:8px;line-height:1.15;">
-                <div style="font-size:9pt;">${nombreHtml}</div>
-                <div style="font-size:8.8pt;"><strong>${esc(c.cargo)}</strong> &nbsp; F: ${linea(22)}</div>
-            </div>`;
+            const nombreHtml = nombre
+                ? `<span style="color:#111827;font-weight:600;">${esc(nombre)}</span>`
+                : `<span style="color:#9ca3af;">${linea(28)}</span>`;
+            const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
+            return `
+                <tr>
+                    <td style="border:none;border-top:${borderTop};padding:7px 8px 7px 0;vertical-align:middle;">
+                        <div style="font-size:8.4pt;line-height:1.25;margin-bottom:2px;">${nombreHtml}</div>
+                        <div style="font-size:8.6pt;font-weight:700;color:#111827;line-height:1.2;">${esc(c.cargo)}</div>
+                    </td>
+                    <td style="border:none;border-top:${borderTop};padding:7px 0 7px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:155px;font-size:8.6pt;">
+                        F: <span style="display:inline-block;width:128px;border-bottom:1px solid #111827;">&nbsp;</span>
+                    </td>
+                </tr>
+            `;
         }).join('');
 
         return `<!DOCTYPE html>
@@ -18532,17 +18542,19 @@ function reproducirShort(idContenedor, idVideo) {
 <title>Portada PEA 2027</title>
 <style>
   @page { size: letter; margin: 12mm 14mm; }
-  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 16px; }
+  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 14px; }
   .hdr { width: 100%; border-collapse: collapse; }
   .hdr td { border: 1.5px solid #111827; padding: 8px 10px; vertical-align: middle; }
   .title { text-align: center; font-size: 16pt; font-weight: 800; line-height: 1.15; }
-  .meta { text-align: center; margin-top: 22px; line-height: 1.55; }
-  .meta .inst { font-size: 13.5pt; font-weight: 700; margin-top: 6px; }
-  .meta .row { font-size: 11.5pt; margin-top: 8px; }
-  .sig { width: 100%; border-collapse: collapse; margin-top: 22px; }
-  .sig th { border: 1.5px solid #111827; padding: 6px 8px; font-size: 9.8pt; }
-  .sig td { border: 1.5px solid #111827; padding: 12px 10px; vertical-align: top; }
+  .meta { text-align: center; margin-top: 20px; line-height: 1.5; }
+  .meta .inst { font-size: 13pt; font-weight: 700; margin-top: 4px; }
+  .meta .row { font-size: 11pt; margin-top: 7px; }
+  .sig { width: 100%; border-collapse: collapse; margin-top: 20px; table-layout: fixed; }
+  .sig th { border: 1.5px solid #111827; padding: 7px 8px; font-size: 9.6pt; background: #f9fafb; }
+  .sig > tbody > tr > td { border: 1.5px solid #111827; padding: 12px 10px; vertical-align: top; }
+  .sig-inner { width: 100%; border-collapse: collapse; }
   .center { text-align: center; }
+  .firma-linea { display: inline-block; width: 118px; border-bottom: 1px solid #111827; height: 14px; }
 </style>
 </head>
 <body>
@@ -18552,10 +18564,10 @@ function reproducirShort(idContenedor, idVideo) {
         GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA
       </td>
       <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>2027</td>
-      <td style="width:35%;font-size:10pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
+      <td style="width:35%;font-size:9.8pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
     </tr>
     <tr>
-      <td style="font-size:10pt;">Páginas: ${id.paginas ? esc(id.paginas) : linea(16)}</td>
+      <td style="font-size:9.8pt;">Páginas: ${id.paginas ? esc(id.paginas) : linea(16)}</td>
     </tr>
   </table>
   <div class="meta">
@@ -18569,26 +18581,28 @@ function reproducirShort(idContenedor, idVideo) {
   <table class="sig">
     <thead>
       <tr>
-        <th style="width:24%;">Presentó</th>
-        <th style="width:52%;">Miembros de la modalidad que autorizan.</th>
-        <th style="width:24%;">VoBo</th>
+        <th style="width:21%;">Presentó</th>
+        <th style="width:58%;">Miembros de la modalidad que autorizan.</th>
+        <th style="width:21%;">VoBo</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td class="center" style="font-size:9.5pt;line-height:1.45;">
-          F. ${linea(16)}<br><br>
+        <td class="center" style="font-size:9pt;line-height:1.45;">
+          <div style="margin-bottom:14px;">F. <span class="firma-linea"></span></div>
           <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
-          Director/a<br>Centro Escolar<br><br><br>
-          Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br><br><br>
+          Director/a<br>Centro Escolar<br><br>
+          Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br><br>
           Sello
         </td>
-        <td>${filasFirmas}</td>
-        <td class="center" style="font-size:9.5pt;line-height:1.45;">
-          F. ${linea(16)}<br><br>
+        <td style="padding:8px 10px;">
+          <table class="sig-inner">${filasFirmas}</table>
+        </td>
+        <td class="center" style="font-size:9pt;line-height:1.45;">
+          <div style="margin-bottom:14px;">F. <span class="firma-linea"></span></div>
           <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
-          Monitor Educativo<br><br><br>
-          Teléfono:<br><strong>72489381</strong><br><br><br><br>
+          Monitor Educativo<br><br>
+          Teléfono:<br><strong>72489381</strong><br><br><br>
           Sello
         </td>
       </tr>
