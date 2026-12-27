@@ -10496,8 +10496,12 @@
 
         <div class="pea2027-panel is-active" id="pea-panel-identificacion">
             <div class="pea2027-grid">
-                <div class="pea2027-field"><label for="pea-institucion">Institución Educativa</label><input id="pea-institucion" placeholder="Nombre oficial del centro escolar"></div>
-                <div class="pea2027-field"><label for="pea-codigo">Código de Infraestructura</label><input id="pea-codigo" placeholder="Ej. 11031"></div>
+                <div class="pea2027-field">
+                    <label for="pea-codigo">Código de Infraestructura</label>
+                    <input id="pea-codigo" placeholder="Ej. 11031" list="pea-codigos-datalist" oninput="window.pea2027BuscarPorCodigo()" onblur="window.pea2027BuscarPorCodigo()">
+                    <datalist id="pea-codigos-datalist"></datalist>
+                </div>
+                <div class="pea2027-field"><label for="pea-institucion">Institución Educativa</label><input id="pea-institucion" placeholder="Se autocompleta con el código"></div>
                 <div class="pea2027-field"><label for="pea-modalidad">Modalidad</label><input id="pea-modalidad" value="CDE"></div>
                 <div class="pea2027-field"><label for="pea-fecha-aprobacion">Fecha de aprobación</label><input type="date" id="pea-fecha-aprobacion"></div>
                 <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="LL-12"></div>
@@ -18179,13 +18183,28 @@ function reproducirShort(idContenedor, idVideo) {
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
+    const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
+
+    // Base local de centros (agrega aquí los códigos y datos oficiales del distrito)
+    const BASE_CE_DISTRITO = {
+        '11031': {
+            institucion: 'Centro Escolar Gustavo Vides Valdés',
+            modalidad: 'CDE',
+            distrito: 'LL-12',
+            municipio: 'La Libertad Centro',
+            direccion: 'San Juan Opico, La Libertad',
+            director: '',
+            telefono: ''
+        }
+    };
+
     let estadoActual = crearEstadoVacio();
 
     function crearEstadoVacio() {
         return {
             id: '',
             identificacion: {
-                institucion: '', codigo: '', modalidad: 'CDE', fechaAprobacion: '',
+                codigo: '', institucion: '', modalidad: 'CDE', fechaAprobacion: '',
                 distrito: 'LL-12', municipio: 'La Libertad Centro', direccion: '',
                 paginas: '', director: '', telefono: '',
                 monitor: 'Licdo. José Danilo Artiga Pérez', miembrosCde: ''
@@ -18209,6 +18228,52 @@ function reproducirShort(idContenedor, idVideo) {
     function leerLista() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
     function escribirLista(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
     function setStatus(msg) { const el = document.getElementById('pea2027-status'); if (el) el.textContent = msg; }
+
+    function poblarDatalistCodigos() {
+        const dl = document.getElementById('pea-codigos-datalist');
+        if (!dl) return;
+        dl.innerHTML = Object.entries(BASE_CE_DISTRITO)
+            .map(([cod, info]) => `<option value="${esc(cod)}" label="${esc(info.institucion || '')}"></option>`)
+            .join('');
+    }
+
+    function aplicarDatosCE(codigo, info) {
+        if (!info) return;
+        setV('pea-institucion', info.institucion);
+        setV('pea-modalidad', info.modalidad || 'CDE');
+        setV('pea-distrito', info.distrito || 'LL-12');
+        setV('pea-municipio', info.municipio || 'La Libertad Centro');
+        if (info.direccion) setV('pea-direccion', info.direccion);
+        if (info.director) setV('pea-director', info.director);
+        if (info.telefono) setV('pea-telefono', info.telefono);
+        setStatus(`Datos autocompletados para el código ${codigo}.`);
+    }
+
+    window.pea2027BuscarPorCodigo = async function () {
+        const codigo = v('pea-codigo');
+        if (!codigo) return;
+
+        if (BASE_CE_DISTRITO[codigo]) {
+            aplicarDatosCE(codigo, BASE_CE_DISTRITO[codigo]);
+            return;
+        }
+
+        if (URL_BD_CE) {
+            try {
+                const res = await fetch(`${URL_BD_CE}?codigo=${encodeURIComponent(codigo)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const info = data?.centro || data?.[codigo];
+                    if (info && info.institucion) {
+                        BASE_CE_DISTRITO[codigo] = info;
+                        aplicarDatosCE(codigo, info);
+                    }
+                }
+            } catch (e) {
+                // Silencioso para no interrumpir la captura manual
+            }
+        }
+    };
 
     window.pea2027Toggle = function (forceOpen) {
         const box = document.getElementById('modulo-pea-2027');
@@ -18283,7 +18348,7 @@ function reproducirShort(idContenedor, idVideo) {
     function recolectarDOM() {
         const checks = Array.from(document.querySelectorAll('.pea-anexo-chk:checked')).map(c => c.value);
         estadoActual.identificacion = {
-            institucion: v('pea-institucion'), codigo: v('pea-codigo'), modalidad: v('pea-modalidad'),
+            codigo: v('pea-codigo'), institucion: v('pea-institucion'), modalidad: v('pea-modalidad'),
             fechaAprobacion: v('pea-fecha-aprobacion'), distrito: v('pea-distrito'), municipio: v('pea-municipio'),
             direccion: v('pea-direccion'), paginas: v('pea-paginas'), director: v('pea-director'),
             telefono: v('pea-telefono'), monitor: v('pea-monitor'), miembrosCde: v('pea-miembros-cde')
@@ -18308,7 +18373,7 @@ function reproducirShort(idContenedor, idVideo) {
     function pintarDOM(data) {
         estadoActual = Object.assign(crearEstadoVacio(), data || {});
         const id = estadoActual.identificacion;
-        setV('pea-institucion', id.institucion); setV('pea-codigo', id.codigo); setV('pea-modalidad', id.modalidad);
+        setV('pea-codigo', id.codigo); setV('pea-institucion', id.institucion); setV('pea-modalidad', id.modalidad);
         setV('pea-fecha-aprobacion', id.fechaAprobacion); setV('pea-distrito', id.distrito); setV('pea-municipio', id.municipio);
         setV('pea-direccion', id.direccion); setV('pea-paginas', id.paginas); setV('pea-director', id.director);
         setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor); setV('pea-miembros-cde', id.miembrosCde);
@@ -18391,7 +18456,11 @@ function reproducirShort(idContenedor, idVideo) {
     function setV(id, val) { const el = document.getElementById(id); if (el) el.value = val ?? ''; }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-    document.addEventListener('DOMContentLoaded', () => { pintarDOM(crearEstadoVacio()); refrescarSelect(); });
+    document.addEventListener('DOMContentLoaded', () => {
+        poblarDatalistCodigos();
+        pintarDOM(crearEstadoVacio());
+        refrescarSelect();
+    });
 })();
 </script>
 </body>
