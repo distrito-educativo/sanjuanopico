@@ -18603,17 +18603,20 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     function renderIntroduccionHTML(texto, anio) {
-        const raw = (texto && texto.trim()) ? texto : construirIntroduccionPorDefecto(anio);
-        const parrafos = raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-        return parrafos.map((p) => {
-            let safe = esc(p).replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`);
-            safe = safe.replace(
-                /(“Mi nueva escuela[^”]*”)/g,
-                '<em style="font-style:italic;">$1</em>'
-            );
-            return `<p class="intro-p">${safe}</p>`;
-        }).join('');
-    }
+    const raw = (texto && texto.trim()) ? texto : construirIntroduccionPorDefecto(anio);
+    const parrafos = raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    return parrafos.map((p) => {
+        let safe = esc(p)
+            .replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`)
+            .replace(/“+/g, '“')
+            .replace(/”+/g, '”');
+        safe = safe.replace(
+            /(“Mi nueva escuela[^”\n]*”|"Mi nueva escuela[^"\n]*")/g,
+            '<em style="font-style:italic;">$1</em>'
+        );
+        return `<p class="intro-p">${safe}</p>`;
+    }).join('');
+}
 
     function renderTablaActividadesHTML(filas) {
         if (!filas || !filas.length) {
