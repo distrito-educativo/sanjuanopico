@@ -10627,6 +10627,8 @@
             <button type="button" class="pea2027-btn pea2027-btn-navy" onclick="window.pea2027Guardar()">💾 Guardar PEA 2027</button>
             <button type="button" class="pea2027-btn pea2027-btn-green" onclick="window.pea2027ExportarJSON()">⬇️ Exportar JSON</button>
             <button type="button" class="pea2027-btn pea2027-btn-blue" onclick="window.pea2027ExportarActividadesCSV()">⬇️ CSV Actividades</button>
+            <button type="button" class="pea2027-btn pea2027-btn-navy" onclick="window.pea2027ImprimirPDF()">🖨️ Imprimir en PDF</button>
+            <button type="button" class="pea2027-btn pea2027-btn-blue" onclick="window.pea2027ImprimirWord()">📄 Imprimir en Word</button>
             <button type="button" class="pea2027-btn pea2027-btn-muted" onclick="window.pea2027Limpiar()">Limpiar</button>
         </div>
         <div class="pea2027-status" id="pea2027-status" role="status"></div>
@@ -18211,7 +18213,6 @@ function reproducirShort(idContenedor, idVideo) {
     const DISTRITO_FIJO = 'San Juan Opico';
     const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
 
-    // Base local de centros (agrega aquí los códigos, institución, dirección, director/a y teléfono)
     const BASE_CE_DISTRITO = {
         '11031': {
             institucion: 'Centro Escolar Gustavo Vides Valdés',
@@ -18303,10 +18304,7 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027BuscarPorCodigo = async function () {
         forzarDistritoFijo();
         const codigo = v('pea-codigo');
-        if (!codigo) {
-            aplicarDatosCE('', null);
-            return;
-        }
+        if (!codigo) { aplicarDatosCE('', null); return; }
 
         if (BASE_CE_DISTRITO[codigo]) {
             aplicarDatosCE(codigo, BASE_CE_DISTRITO[codigo]);
@@ -18325,9 +18323,7 @@ function reproducirShort(idContenedor, idVideo) {
                         return;
                     }
                 }
-            } catch (e) {
-                // Silencioso
-            }
+            } catch (e) {}
         }
         aplicarDatosCE(codigo, null);
     };
@@ -18508,6 +18504,115 @@ function reproducirShort(idContenedor, idVideo) {
         const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
         descargar('PEA_2027_actividades.csv', csv, 'text/csv;charset=utf-8;');
         setStatus('CSV de actividades exportado.');
+    };
+
+    function pea2027ConstruirPortadaHTML() {
+        const doc = recolectarDOM();
+        const id = doc.identificacion || {};
+        const firmas = id.firmas || {};
+        const linea = (n) => '_'.repeat(n);
+
+        const fechaAprob = id.fechaAprobacion
+            ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })
+            : linea(22);
+
+        const filasFirmas = CARGOS_FIRMA.map((c) => {
+            const nombre = (firmas[c.key] || '').trim();
+            const nombreHtml = nombre ? esc(nombre) : `<span style="color:#64748b;">${linea(28)}</span>`;
+            return `<div style="margin-bottom:8px;line-height:1.15;">
+                <div style="font-size:9pt;">${nombreHtml}</div>
+                <div style="font-size:8.8pt;"><strong>${esc(c.cargo)}</strong> &nbsp; F: ${linea(22)}</div>
+            </div>`;
+        }).join('');
+
+        return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Portada PEA 2027</title>
+<style>
+  @page { size: letter; margin: 12mm 14mm; }
+  body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 16px; }
+  .hdr { width: 100%; border-collapse: collapse; }
+  .hdr td { border: 1.5px solid #111827; padding: 8px 10px; vertical-align: middle; }
+  .title { text-align: center; font-size: 16pt; font-weight: 800; line-height: 1.15; }
+  .meta { text-align: center; margin-top: 22px; line-height: 1.55; }
+  .meta .inst { font-size: 13.5pt; font-weight: 700; margin-top: 6px; }
+  .meta .row { font-size: 11.5pt; margin-top: 8px; }
+  .sig { width: 100%; border-collapse: collapse; margin-top: 22px; }
+  .sig th { border: 1.5px solid #111827; padding: 6px 8px; font-size: 9.8pt; }
+  .sig td { border: 1.5px solid #111827; padding: 12px 10px; vertical-align: top; }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+  <table class="hdr">
+    <tr>
+      <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:9pt;">
+        GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA
+      </td>
+      <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>2027</td>
+      <td style="width:35%;font-size:10pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
+    </tr>
+    <tr>
+      <td style="font-size:10pt;">Páginas: ${id.paginas ? esc(id.paginas) : linea(16)}</td>
+    </tr>
+  </table>
+  <div class="meta">
+    <div>Institución Educativa:</div>
+    <div class="inst">${id.institucion ? esc(id.institucion) : linea(42)}</div>
+    <div class="row"><strong>Modalidad</strong><br><strong>${esc(id.modalidad || 'CDE')}</strong></div>
+    <div class="row">Código: <strong>${id.codigo ? esc(id.codigo) : linea(10)}</strong></div>
+    <div class="row">Dirección: ${id.direccion ? esc(id.direccion) : linea(42)}</div>
+    <div class="row">Distrito: ${esc(DISTRITO_FIJO)} &nbsp;&nbsp;&nbsp;&nbsp; Municipio: ${id.municipio ? esc(id.municipio) : linea(22)}</div>
+  </div>
+  <table class="sig">
+    <thead>
+      <tr>
+        <th style="width:24%;">Presentó</th>
+        <th style="width:52%;">Miembros de la modalidad que autorizan.</th>
+        <th style="width:24%;">VoBo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="center" style="font-size:9.5pt;line-height:1.45;">
+          F. ${linea(16)}<br><br>
+          <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
+          Director/a<br>Centro Escolar<br><br><br>
+          Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br><br><br>
+          Sello
+        </td>
+        <td>${filasFirmas}</td>
+        <td class="center" style="font-size:9.5pt;line-height:1.45;">
+          F. ${linea(16)}<br><br>
+          <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
+          Monitor Educativo<br><br><br>
+          Teléfono:<br><strong>72489381</strong><br><br><br><br>
+          Sello
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>`;
+    }
+
+    window.pea2027ImprimirPDF = function () {
+        const w = window.open('', '_blank', 'width=900,height=700');
+        if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
+        w.document.open();
+        w.document.write(pea2027ConstruirPortadaHTML());
+        w.document.close();
+        w.focus();
+        setTimeout(() => w.print(), 250);
+    };
+
+    window.pea2027ImprimirWord = function () {
+        const doc = recolectarDOM();
+        const html = '\ufeff' + pea2027ConstruirPortadaHTML();
+        descargar('Portada_PEA_2027_' + (doc.identificacion.codigo || 'borrador') + '.doc', html, 'application/msword;charset=utf-8');
+        setStatus('Documento de Word generado.');
     };
 
     function descargar(nombre, contenido, mime) {
