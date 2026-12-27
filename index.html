@@ -10459,7 +10459,7 @@
     .pea2027-firmas-title { margin: 0 0 4px; font-size: 0.92rem; font-weight: 800; color: #0A2540; }
     .pea2027-firmas-sub { margin: 0 0 12px; font-size: 0.82rem; color: #64748b; }
     .pea2027-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 10px; }
-    .pea2027-table { width: 100%; border-collapse: collapse; min-width: 980px; font-size: 0.85rem; }
+    .pea2027-table { width: 100%; border-collapse: collapse; min-width: 1120px; font-size: 0.85rem; }
     .pea2027-table th, .pea2027-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
     .pea2027-table th { background: #f8fafc; color: #0A2540; font-weight: 700; }
     .pea2027-table input, .pea2027-table select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem; background: #fff; }
@@ -10562,7 +10562,7 @@
                 <div class="pea2027-field"><label for="pea-modalidad">Modalidad</label><input id="pea-modalidad" value="CDE"></div>
                 <div class="pea2027-field"><label for="pea-fecha-aprobacion">Fecha de aprobación</label><input type="date" id="pea-fecha-aprobacion"></div>
                 <div class="pea2027-field"><label for="pea-distrito">Distrito</label><input id="pea-distrito" value="San Juan Opico" readonly tabindex="-1"></div>
-                <div class="pea-2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
+                <div class="pea2027-field"><label for="pea-municipio">Municipio</label><input id="pea-municipio" value="La Libertad Centro"></div>
                 <div class="pea2027-field"><label for="pea-direccion">Dirección</label><input id="pea-direccion" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
                 <div class="pea2027-field"><label for="pea-paginas">Páginas</label><input id="pea-paginas" placeholder="Ej. 38"></div>
                 <div class="pea2027-field"><label for="pea-director">Director/a (Presentó)</label><input id="pea-director" placeholder="Se autocompleta desde la BD" readonly tabindex="-1"></div>
@@ -10616,12 +10616,12 @@
                         <tr>
                             <th style="width:52px;">No.</th>
                             <th style="min-width:290px;">Actividad (Checklist + Personalizada)</th>
-                            <th style="width:145px;">Responsable</th>
+                            <th style="width:130px;">Responsable</th>
                             <th style="width:130px;">Inicio</th>
                             <th style="width:130px;">Fin</th>
-                            <th style="width:135px;">Recursos</th>
+                            <th style="width:210px;">Recursos</th>
                             <th style="width:105px;">Costo ($)</th>
-                            <th style="width:130px;">Fuente</th>
+                            <th style="width:170px;">Fuente de Financiamiento</th>
                             <th style="width:65px;">Quitar</th>
                         </tr>
                     </thead>
@@ -18269,6 +18269,22 @@ function reproducirShort(idContenedor, idVideo) {
         'Pago Prestaciones Laborales: Indemnización, Aguinaldo, Vacaciones'
     ];
 
+    const OPCIONES_RESPONSABLE = ['CDE', 'Director/a'];
+    const OPCIONES_RECURSOS = [
+        'Humanos',
+        'Materiales',
+        'Humanos - Financieros - Materiales',
+        'Humanos - Materiales',
+        'Materiales - Financieros',
+        'Humanos - Financieros'
+    ];
+    const OPCIONES_FUENTE_FINANCIAMIENTO = [
+        'GOES',
+        'Otros Ingresos',
+        'Donaciones',
+        'No aplica'
+    ];
+
     const OBJ_GENERAL_DEFECTO = 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa, propiciando la integración con los diferentes sectores.';
     const OBJ_ESPECIFICOS_DEFECTO = [
         'Mejorar la Calidad de la Educación del Centro Escolar mediante la ejecución del Modelo Pedagógico enfocados en la propuesta pedagógica institucional según la LEY CRECER JUNTOS.',
@@ -18384,8 +18400,8 @@ function reproducirShort(idContenedor, idVideo) {
                 metas: construirMetasPorDefecto(anioDefault)
             },
             actividades: {
-                FINANCIERA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
-                ADMINISTRATIVA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }],
+                FINANCIERA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+                ADMINISTRATIVA: [{ actividad: '', seleccionadas: [], personalizada: '', responsable: 'CDE', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
                 Febrero: [], Marzo: [], Abril: [], Mayo: [], Junio: [],
                 Julio: [], Agosto: [], Septiembre: [], Octubre: [], Noviembre: []
             },
@@ -18394,8 +18410,28 @@ function reproducirShort(idContenedor, idVideo) {
         };
     }
 
+    function normalizarResponsable(val) {
+        const limpio = String(val || '').trim();
+        if (limpio === 'Director' || limpio === 'Director/a') return 'Director/a';
+        if (limpio === 'CDE') return 'CDE';
+        return OPCIONES_RESPONSABLE.includes(limpio) ? limpio : 'Director/a';
+    }
+
+    function normalizarRecursos(val) {
+        const limpio = String(val || '').trim();
+        return OPCIONES_RECURSOS.includes(limpio) ? limpio : 'Humanos';
+    }
+
+    function normalizarFuente(val) {
+        const limpio = String(val || '').trim();
+        return OPCIONES_FUENTE_FINANCIAMIENTO.includes(limpio) ? limpio : 'GOES';
+    }
+
     function normalizarFilaActividad(r) {
-        const fila = Object.assign({ actividad: '', seleccionadas: [], personalizada: '', responsable: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: '' }, r || {});
+        const fila = Object.assign(
+            { actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' },
+            r || {}
+        );
         if (!Array.isArray(fila.seleccionadas) || !fila.seleccionadas.length) {
             if (fila.actividad) {
                 const partes = String(fila.actividad).split(/\s*;\s*|\s*\|\s*/).map(s => s.trim()).filter(Boolean);
@@ -18409,6 +18445,9 @@ function reproducirShort(idContenedor, idVideo) {
                 if (!fila.personalizada && rest.length) fila.personalizada = rest.join(' / ');
             }
         }
+        fila.responsable = normalizarResponsable(fila.responsable);
+        fila.recursos = normalizarRecursos(fila.recursos);
+        fila.fuente = normalizarFuente(fila.fuente);
         fila.actividad = obtenerTextoActividad(fila);
         return fila;
     }
@@ -18591,6 +18630,10 @@ function reproducirShort(idContenedor, idVideo) {
         if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividades o personalizada...';
     };
 
+    function renderSelectOptions(opciones, valorActual) {
+        return opciones.map(op => `<option value="${esc(op)}" ${op === valorActual ? 'selected' : ''}>${esc(op)}</option>`).join('');
+    }
+
     window.pea2027RenderActividades = function () {
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
         const filas = (estadoActual.actividades[rubro] || []).map(normalizarFilaActividad);
@@ -18628,12 +18671,24 @@ function reproducirShort(idContenedor, idVideo) {
                         </div>
                     </div>
                 </td>
-                <td><input value="${esc(r.responsable)}" onchange="window.pea2027UpdAct('${rubro}',${i},'responsable',this.value)"></td>
+                <td>
+                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'responsable',this.value)">
+                        ${renderSelectOptions(OPCIONES_RESPONSABLE, r.responsable)}
+                    </select>
+                </td>
                 <td><input type="date" value="${esc(r.inicio)}" onchange="window.pea2027UpdAct('${rubro}',${i},'inicio',this.value)"></td>
                 <td><input type="date" value="${esc(r.fin)}" onchange="window.pea2027UpdAct('${rubro}',${i},'fin',this.value)"></td>
-                <td><input value="${esc(r.recursos)}" onchange="window.pea2027UpdAct('${rubro}',${i},'recursos',this.value)"></td>
+                <td>
+                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'recursos',this.value)">
+                        ${renderSelectOptions(OPCIONES_RECURSOS, r.recursos)}
+                    </select>
+                </td>
                 <td><input type="number" step="0.01" value="${r.costo || 0}" onchange="window.pea2027UpdAct('${rubro}',${i},'costo',this.value)"></td>
-                <td><input value="${esc(r.fuente)}" onchange="window.pea2027UpdAct('${rubro}',${i},'fuente',this.value)"></td>
+                <td>
+                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'fuente',this.value)">
+                        ${renderSelectOptions(OPCIONES_FUENTE_FINANCIAMIENTO, r.fuente)}
+                    </select>
+                </td>
                 <td><button type="button" class="pea2027-btn pea2027-btn-muted" style="padding:4px 8px;" onclick="window.pea2027DelAct('${rubro}',${i})">✕</button></td>
             </tr>`;
         }).join('') || `<tr><td colspan="9" style="color:#64748b;">Sin actividades registradas en ${esc(rubro)}.</td></tr>`;
@@ -18649,17 +18704,21 @@ function reproducirShort(idContenedor, idVideo) {
             actividad: '',
             seleccionadas: [],
             personalizada: '',
-            responsable: rubro === 'FINANCIERA' ? 'Director' : '',
+            responsable: rubro === 'FINANCIERA' ? 'Director/a' : 'CDE',
             inicio: '', fin: '',
-            recursos: rubro === 'FINANCIERA' || rubro === 'ADMINISTRATIVA' ? 'Humanos' : 'Humanos - Materiales',
-            costo: 0, fuente: ''
+            recursos: 'Humanos',
+            costo: 0, fuente: 'GOES'
         });
         window.pea2027RenderActividades();
     };
 
     window.pea2027UpdAct = function (rubro, idx, campo, val) {
         if (!estadoActual.actividades[rubro]?.[idx]) return;
-        estadoActual.actividades[rubro][idx][campo] = campo === 'costo' ? (parseFloat(val) || 0) : val;
+        if (campo === 'costo') estadoActual.actividades[rubro][idx][campo] = parseFloat(val) || 0;
+        else if (campo === 'responsable') estadoActual.actividades[rubro][idx][campo] = normalizarResponsable(val);
+        else if (campo === 'recursos') estadoActual.actividades[rubro][idx][campo] = normalizarRecursos(val);
+        else if (campo === 'fuente') estadoActual.actividades[rubro][idx][campo] = normalizarFuente(val);
+        else estadoActual.actividades[rubro][idx][campo] = val;
         window.pea2027RenderActividades();
     };
 
@@ -18785,7 +18844,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027ExportarActividadesCSV = function () {
         const doc = recolectarDOM();
-        const rows = [['anio_pea', 'codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
+        const rows = [['anio_pea', 'codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente_de_financiamiento']];
         Object.entries(doc.actividades).forEach(([rubro, arr]) => {
             (arr || []).forEach((r, i) => {
                 const norm = normalizarFilaActividad(r);
@@ -18858,9 +18917,9 @@ function reproducirShort(idContenedor, idVideo) {
         return `<table class="tbl tbl-landscape">
             <thead>
                 <tr>
-                    <th style="width:42px;">No.</th><th>Actividad</th><th style="width:120px;">Responsable</th>
+                    <th style="width:42px;">No.</th><th>Actividad</th><th style="width:110px;">Responsable</th>
                     <th style="width:86px;">Inicio</th><th style="width:86px;">Fin</th>
-                    <th style="width:110px;">Recursos</th><th style="width:76px;">Costo</th><th style="width:100px;">Fuente</th>
+                    <th style="width:155px;">Recursos</th><th style="width:76px;">Costo</th><th style="width:140px;">Fuente de Financiamiento</th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
