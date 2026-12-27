@@ -18524,18 +18524,18 @@ function reproducirShort(idContenedor, idVideo) {
             ? miembrosCompletados.map((item, idx) => {
                 const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
                 return `
-                    <tr>
-                        <td style="border:none;border-top:${borderTop};padding:11px 8px 11px 0;vertical-align:middle;">
-                            <div style="font-size:8.6pt;line-height:1.25;margin-bottom:2px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
-                            <div style="font-size:8.7pt;font-weight:700;color:#111827;line-height:1.2;">${esc(item.cargo)}</div>
+                    <tr style="page-break-inside:avoid;break-inside:avoid;">
+                        <td style="border:none;border-top:${borderTop};padding:6px 6px 6px 0;vertical-align:middle;">
+                            <div style="font-size:8.2pt;line-height:1.18;margin-bottom:1px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
+                            <div style="font-size:8.3pt;font-weight:700;color:#111827;line-height:1.15;">${esc(item.cargo)}</div>
                         </td>
-                        <td style="border:none;border-top:${borderTop};padding:15px 0 8px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:155px;font-size:8.7pt;">
-                            F: <span style="display:inline-block;width:128px;border-bottom:1px solid #111827;">&nbsp;</span>
+                        <td style="border:none;border-top:${borderTop};padding:9px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.3pt;">
+                            F: <span style="display:inline-block;width:118px;border-bottom:1px solid #111827;">&nbsp;</span>
                         </td>
                     </tr>
                 `;
             }).join('')
-            : `<tr><td style="border:none;padding:24px 8px;text-align:center;color:#6b7280;font-size:9pt;">Sin miembros registrados para autorización.</td></tr>`;
+            : `<tr><td style="border:none;padding:18px 8px;text-align:center;color:#6b7280;font-size:8.8pt;">Sin miembros registrados para autorización.</td></tr>`;
 
         return `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -18565,37 +18565,37 @@ function reproducirShort(idContenedor, idVideo) {
   }
   div.WordSection1 { page: WordSection1; }
   body { font-family: Calibri, Arial, sans-serif; color: #111827; margin: 0; padding: 0; }
-  .hdr { width: 100%; border-collapse: collapse; }
-  .hdr td { border: 1.5px solid #111827; padding: 7px 10px; vertical-align: middle; }
-  .title { text-align: center; font-size: 15.5pt; font-weight: 800; line-height: 1.15; }
-  .meta { text-align: center; margin-top: 14px; line-height: 1.42; }
-  .meta .inst { font-size: 12.8pt; font-weight: 700; margin-top: 3px; }
-  .meta .row { font-size: 10.8pt; margin-top: 5px; }
-  .sig { width: 100%; border-collapse: collapse; margin-top: 14px; table-layout: fixed; }
-  .sig th { border: 1.5px solid #111827; padding: 7px 8px; font-size: 9.6pt; background: #f9fafb; }
-  .sig > tbody > tr > td { border: 1.5px solid #111827; padding: 14px 10px; vertical-align: top; }
+  .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
+  .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
+  .title { text-align: center; font-size: 14pt; font-weight: 800; line-height: 1.1; }
+  .meta { text-align: center; margin-top: 10px; line-height: 1.32; page-break-inside: avoid; break-inside: avoid; }
+  .meta .inst { font-size: 12pt; font-weight: 700; margin-top: 2px; }
+  .meta .row { font-size: 10.2pt; margin-top: 4px; }
+  .sig { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
+  .sig th { border: 1.5px solid #111827; padding: 5px 6px; font-size: 9pt; background: #f9fafb; }
+  .sig > tbody > tr > td { border: 1.5px solid #111827; padding: 8px 8px; vertical-align: top; }
   .sig-inner { width: 100%; border-collapse: collapse; }
   .center { text-align: center; }
-  .firma-espacio { padding-top: 26px; margin-bottom: 14px; }
-  .firma-linea { display: inline-block; width: 124px; border-bottom: 1px solid #111827; height: 14px; }
+  .firma-espacio { padding-top: 14px; margin-bottom: 8px; }
+  .firma-linea { display: inline-block; width: 112px; border-bottom: 1px solid #111827; height: 12px; }
 </style>
 </head>
 <body>
 <div class="WordSection1">
   <table class="hdr">
     <tr>
-      <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:9pt;">
+      <td rowspan="2" style="width:30%;text-align:center;font-weight:700;font-size:8.4pt;line-height:1.2;">
         GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA
       </td>
       <td rowspan="2" style="width:35%;" class="title">PLAN ESCOLAR<br>ANUAL<br>2027</td>
-      <td style="width:35%;font-size:9.8pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
+      <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
     </tr>
     <tr>
-      <td style="font-size:9.8pt;">Páginas: ${id.paginas ? esc(id.paginas) : linea(16)}</td>
+      <td style="font-size:9pt;">Páginas: ${id.paginas ? esc(id.paginas) : linea(16)}</td>
     </tr>
   </table>
   <div class="meta">
-    <div>Institución Educativa:</div>
+    <div style="font-size:10.2pt;">Institución Educativa:</div>
     <div class="inst">${id.institucion ? esc(id.institucion) : linea(42)}</div>
     <div class="row"><strong>Modalidad</strong><br><strong>${esc(id.modalidad || 'CDE')}</strong></div>
     <div class="row">Código: <strong>${id.codigo ? esc(id.codigo) : linea(10)}</strong></div>
@@ -18612,21 +18612,21 @@ function reproducirShort(idContenedor, idVideo) {
     </thead>
     <tbody>
       <tr>
-        <td class="center" style="font-size:9pt;line-height:1.45;">
+        <td class="center" style="font-size:8.5pt;line-height:1.35;">
           <div class="firma-espacio">F. <span class="firma-linea"></span></div>
           <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
           Director/a<br>Centro Escolar<br><br>
-          Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br><br>
+          Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong><br><br>
           Sello
         </td>
-        <td style="padding:10px 10px;">
+        <td style="padding:6px 8px;">
           <table class="sig-inner">${filasFirmas}</table>
         </td>
-        <td class="center" style="font-size:9pt;line-height:1.45;">
+        <td class="center" style="font-size:8.5pt;line-height:1.35;">
           <div class="firma-espacio">F. <span class="firma-linea"></span></div>
           <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
           Monitor Educativo<br><br>
-          Teléfono:<br><strong>72489381</strong><br><br><br>
+          Teléfono:<br><strong>72489381</strong><br><br>
           Sello
         </td>
       </tr>
