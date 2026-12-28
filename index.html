@@ -18516,7 +18516,7 @@ function reproducirShort(idContenedor, idVideo) {
             },
             actividades: {
                 FINANCIERA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: [], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
-                ADMINISTRATIVA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'CDE', responsablesSel: ['CDE'], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+                ADMINISTRATIVA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: ['Director/a'], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
                 Febrero: [], Marzo: [], Abril: [], Mayo: [], Junio: [],
                 Julio: [], Agosto: [], Septiembre: [], Octubre: [], Noviembre: []
             },
@@ -18532,14 +18532,33 @@ function reproducirShort(idContenedor, idVideo) {
         return OPCIONES_RESPONSABLE.includes(limpio) ? limpio : 'Director/a';
     }
 
+    function ordenarResponsablesAdminConDirectorPrimero(lista) {
+        const set = new Set((lista || []).filter(Boolean));
+        const resultado = [];
+        if (set.has('Director/a')) {
+            resultado.push('Director/a');
+            set.delete('Director/a');
+        }
+        OPCIONES_RESPONSABLE_ADMIN.forEach((op) => {
+            if (op !== 'Director/a' && set.has(op)) {
+                resultado.push(op);
+                set.delete(op);
+            }
+        });
+        set.forEach((op) => resultado.push(op));
+        return resultado;
+    }
+
     function obtenerTextoResponsableAdmin(fila) {
-        const sel = Array.isArray(fila.responsablesSel)
-            ? OPCIONES_RESPONSABLE_ADMIN.filter(op => fila.responsablesSel.includes(op))
-            : [];
+        const sel = ordenarResponsablesAdminConDirectorPrimero(fila.responsablesSel);
         const custom = String(fila.responsableCustom || '').trim();
-        const union = [...sel];
-        if (custom && !union.includes(custom)) union.push(custom);
-        return union.join(' / ');
+        const partes = [];
+        if (sel.includes('Director/a')) partes.push('Director/a');
+        if (custom) partes.push(custom);
+        sel.forEach((op) => {
+            if (op !== 'Director/a' && op !== custom) partes.push(op);
+        });
+        return partes.join(' / ');
     }
 
     function normalizarResponsableAdminFila(fila) {
@@ -18565,10 +18584,13 @@ function reproducirShort(idContenedor, idVideo) {
             custom = extras.join(' / ');
         }
 
-        fila.responsablesSel = sel;
+        if (!sel.length && !custom) {
+            sel = ['Director/a'];
+        }
+
+        fila.responsablesSel = ordenarResponsablesAdminConDirectorPrimero(sel);
         fila.responsableCustom = custom;
-        const texto = obtenerTextoResponsableAdmin(fila);
-        fila.responsable = texto || 'CDE';
+        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'Director/a';
     }
 
     function normalizarRecursos(val) {
@@ -18873,20 +18895,20 @@ function reproducirShort(idContenedor, idVideo) {
         if (!op) return;
         const set = new Set(fila.responsablesSel || []);
         if (checked) set.add(op); else set.delete(op);
-        fila.responsablesSel = OPCIONES_RESPONSABLE_ADMIN.filter(item => set.has(item));
-        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'CDE';
+        fila.responsablesSel = ordenarResponsablesAdminConDirectorPrimero(Array.from(set));
+        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'Director/a';
         estadoActual.actividades[rubro][idx] = fila;
         const labelEl = document.getElementById(`pea-resp-label-${rubro}-${idx}`);
-        if (labelEl) labelEl.textContent = obtenerTextoResponsableAdmin(fila) || 'Seleccionar responsable(s)...';
+        if (labelEl) labelEl.textContent = obtenerTextoResponsableAdmin(fila) || 'Director/a';
     };
 
     window.pea2027UpdCustomRespAdmin = function (rubro, idx, val) {
         const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
         fila.responsableCustom = val;
-        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'CDE';
+        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'Director/a';
         estadoActual.actividades[rubro][idx] = fila;
         const labelEl = document.getElementById(`pea-resp-label-${rubro}-${idx}`);
-        if (labelEl) labelEl.textContent = obtenerTextoResponsableAdmin(fila) || 'Seleccionar responsable(s)...';
+        if (labelEl) labelEl.textContent = obtenerTextoResponsableAdmin(fila) || 'Director/a';
     };
 
     function renderSelectOptions(opciones, valorActual) {
@@ -18939,7 +18961,7 @@ function reproducirShort(idContenedor, idVideo) {
 
             let responsableCellHtml;
             if (rubro === 'ADMINISTRATIVA') {
-                const respResumen = obtenerTextoResponsableAdmin(r) || 'Seleccionar responsable(s)...';
+                const respResumen = obtenerTextoResponsableAdmin(r) || 'Director/a';
                 const checksHtml = OPCIONES_RESPONSABLE_ADMIN.map((op, ri) => {
                     const chk = (r.responsablesSel || []).includes(op) ? 'checked' : '';
                     return `<label class="pea-act-item">
@@ -19035,8 +19057,8 @@ function reproducirShort(idContenedor, idVideo) {
             actividad: '',
             seleccionadas: [],
             personalizada: '',
-            responsable: rubro === 'FINANCIERA' ? 'Director/a' : 'CDE',
-            responsablesSel: rubro === 'ADMINISTRATIVA' ? ['CDE'] : [],
+            responsable: 'Director/a',
+            responsablesSel: rubro === 'ADMINISTRATIVA' ? ['Director/a'] : [],
             responsableCustom: '',
             inicio: '', fin: '',
             recursos: 'Humanos',
