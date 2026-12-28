@@ -18806,23 +18806,41 @@ function reproducirShort(idContenedor, idVideo) {
     function asegurarOpcionesFiltroActividades() {
         const sel = document.getElementById('pea-mes-filtro');
         if (!sel) return;
-        const existentes = new Set(Array.from(sel.options).map(o => o.value));
 
-        if (!existentes.has('PEDAGOGICA')) {
+        const valorActual = sel.value;
+        const labelsExistentes = new Map(
+            Array.from(sel.options).map(o => [o.value, o.textContent])
+        );
+
+        const ordenDeseado = [
+            'FINANCIERA',
+            'ADMINISTRATIVA',
+            'PEDAGOGICA',
+            ...MESES_PEDAGOGICOS
+        ];
+
+        const extras = Array.from(labelsExistentes.keys()).filter(k => !ordenDeseado.includes(k));
+        const secuenciaFinal = [...ordenDeseado, ...extras];
+
+        const labelsPorDefecto = {
+            FINANCIERA: 'Actividades Financieras',
+            ADMINISTRATIVA: 'Actividades Administrativas',
+            PEDAGOGICA: 'Actividades Pedagógicas'
+        };
+
+        const frag = document.createDocumentFragment();
+        secuenciaFinal.forEach((val) => {
             const opt = document.createElement('option');
-            opt.value = 'PEDAGOGICA';
-            opt.textContent = 'Actividades Pedagógicas';
-            sel.appendChild(opt);
-        }
-
-        MESES_PEDAGOGICOS.forEach((mes) => {
-            if (!existentes.has(mes)) {
-                const opt = document.createElement('option');
-                opt.value = mes;
-                opt.textContent = mes;
-                sel.appendChild(opt);
-            }
+            opt.value = val;
+            opt.textContent = labelsExistentes.get(val) || labelsPorDefecto[val] || val;
+            frag.appendChild(opt);
         });
+
+        sel.innerHTML = '';
+        sel.appendChild(frag);
+        if (valorActual && secuenciaFinal.includes(valorActual)) {
+            sel.value = valorActual;
+        }
     }
 
     function asegurarCampoAnio() {
