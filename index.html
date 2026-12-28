@@ -18292,7 +18292,6 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
-
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -18593,13 +18592,33 @@ function reproducirShort(idContenedor, idVideo) {
         return String(anioBase + 1);
     }
 
+    function crearFilaInicialPorRubro(rubro) {
+        const esMulti = Boolean(obtenerOpcionesResponsableMultiPorRubro(rubro));
+        return {
+            _orden: 0,
+            actividad: '',
+            seleccionadas: [],
+            personalizada: '',
+            responsable: 'Director/a',
+            responsablesSel: esMulti ? ['Director/a'] : [],
+            responsableCustom: '',
+            inicio: '',
+            fin: '',
+            recursos: 'Humanos',
+            costo: 0,
+            fuente: 'GOES'
+        };
+    }
+
     function crearActividadesVacias() {
         const base = {
-            FINANCIERA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: [], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
-            ADMINISTRATIVA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: ['Director/a'], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+            FINANCIERA: [crearFilaInicialPorRubro('FINANCIERA')],
+            ADMINISTRATIVA: [crearFilaInicialPorRubro('ADMINISTRATIVA')],
             PEDAGOGICA: []
         };
-        MESES_PEDAGOGICOS.forEach((m) => { base[m] = []; });
+        MESES_PEDAGOGICOS.forEach((m) => {
+            base[m] = [crearFilaInicialPorRubro(m)];
+        });
         return base;
     }
 
