@@ -18649,7 +18649,6 @@ function reproducirShort(idContenedor, idVideo) {
         return limpio.replace(/PEA-\d{4}/g, `PEA-${anio}`);
     }
 
-
     const PDF_DB_NAME = 'portal_distrital_pea2027_pdfs_db';
     const PDF_STORE_NAME = 'pdfs_presupuesto';
     const PDF_SLOTS_PRESUPUESTO = [
@@ -18937,7 +18936,7 @@ function reproducirShort(idContenedor, idVideo) {
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
     let menuAbiertoKey = null;
-    let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
+    let tamanoBloqueAct = 10;
     let paginaAct = 1;
     let sincronizandoSelectFiltro = false;
 
@@ -19944,9 +19943,9 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-act-fin', titulo: 'Actividades Financieras', nivel: 0 },
             { id: 'sec-act-adm', titulo: 'Actividades Administrativas', nivel: 0 },
             { id: 'sec-act-ped', titulo: 'Actividades Pedagógicas', nivel: 0 },
-            { id: 'sec-pres-ing', titulo: 'Presupuesto – Ingresos', nivel: 0 },
-            { id: 'sec-pres-egr', titulo: 'Presupuesto - Egresos', nivel: 0 },
-            { id: 'sec-plan-compras', titulo: 'Plan de Compras', nivel: 0 },
+            { id: 'sec-anexo-ingresos', titulo: 'Presupuesto – Ingresos', nivel: 0 },
+            { id: 'sec-anexo-compras', titulo: 'Plan de Compras', nivel: 0 },
+            { id: 'sec-anexo-egresos', titulo: 'Presupuesto - Egresos', nivel: 0 },
             { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Pagos de Salarios | por persona)', nivel: 0 },
             { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
             { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
@@ -19955,15 +19954,6 @@ function reproducirShort(idContenedor, idVideo) {
         anexosChecks.forEach((chk, i) => {
             items.push({ id: `sec-anexo-${i}`, titulo: chk, nivel: 1 });
         });
-        if (paginasMap && typeof paginasMap === 'object') {
-            const conOrden = items.map((it, idx) => ({
-                it,
-                idx,
-                pag: typeof paginasMap[it.id] === 'number' ? paginasMap[it.id] : Number.POSITIVE_INFINITY
-            }));
-            conOrden.sort((a, b) => (a.pag - b.pag) || (a.idx - b.idx));
-            return conOrden.map(x => x.it);
-        }
         return items;
     }
 
@@ -20080,7 +20070,7 @@ function reproducirShort(idContenedor, idVideo) {
   @page portada { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: none; } }
   @page toc { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: none; } }
   @page content { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #374151; } }
-  @page landscape { size: letter landscape; margin: 0.65in 0.55in 0.65in 0.55in; @bottom-right { content: counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #374151; } }
+  @page landscape { size: letter landscape; margin: 0.45in 0.45in 0.45in 0.45in; @bottom-right { content: counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #374151; } }
   div.WordSectionLandscape { page: WordSectionLandscape; }
   @page WordSectionLandscape { size: 11in 8.5in; mso-page-orientation: landscape; margin: 0.65in 0.55in 0.65in 0.55in; }
   body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12pt; line-height: 1.5; counter-reset: page 1; }
@@ -20149,11 +20139,11 @@ function reproducirShort(idContenedor, idVideo) {
   .tbl-total-final { margin-top: -12px; page-break-inside: avoid; break-inside: avoid; }
   .tbl td.center-cell, .tbl th.center-cell { text-align: center; }
   .tbl td.num, .tbl th.num { text-align: right; }
-  .page-landscape .sec-h2, .page-content .sec-h2 { margin-top: 0 !important; margin-bottom: 6pt !important; page-break-after: avoid !important; break-after: avoid !important; }
-  .anexo-page-box { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; width:100%; page-break-inside:avoid; break-inside:avoid; }
+  .page-landscape .sec-h2, .page-content .sec-h2 { margin-top: 0 !important; margin-bottom: 4pt !important; page-break-after: avoid !important; break-after: avoid !important; }
+  .anexo-page-box { display:block; text-align:center; width:100%; margin:0; padding:0; page-break-inside:avoid; break-inside:avoid; }
   .anexo-page-box + .anexo-page-box { page-break-before:always; break-before:page; }
-  .page-landscape .anexo-img { display:block; width:100%; max-width:9.9in; max-height:6.88in; height:auto; object-fit:contain; border:none !important;box-shadow:none !important;outline:none !important; }
-  .page-content .anexo-img { display:block; width:100%; max-width:7.15in; max-height:8.55in; height:auto; object-fit:contain; border:none !important;box-shadow:none !important;outline:none !important; }
+  .page-landscape .anexo-img { display:block; margin:0 auto; width:100%; max-width:10.05in; max-height:6.65in; height:auto; object-fit:contain; border:none !important;box-shadow:none !important;outline:none !important; }
+  .page-content .anexo-img { display:block; margin:0 auto; width:100%; max-width:7.0in; max-height:8.1in; height:auto; object-fit:contain; border:none !important;box-shadow:none !important;outline:none !important; }
 </style>
 </head>
 <body>
@@ -20348,10 +20338,17 @@ function reproducirShort(idContenedor, idVideo) {
                             const el = doc.getElementById(secId);
                             if (!el) return;
                             const esLand = el.classList.contains('page-landscape');
-                            const altoRef = esLand ? (8.5 - 1.3) * pxPorIn : altoUtilPx;
-                            const h = el.getBoundingClientRect().height || altoRef;
+                            const altoRef = esLand ? (8.5 - 0.9) * pxPorIn : altoUtilPx;
+                            const boxes = el.querySelectorAll ? el.querySelectorAll('.anexo-page-box') : [];
+                            let paginasSec = 1;
+                            if (boxes.length > 0) {
+                                paginasSec = boxes.length;
+                            } else {
+                                const h = el.getBoundingClientRect().height || altoRef;
+                                paginasSec = Math.max(1, Math.ceil(h / altoRef));
+                            }
                             paginaPorSeccion[secId] = cursorPag;
-                            cursorPag += Math.max(1, Math.ceil(h / altoRef));
+                            cursorPag += paginasSec;
                         });
 
                         items.forEach((it) => {
@@ -20363,7 +20360,7 @@ function reproducirShort(idContenedor, idVideo) {
                             if (!el) return;
                             const parentSec = el.closest('section[id]');
                             const baseSec = parentSec ? (paginaPorSeccion[parentSec.id] || 3) : 3;
-                            const altoRef = parentSec?.classList.contains('page-landscape') ? (8.5 - 1.3) * pxPorIn : altoUtilPx;
+                            const altoRef = parentSec?.classList.contains('page-landscape') ? (8.5 - 0.9) * pxPorIn : altoUtilPx;
                             const topRel = el.getBoundingClientRect().top - (parentSec ? parentSec.getBoundingClientRect().top : bodyRect.top);
                             mapa[it.id] = baseSec + Math.max(0, Math.floor(topRel / altoRef));
                         });
