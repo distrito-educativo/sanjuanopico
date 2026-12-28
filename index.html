@@ -18447,6 +18447,15 @@ function reproducirShort(idContenedor, idVideo) {
         'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
     ];
 
+    const OPCIONES_RUBRO_FILTRO = [
+        { value: 'FINANCIERA', label: 'Actividades Financieras' },
+        { value: 'ADMINISTRATIVA', label: 'Actividades Administrativas' },
+        ...MESES_PEDAGOGICOS.map(mes => ({
+            value: mes,
+            label: `Pedagógicas — ${mes}`
+        }))
+    ];
+
     function esRubroPedagogico(rubro) {
         return rubro === 'PEDAGOGICA' || MESES_PEDAGOGICOS.includes(rubro);
     }
@@ -18569,6 +18578,7 @@ function reproducirShort(idContenedor, idVideo) {
     let menuAbiertoKey = null;
     let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
     let paginaAct = 1;
+    let sincronizandoSelectFiltro = false;
 
     function calcularAnioSiguientePorDefecto() {
         return String(new Date().getFullYear() + 1);
@@ -18805,42 +18815,47 @@ function reproducirShort(idContenedor, idVideo) {
 
     function asegurarOpcionesFiltroActividades() {
         const sel = document.getElementById('pea-mes-filtro');
-        if (!sel) return;
+        if (!sel || sincronizandoSelectFiltro) return;
 
-        const valorActual = sel.value;
-        const labelsExistentes = new Map(
-            Array.from(sel.options).map(o => [o.value, o.textContent])
-        );
+        const valorActual = sel.value === 'PEDAGOGICA' ? 'Enero' : sel.value;
+        const firmasActuales = Array.from(sel.options).map(o => `${o.value}::${o.textContent}`);
+        const firmasEsperadas = OPCIONES_RUBRO_FILTRO.map(o => `${o.value}::${o.label}`);
 
-        const ordenDeseado = [
-            'FINANCIERA',
-            'ADMINISTRATIVA',
-            'PEDAGOGICA',
-            ...MESES_PEDAGOGICOS
-        ];
+        const yaEstaIgual =
+            firmasActuales.length === firmasEsperadas.length &&
+            firmasActuales.every((val, i) => val === firmasEsperadas[i]);
 
-        const extras = Array.from(labelsExistentes.keys()).filter(k => !ordenDeseado.includes(k));
-        const secuenciaFinal = [...ordenDeseado, ...extras];
-
-        const labelsPorDefecto = {
-            FINANCIERA: 'Actividades Financieras',
-            ADMINISTRATIVA: 'Actividades Administrativas',
-            PEDAGOGICA: 'Actividades Pedagógicas'
-        };
-
-        const frag = document.createDocumentFragment();
-        secuenciaFinal.forEach((val) => {
-            const opt = document.createElement('option');
-            opt.value = val;
-            opt.textContent = labelsExistentes.get(val) || labelsPorDefecto[val] || val;
-            frag.appendChild(opt);
-        });
-
-        sel.innerHTML = '';
-        sel.appendChild(frag);
-        if (valorActual && secuenciaFinal.includes(valorActual)) {
-            sel.value = valorActual;
+        if (yaEstaIgual) {
+            if (sel.value === 'PEDAGOGICA') sel.value = 'Enero';
+            return;
         }
+
+        sincronizandoSelectFiltro = true;
+        try {
+            const frag = document.createDocumentFragment();
+            OPCIONES_RUBRO_FILTRO.forEach(({ value, label }) => {
+                const opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = label;
+                frag.appendChild(opt);
+            });
+            sel.innerHTML = '';
+            sel.appendChild(frag);
+            const valoresValidos = OPCIONES_RUBRO_FILTRO.map(o => o.value);
+            sel.value = valoresValidos.includes(valorActual) ? valorActual : 'FINANCIERA';
+        } finally {
+            sincronizandoSelectFiltro = false;
+        }
+    }
+
+    function observarSelectorFiltro() {
+        const sel = document.getElementById('pea-mes-filtro');
+        if (!sel || sel.dataset.peaObs === '1') return;
+        sel.dataset.peaObs = '1';
+        const obs = new MutationObserver(() => {
+            asegurarOpcionesFiltroActividades();
+        });
+        obs.observe(sel, { childList: true });
     }
 
     function asegurarCampoAnio() {
@@ -19002,11 +19017,18 @@ function reproducirShort(idContenedor, idVideo) {
         btn.setAttribute('aria-expanded', String(nextOpen));
         if (pill) pill.textContent = nextOpen ? 'Desplegado' : 'Plegado';
         forzarDistritoFijo();
+        asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
     };
 
     window.pea2027Tab = function (tab) {
         document.querySelectorAll('.pea2027-tab').forEach(b => b.classList.toggle('is-active', b.dataset.peaTab === tab));
         document.querySelectorAll('.pea2027-panel').forEach(p => p.classList.toggle('is-active', p.id === 'pea-panel-' + tab));
+        asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
+        if (tab === 'actividades') {
+            window.pea2027RenderActividades();
+        }
     };
 
     window.pea2027CalcBalance = function () {
@@ -19088,6 +19110,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027RenderActividades = function () {
         asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
@@ -19987,19 +20010,31 @@ function reproducirShort(idContenedor, idVideo) {
     function setV(id, val) { const el = document.getElementById(id); if (el) el.value = val ?? ''; }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-    document.addEventListener('click', () => {
-        if (menuAbiertoKey) cerrarMenusAct();
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
+    function inicializarModuloPEA() {
         asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
         asegurarCampoAnio();
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
         poblarDatalistCodigos();
         pintarDOM(crearEstadoVacio());
         refrescarSelect();
+    }
+
+    document.addEventListener('click', () => {
+        if (menuAbiertoKey) cerrarMenusAct();
     });
+
+    if (document.getElementById('pea-mes-filtro')) {
+        asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', inicializarModuloPEA, { once: true });
+    } else {
+        inicializarModuloPEA();
+    }
 })();
 </script>
 </body>
