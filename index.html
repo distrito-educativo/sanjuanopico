@@ -18326,7 +18326,7 @@ function reproducirShort(idContenedor, idVideo) {
         'Celebración del día del Maestro',
         'Celebración día del Niño, Niña y Adolescente',
         'Celebración día de la Madre',
-        'Celebración día del Padre',
+        'Celebración del día del Padre',
         'Clausura del año Escolar',
         'Compra de recursos para la operatividad del Centro Escolar',
         'Contratación de Paquetes Escolares (Zapatos, Útiles y Uniformes)',
@@ -19362,6 +19362,10 @@ function reproducirShort(idContenedor, idVideo) {
         return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
 
+    const COLGROUP_ACTIVIDADES = `<colgroup>
+        <col style="width:38px;"><col><col style="width:116px;"><col style="width:76px;"><col style="width:76px;"><col style="width:114px;"><col style="width:68px;"><col style="width:104px;">
+    </colgroup>`;
+
     function renderTablaActividadesHTML(filas, opts, rubro) {
         const cfg = Object.assign({ startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, opts || {});
         if (!filas || !filas.length) {
@@ -19388,9 +19392,7 @@ function reproducirShort(idContenedor, idVideo) {
 
         const totalRow = cfg.mostrarTotalFinal
             ? `<table class="tbl tbl-landscape tbl-total-final">
-                <colgroup>
-                    <col style="width:38px;"><col><col style="width:84px;"><col style="width:78px;"><col style="width:78px;"><col style="width:126px;"><col style="width:68px;"><col style="width:108px;">
-                </colgroup>
+                ${COLGROUP_ACTIVIDADES}
                 <tbody>
                     <tr>
                         <td colspan="6" style="text-align:right;font-weight:700;">${esc(cfg.etiquetaTotal)}</td>
@@ -19402,9 +19404,7 @@ function reproducirShort(idContenedor, idVideo) {
             : '';
 
         return `<table class="tbl tbl-landscape">
-            <colgroup>
-                <col style="width:38px;"><col><col style="width:84px;"><col style="width:78px;"><col style="width:78px;"><col style="width:126px;"><col style="width:68px;"><col style="width:108px;">
-            </colgroup>
+            ${COLGROUP_ACTIVIDADES}
             <thead>
                 <tr>
                     <th class="center-cell">No.</th>
@@ -19530,9 +19530,7 @@ function reproducirShort(idContenedor, idVideo) {
         }).join('');
 
         const totalPedFinal = `<table class="tbl tbl-landscape tbl-total-final">
-            <colgroup>
-                <col style="width:38px;"><col><col style="width:84px;"><col style="width:78px;"><col style="width:78px;"><col style="width:126px;"><col style="width:68px;"><col style="width:108px;">
-            </colgroup>
+            ${COLGROUP_ACTIVIDADES}
             <tbody>
                 <tr>
                     <td colspan="6" style="text-align:right;font-weight:700;">Total actividades pedagógicas</td>
@@ -19604,9 +19602,26 @@ function reproducirShort(idContenedor, idVideo) {
   .sec-block { page-break-inside: avoid; break-inside: avoid; }
   .p-text { white-space: pre-wrap; line-height: 1.5; font-size: 12pt; margin: 0 0 12pt; }
   .muted { color: #64748b; font-style: italic; font-size: 11pt; }
-  .tbl { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-bottom: 12px; }
-  .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: middle; word-wrap: break-word; overflow-wrap: break-word; }
-  .tbl th { background: #f1f5f9; color: #0A2540; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-bottom: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: middle; }
+  .tbl th {
+    background: #dce3ec;
+    color: #0A2540;
+    font-weight: 700;
+    border-color: #94a3b8;
+    box-shadow: inset 0 -1px 0 #94a3b8;
+    word-break: normal;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  .tbl td {
+    background: #ffffff;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .tbl-total-final td {
+    background: #eef2f6;
+  }
   .tbl-landscape { table-layout: fixed; }
   .tbl-landscape th, .tbl-landscape td { text-align: center; }
   .tbl-landscape td.act-cell { text-align: left; }
