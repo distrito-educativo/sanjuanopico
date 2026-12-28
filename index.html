@@ -18326,7 +18326,7 @@ function reproducirShort(idContenedor, idVideo) {
         'Celebración del día del Maestro',
         'Celebración día del Niño, Niña y Adolescente',
         'Celebración día de la Madre',
-        'Celebración del día del Padre',
+        'Celebración día del Padre',
         'Clausura del año Escolar',
         'Compra de recursos para la operatividad del Centro Escolar',
         'Contratación de Paquetes Escolares (Zapatos, Útiles y Uniformes)',
@@ -18370,8 +18370,90 @@ function reproducirShort(idContenedor, idVideo) {
         'Validación de matricula de Estudiantes'
     ].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
+    const OPCIONES_ACTIVIDAD_PEDAGOGICA = Array.from(new Set([
+        'Aplicación Prueba Conociendo Mis Logros',
+        'Aplicación Prueba AVANZO',
+        'Aplicación Pruebas Modernización',
+        'Capacitaciones Virtuales',
+        'Celebración lunes Cívico',
+        'Convocatoria de Docentes para preparar taller',
+        'Cierre del mes cívico',
+        'Clausura (Primera Infancia- Básica - Media)',
+        'Creación de comités',
+        'Desfile de Primera Infancia',
+        'Desfile Independencia Patria',
+        'Día de logros',
+        'Entrega de notas a Padres de Familia',
+        'Estrategia leyendo en casa',
+        'Elección de Consejo Estudiantil',
+        'Evaluación de resultados de Periodo (MEDIA)',
+        'Evaluación de resultados mensuales',
+        'Evaluación de resultados trimestrales',
+        'Festival del juego',
+        'Formación Docente',
+        'Inicio del mes cívico',
+        'Jornada semana de la nutrición',
+        'Planificación didáctica Docente',
+        'Planificación docente - Primera Infancia',
+        'Pruebas diagnósticas',
+        'Refuerzo académico',
+        'Registro de asistencia de estudiantes en SIGES',
+        'Recorrido de la Antorcha Centroamericana - Nacional',
+        'Semana Cultural',
+        'Taller de Primera Infancia',
+        'Taller de Escuela Focalizada: Segundo y Tercer grado',
+        'Taller de Primer Grado',
+        'Taller de Básica',
+        'Taller de Inglés',
+        'Taller de ESLENGUA',
+        'Taller de ESMATE',
+        'Taller de Ciencias',
+        'Taller de Módulos',
+        'Taller de Fiction Express',
+        'Visitas del Director al Aula',
+        'Visitar del Gestor al Aula (Con autorización del Director)',
+        'Inicio del año escolar de 2° a 9°',
+        'Inicio del año escolar para Primera Infancia',
+        'Periodo de transición y evaluación diagnóstica Primera Infancia',
+        'Caracterización de Lectoescritura desde 2° hasta 9°',
+        'Creación del Comité de Convivencia',
+        'Celebración del Dia de la Amistad',
+        'Juegos intramuros',
+        'Dia Mundial del Libro',
+        'Finalización del Primer Trimestre',
+        'Inicio del Segundo Trimestre',
+        'Educación Familiar',
+        'Certamen de ESLENGUA',
+        'Finalización del Segundo Trimestre',
+        'Inicio del Tercer Trimestre',
+        'Certamen de ESMATE',
+        'Feria de Ciencias',
+        'Semana Civica',
+        'Desfile Cívico en la Comunidad',
+        'Desfile Cívico en el casco urbano',
+        'Día de las Esquinas Culturales',
+        'Participación en Concuso de Bandas del Distrito',
+        'Festival de Inglés',
+        'Festival de Fiction Express',
+        'Finalización del año escolar',
+        'Graduación de Parvularia y Noveno grado',
+        'Clausura del año escolar',
+        'Receso Pedagógico Docente',
+        'Reunión de CdA'
+    ])).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+    const MESES_PEDAGOGICOS = [
+        'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre'
+    ];
+
+    function esRubroPedagogico(rubro) {
+        return rubro === 'PEDAGOGICA' || MESES_PEDAGOGICOS.includes(rubro);
+    }
+
     function obtenerOpcionesActividadPorRubro(rubro) {
         if (rubro === 'ADMINISTRATIVA') return OPCIONES_ACTIVIDAD_ADMINISTRATIVA;
+        if (esRubroPedagogico(rubro)) return OPCIONES_ACTIVIDAD_PEDAGOGICA;
         return OPCIONES_ACTIVIDAD_FINANCIERA;
     }
 
@@ -18383,6 +18465,19 @@ function reproducirShort(idContenedor, idVideo) {
         'CDE',
         'Sub Director/a'
     ];
+    const OPCIONES_RESPONSABLE_PED = [
+        'Director/a',
+        'Docentes',
+        'Estudiantes',
+        'Padres de Familia'
+    ];
+
+    function obtenerOpcionesResponsableMultiPorRubro(rubro) {
+        if (rubro === 'ADMINISTRATIVA') return OPCIONES_RESPONSABLE_ADMIN;
+        if (esRubroPedagogico(rubro)) return OPCIONES_RESPONSABLE_PED;
+        return null;
+    }
+
     const OPCIONES_RECURSOS = [
         'Humanos',
         'Materiales',
@@ -18450,11 +18545,6 @@ function reproducirShort(idContenedor, idVideo) {
         { key: 'alumna', id: 'firma-alumna', cargo: 'Consejal Propietaria/o Alumna/o' }
     ];
 
-    const MESES_PEDAGOGICOS = [
-        'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre'
-    ];
-
     function construirIntroduccionPorDefecto(anio) {
         const y = String(anio || calcularAnioSiguientePorDefecto());
         return [
@@ -18517,6 +18607,7 @@ function reproducirShort(idContenedor, idVideo) {
             actividades: {
                 FINANCIERA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: [], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
                 ADMINISTRATIVA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: ['Director/a'], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+                PEDAGOGICA: [],
                 Febrero: [], Marzo: [], Abril: [], Mayo: [], Junio: [],
                 Julio: [], Agosto: [], Septiembre: [], Octubre: [], Noviembre: []
             },
@@ -18532,14 +18623,14 @@ function reproducirShort(idContenedor, idVideo) {
         return OPCIONES_RESPONSABLE.includes(limpio) ? limpio : 'Director/a';
     }
 
-    function ordenarResponsablesAdminConDirectorPrimero(lista) {
+    function ordenarResponsablesConDirectorPrimero(lista, catalogo) {
         const set = new Set((lista || []).filter(Boolean));
         const resultado = [];
         if (set.has('Director/a')) {
             resultado.push('Director/a');
             set.delete('Director/a');
         }
-        OPCIONES_RESPONSABLE_ADMIN.forEach((op) => {
+        (catalogo || []).forEach((op) => {
             if (op !== 'Director/a' && set.has(op)) {
                 resultado.push(op);
                 set.delete(op);
@@ -18549,8 +18640,8 @@ function reproducirShort(idContenedor, idVideo) {
         return resultado;
     }
 
-    function obtenerTextoResponsableAdmin(fila) {
-        const sel = ordenarResponsablesAdminConDirectorPrimero(fila.responsablesSel);
+    function obtenerTextoResponsableMulti(fila, catalogo) {
+        const sel = ordenarResponsablesConDirectorPrimero(fila.responsablesSel, catalogo);
         const custom = String(fila.responsableCustom || '').trim();
         const partes = [];
         if (sel.includes('Director/a')) partes.push('Director/a');
@@ -18561,9 +18652,9 @@ function reproducirShort(idContenedor, idVideo) {
         return partes.join(' / ');
     }
 
-    function normalizarResponsableAdminFila(fila) {
+    function normalizarResponsableMultiFila(fila, catalogo) {
         let sel = Array.isArray(fila.responsablesSel)
-            ? OPCIONES_RESPONSABLE_ADMIN.filter(op => fila.responsablesSel.includes(op))
+            ? catalogo.filter(op => fila.responsablesSel.includes(op))
             : [];
         let custom = String(fila.responsableCustom || '').trim();
 
@@ -18574,7 +18665,7 @@ function reproducirShort(idContenedor, idVideo) {
                 .filter(Boolean);
             const extras = [];
             partes.forEach((p) => {
-                const match = OPCIONES_RESPONSABLE_ADMIN.find(op => op.toLowerCase() === p.toLowerCase());
+                const match = catalogo.find(op => op.toLowerCase() === p.toLowerCase());
                 if (match) {
                     if (!sel.includes(match)) sel.push(match);
                 } else {
@@ -18588,9 +18679,9 @@ function reproducirShort(idContenedor, idVideo) {
             sel = ['Director/a'];
         }
 
-        fila.responsablesSel = ordenarResponsablesAdminConDirectorPrimero(sel);
+        fila.responsablesSel = ordenarResponsablesConDirectorPrimero(sel, catalogo);
         fila.responsableCustom = custom;
-        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'Director/a';
+        fila.responsable = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
     }
 
     function normalizarRecursos(val) {
@@ -18628,8 +18719,9 @@ function reproducirShort(idContenedor, idVideo) {
             fila.seleccionadas = fila.seleccionadas.slice(0, 1);
         }
 
-        if (rubro === 'ADMINISTRATIVA') {
-            normalizarResponsableAdminFila(fila);
+        const catalogoResp = obtenerOpcionesResponsableMultiPorRubro(rubro);
+        if (catalogoResp) {
+            normalizarResponsableMultiFila(fila, catalogoResp);
         } else {
             fila.responsable = normalizarResponsable(fila.responsable);
             fila.responsablesSel = fila.responsable ? [fila.responsable] : [];
@@ -18674,6 +18766,18 @@ function reproducirShort(idContenedor, idVideo) {
                 th.textContent = txt.includes('($)') ? 'Costo Estimado ($)' : 'Costo Estimado';
             }
         });
+    }
+
+    function asegurarOpcionPedagogicaEnFiltro() {
+        const sel = document.getElementById('pea-mes-filtro');
+        if (!sel) return;
+        const existe = Array.from(sel.options).some(o => o.value === 'PEDAGOGICA');
+        if (!existe) {
+            const opt = document.createElement('option');
+            opt.value = 'PEDAGOGICA';
+            opt.textContent = 'Actividades Pedagógicas';
+            sel.appendChild(opt);
+        }
     }
 
     function asegurarCampoAnio() {
@@ -18889,26 +18993,30 @@ function reproducirShort(idContenedor, idVideo) {
         if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividad o personalizada...';
     };
 
-    window.pea2027ToggleRespAdmin = function (rubro, idx, respIdx, checked) {
+    window.pea2027ToggleRespMulti = function (rubro, idx, respIdx, checked) {
+        const catalogo = obtenerOpcionesResponsableMultiPorRubro(rubro);
+        if (!catalogo) return;
         const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
-        const op = OPCIONES_RESPONSABLE_ADMIN[respIdx];
+        const op = catalogo[respIdx];
         if (!op) return;
         const set = new Set(fila.responsablesSel || []);
         if (checked) set.add(op); else set.delete(op);
-        fila.responsablesSel = ordenarResponsablesAdminConDirectorPrimero(Array.from(set));
-        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'Director/a';
+        fila.responsablesSel = ordenarResponsablesConDirectorPrimero(Array.from(set), catalogo);
+        fila.responsable = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
         estadoActual.actividades[rubro][idx] = fila;
         const labelEl = document.getElementById(`pea-resp-label-${rubro}-${idx}`);
-        if (labelEl) labelEl.textContent = obtenerTextoResponsableAdmin(fila) || 'Director/a';
+        if (labelEl) labelEl.textContent = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
     };
 
-    window.pea2027UpdCustomRespAdmin = function (rubro, idx, val) {
+    window.pea2027UpdCustomRespMulti = function (rubro, idx, val) {
+        const catalogo = obtenerOpcionesResponsableMultiPorRubro(rubro);
+        if (!catalogo) return;
         const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
         fila.responsableCustom = val;
-        fila.responsable = obtenerTextoResponsableAdmin(fila) || 'Director/a';
+        fila.responsable = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
         estadoActual.actividades[rubro][idx] = fila;
         const labelEl = document.getElementById(`pea-resp-label-${rubro}-${idx}`);
-        if (labelEl) labelEl.textContent = obtenerTextoResponsableAdmin(fila) || 'Director/a';
+        if (labelEl) labelEl.textContent = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
     };
 
     function renderSelectOptions(opciones, valorActual) {
@@ -18916,10 +19024,12 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     window.pea2027RenderActividades = function () {
+        asegurarOpcionPedagogicaEnFiltro();
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
         const opcionesRubro = obtenerOpcionesActividadPorRubro(rubro);
+        const catalogoResp = obtenerOpcionesResponsableMultiPorRubro(rubro);
         const filas = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
         estadoActual.actividades[rubro] = filas;
         const tbody = document.getElementById('pea-tbody-actividades');
@@ -18960,12 +19070,12 @@ function reproducirShort(idContenedor, idVideo) {
             ].join('');
 
             let responsableCellHtml;
-            if (rubro === 'ADMINISTRATIVA') {
-                const respResumen = obtenerTextoResponsableAdmin(r) || 'Director/a';
-                const checksHtml = OPCIONES_RESPONSABLE_ADMIN.map((op, ri) => {
+            if (catalogoResp) {
+                const respResumen = obtenerTextoResponsableMulti(r, catalogoResp) || 'Director/a';
+                const checksHtml = catalogoResp.map((op, ri) => {
                     const chk = (r.responsablesSel || []).includes(op) ? 'checked' : '';
                     return `<label class="pea-act-item">
-                        <input type="checkbox" ${chk} onchange="window.pea2027ToggleRespAdmin('${rubro}',${i},${ri},this.checked)">
+                        <input type="checkbox" ${chk} onchange="window.pea2027ToggleRespMulti('${rubro}',${i},${ri},this.checked)">
                         <span>${esc(op)}</span>
                     </label>`;
                 }).join('');
@@ -18979,7 +19089,7 @@ function reproducirShort(idContenedor, idVideo) {
                             ${checksHtml}
                             <div class="pea-act-custom-wrap">
                                 <label style="display:block;font-size:0.76rem;font-weight:700;color:#0A2540;margin-bottom:4px;">Responsable personalizado (opcional)</label>
-                                <input type="text" placeholder="Ej. Subdirector académico, Comisión..." value="${esc(r.responsableCustom || '')}" oninput="window.pea2027UpdCustomRespAdmin('${rubro}',${i},this.value)">
+                                <input type="text" placeholder="Ej. Subdirector académico, Comisión..." value="${esc(r.responsableCustom || '')}" oninput="window.pea2027UpdCustomRespMulti('${rubro}',${i},this.value)">
                             </div>
                         </div>
                     </div>
@@ -19051,6 +19161,7 @@ function reproducirShort(idContenedor, idVideo) {
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
         const actuales = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
         const maxOrden = actuales.reduce((max, r) => Math.max(max, typeof r._orden === 'number' ? r._orden : -1), -1);
+        const esMulti = Boolean(obtenerOpcionesResponsableMultiPorRubro(rubro));
 
         actuales.unshift({
             _orden: maxOrden + 1,
@@ -19058,7 +19169,7 @@ function reproducirShort(idContenedor, idVideo) {
             seleccionadas: [],
             personalizada: '',
             responsable: 'Director/a',
-            responsablesSel: rubro === 'ADMINISTRATIVA' ? ['Director/a'] : [],
+            responsablesSel: esMulti ? ['Director/a'] : [],
             responsableCustom: '',
             inicio: '', fin: '',
             recursos: 'Humanos',
@@ -19769,6 +19880,7 @@ function reproducirShort(idContenedor, idVideo) {
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+        asegurarOpcionPedagogicaEnFiltro();
         asegurarCampoAnio();
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
