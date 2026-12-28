@@ -18370,26 +18370,9 @@ function reproducirShort(idContenedor, idVideo) {
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
     const DISTRITO_FIJO = 'San Juan Opico';
-    const URL_BD_CE = '';
+    const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
     const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
     const TEXTO_INTRO_CORTO_RE = /^Planificación anual operativa/i;
-
-    const PDF_DB_NAME = 'portal_distrital_pea2027_pdfs_db';
-    const PDF_STORE_NAME = 'pdfs_presupuesto';
-    const PDF_SLOTS_PRESUPUESTO = [
-        { key: 'ingresos', label: 'Presupuesto de Ingresos', orientacion: 'landscape', etiqueta: 'Horizontal' },
-        { key: 'compras',  label: 'Plan de Compras',         orientacion: 'portrait',  etiqueta: 'Vertical' },
-        { key: 'egresos',  label: 'Presupuesto de Egresos',  orientacion: 'landscape', etiqueta: 'Horizontal' }
-    ];
-
-    // Cache en memoria para sesión actual (garantiza Ver PDF y Fusión incluso si IDB tarda o falla)
-    const pdfMemoryCache = {
-        ingresos: null, // { name, size, type, bytes: ArrayBuffer, url: string|null }
-        compras:  null,
-        egresos:  null
-    };
-
-    let pdfLibLoadPromise = null;
 
     const OPCIONES_ACTIVIDAD_FINANCIERA = [
         'Pago de Salarios a Personal Administrativo contratado por el O.A.E',
@@ -18558,10 +18541,17 @@ function reproducirShort(idContenedor, idVideo) {
 
     const OPCIONES_RESPONSABLE = ['CDE', 'Director/a'];
     const OPCIONES_RESPONSABLE_ADMIN = [
-        'Director/a', 'Docentes', 'Comite de PPE', 'CDE', 'Sub Director/a'
+        'Director/a',
+        'Docentes',
+        'Comite de PPE',
+        'CDE',
+        'Sub Director/a'
     ];
     const OPCIONES_RESPONSABLE_PED = [
-        'Director/a', 'Docentes', 'Estudiantes', 'Padres de Familia'
+        'Director/a',
+        'Docentes',
+        'Estudiantes',
+        'Padres de Familia'
     ];
 
     function obtenerOpcionesResponsableMultiPorRubro(rubro) {
@@ -18571,10 +18561,19 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     const OPCIONES_RECURSOS = [
-        'Humanos', 'Materiales', 'Humanos - Financieros - Materiales',
-        'Humanos - Materiales', 'Materiales - Financieros', 'Humanos - Financieros'
+        'Humanos',
+        'Materiales',
+        'Humanos - Financieros - Materiales',
+        'Humanos - Materiales',
+        'Materiales - Financieros',
+        'Humanos - Financieros'
     ];
-    const OPCIONES_FUENTE_FINANCIAMIENTO = ['GOES', 'Otros Ingresos', 'Donaciones', 'No aplica'];
+    const OPCIONES_FUENTE_FINANCIAMIENTO = [
+        'GOES',
+        'Otros Ingresos',
+        'Donaciones',
+        'No aplica'
+    ];
 
     const OBJ_GENERAL_DEFECTO = 'Administrar eficientemente los recursos de la institución en beneficio de la comunidad educativa, propiciando la integración con los diferentes sectores.';
     const OBJ_ESPECIFICOS_DEFECTO = [
@@ -18584,18 +18583,6 @@ function reproducirShort(idContenedor, idVideo) {
         'Velar por el cumplimiento de los días lectivos en atención a los estudiantes en sus diferentes modalidades.',
         'Lograr la incorporación de las diversas fuerzas vivas e instituciones existentes en la comunidad para un trabajo colaborativo y armónico en beneficio y apoyo al Centro Escolar.'
     ].join('\n');
-
-    function calcularAnioSiguientePorDefecto() {
-        return String(new Date().getFullYear() + 1);
-    }
-
-    function extraerAnioPEAdeFecha(fecha) {
-        if (!fecha) return '';
-        const match = String(fecha).match(/^(\d{4})/);
-        if (!match) return '';
-        const anioBase = parseInt(match[1], 10);
-        return Number.isNaN(anioBase) ? '' : String(anioBase + 1);
-    }
 
     function construirMetasPorDefecto(anio) {
         const y = String(anio || calcularAnioSiguientePorDefecto());
@@ -18613,14 +18600,19 @@ function reproducirShort(idContenedor, idVideo) {
         const y = String(anio || calcularAnioSiguientePorDefecto());
         const limpio = String(texto ?? '').trim();
         if (!limpio) return construirMetasPorDefecto(y);
-        return limpio.replace(/\baño\s+\d{4}\b/gi, `año ${y}`).replace(/PEA-\d{4}/g, `PEA-${y}`);
+        return limpio
+            .replace(/\baño\s+\d{4}\b/gi, `año ${y}`)
+            .replace(/PEA-\d{4}/g, `PEA-${y}`);
     }
 
     const BASE_CE_DISTRITO = {
         '11031': {
             institucion: 'Centro Escolar Gustavo Vides Valdés',
-            modalidad: 'CDE', municipio: 'La Libertad Centro',
-            direccion: 'San Juan Opico, La Libertad', director: '', telefono: ''
+            modalidad: 'CDE',
+            municipio: 'La Libertad Centro',
+            direccion: 'San Juan Opico, La Libertad',
+            director: '',
+            telefono: ''
         }
     };
 
@@ -18657,16 +18649,38 @@ function reproducirShort(idContenedor, idVideo) {
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
     let menuAbiertoKey = null;
-    let tamanoBloqueAct = 10;
+    let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
     let paginaAct = 1;
     let sincronizandoSelectFiltro = false;
+
+    function calcularAnioSiguientePorDefecto() {
+        return String(new Date().getFullYear() + 1);
+    }
+
+    function extraerAnioPEAdeFecha(fecha) {
+        if (!fecha) return '';
+        const match = String(fecha).match(/^(\d{4})/);
+        if (!match) return '';
+        const anioBase = parseInt(match[1], 10);
+        if (Number.isNaN(anioBase)) return '';
+        return String(anioBase + 1);
+    }
 
     function crearFilaInicialPorRubro(rubro) {
         const esMulti = Boolean(obtenerOpcionesResponsableMultiPorRubro(rubro));
         return {
-            _orden: 0, actividad: '', seleccionadas: [], personalizada: '',
-            responsable: 'Director/a', responsablesSel: esMulti ? ['Director/a'] : [], responsableCustom: '',
-            inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES'
+            _orden: 0,
+            actividad: '',
+            seleccionadas: [],
+            personalizada: '',
+            responsable: 'Director/a',
+            responsablesSel: esMulti ? ['Director/a'] : [],
+            responsableCustom: '',
+            inicio: '',
+            fin: '',
+            recursos: 'Humanos',
+            costo: 0,
+            fuente: 'GOES'
         };
     }
 
@@ -18676,7 +18690,9 @@ function reproducirShort(idContenedor, idVideo) {
             ADMINISTRATIVA: [crearFilaInicialPorRubro('ADMINISTRATIVA')],
             PEDAGOGICA: []
         };
-        MESES_PEDAGOGICOS.forEach((m) => { base[m] = [crearFilaInicialPorRubro(m)]; });
+        MESES_PEDAGOGICOS.forEach((m) => {
+            base[m] = [crearFilaInicialPorRubro(m)];
+        });
         return base;
     }
 
@@ -18685,10 +18701,15 @@ function reproducirShort(idContenedor, idVideo) {
         return {
             id: '',
             identificacion: {
-                anio: anioDefault, codigo: '', institucion: '', modalidad: 'CDE', fechaAprobacion: '',
-                distrito: DISTRITO_FIJO, municipio: 'La Libertad Centro', direccion: '', paginas: '',
-                director: '', telefono: '', monitor: 'Licdo. José Danilo Artiga Pérez',
-                firmas: { presidente: '', tesorera: '', docente: '', secretaria: '', padre: '', madre: '', alumno: '', alumna: '' }
+                anio: anioDefault,
+                codigo: '', institucion: '', modalidad: 'CDE', fechaAprobacion: '',
+                distrito: DISTRITO_FIJO, municipio: 'La Libertad Centro', direccion: '',
+                paginas: '', director: '', telefono: '',
+                monitor: 'Licdo. José Danilo Artiga Pérez',
+                firmas: {
+                    presidente: '', tesorera: '', docente: '', secretaria: '',
+                    padre: '', madre: '', alumno: '', alumna: ''
+                }
             },
             marco: {
                 introduccion: construirIntroduccionPorDefecto(anioDefault),
@@ -18697,302 +18718,26 @@ function reproducirShort(idContenedor, idVideo) {
                 metas: construirMetasPorDefecto(anioDefault)
             },
             actividades: crearActividadesVacias(),
-            presupuesto: {
-                ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '',
-                pdfs: { ingresos: null, compras: null, egresos: null }
-            },
+            presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '' },
             anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
         };
     }
 
-    // ---------------- IndexedDB para PDFs ----------------
-    function abrirDBPDF() {
-        return new Promise((resolve, reject) => {
-            if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
-            const req = indexedDB.open(PDF_DB_NAME, 1);
-            req.onupgradeneeded = (e) => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains(PDF_STORE_NAME)) {
-                    db.createObjectStore(PDF_STORE_NAME, { keyPath: 'id' });
-                }
-            };
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error || new Error('Error en IndexedDB'));
-        });
+    function esFechaISO(val) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(val || '').trim());
     }
 
-    function clavePDFEstado(peaId, slot) {
-        return `${peaId || estadoActual.id || 'PEA_BORRADOR'}::${slot}`;
-    }
-
-    async function guardarPDFEnIDB(peaId, slot, file) {
-        const clave = clavePDFEstado(peaId, slot);
-        const bytes = await file.arrayBuffer();
-        const registro = {
-            id: clave,
-            peaId: peaId || estadoActual.id || 'PEA_BORRADOR',
-            slot,
-            name: file.name,
-            size: file.size,
-            type: file.type || 'application/pdf',
-            updatedAt: new Date().toISOString(),
-            bytes
-        };
-        if (pdfMemoryCache[slot]?.url) {
-            try { URL.revokeObjectURL(pdfMemoryCache[slot].url); } catch (e) {}
-        }
-        const blob = new Blob([bytes], { type: 'application/pdf' });
-        pdfMemoryCache[slot] = {
-            id: clave,
-            name: file.name,
-            size: file.size,
-            type: 'application/pdf',
-            bytes,
-            url: URL.createObjectURL(blob)
-        };
-        try {
-            const db = await abrirDBPDF();
-            await new Promise((resolve, reject) => {
-                const tx = db.transaction(PDF_STORE_NAME, 'readwrite');
-                tx.objectStore(PDF_STORE_NAME).put(registro);
-                tx.oncomplete = () => resolve();
-                tx.onerror = () => reject(tx.error);
-            });
-        } catch (e) {
-            console.warn('No se pudo persistir en IndexedDB, se mantiene en memoria:', e);
-        }
-        return { name: file.name, size: file.size, type: 'application/pdf', storageKey: clave };
-    }
-
-    async function obtenerPDFBytes(slot) {
-        if (pdfMemoryCache[slot]?.bytes) return pdfMemoryCache[slot].bytes;
-        const meta = estadoActual?.presupuesto?.pdfs?.[slot];
-        const clave = meta?.storageKey || clavePDFEstado(estadoActual.id, slot);
-        try {
-            const db = await abrirDBPDF();
-            const reg = await new Promise((resolve, reject) => {
-                const tx = db.transaction(PDF_STORE_NAME, 'readonly');
-                const req = tx.objectStore(PDF_STORE_NAME).get(clave);
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => reject(req.error);
-            });
-            if (reg?.bytes) {
-                const blob = new Blob([reg.bytes], { type: 'application/pdf' });
-                pdfMemoryCache[slot] = {
-                    id: clave, name: reg.name, size: reg.size, type: 'application/pdf',
-                    bytes: reg.bytes, url: URL.createObjectURL(blob)
-                };
-                return reg.bytes;
-            }
-        } catch (e) {}
-        return null;
-    }
-
-    function formatearTamanoKB(bytes) {
-        const n = Number(bytes || 0);
-        if (!n) return '0 KB';
-        return n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(2)} MB`;
-    }
-
-    function renderizarEstadoPDFsPresupuesto() {
-        estadoActual.presupuesto = estadoActual.presupuesto || {};
-        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
-        PDF_SLOTS_PRESUPUESTO.forEach(({ key, etiqueta }) => {
-            const meta = estadoActual.presupuesto.pdfs[key] || (pdfMemoryCache[key] ? { name: pdfMemoryCache[key].name, size: pdfMemoryCache[key].size } : null);
-            const metaEl = document.getElementById(`pea-pdf-meta-${key}`);
-            const verBtn = document.getElementById(`pea-pdf-ver-${key}`);
-            const quitarBtn = document.getElementById(`pea-pdf-quitar-${key}`);
-            if (metaEl) {
-                metaEl.textContent = meta
-                    ? `${meta.name} (${formatearTamanoKB(meta.size)} · ${etiqueta})`
-                    : 'Sin archivo PDF adjunto.';
-            }
-            if (verBtn) verBtn.disabled = !meta;
-            if (quitarBtn) quitarBtn.disabled = !meta;
-        });
-    }
-
-    function abrirVisorModalPDF(titulo, url, nombreArchivo) {
-        let modal = document.getElementById('pea-pdf-visor-modal');
-        if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'pea-pdf-visor-modal';
-            modal.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;padding:18px;';
-            modal.innerHTML = `
-                <div style="background:#fff;width:min(1040px,96vw);height:min(88vh,860px);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0A2540;color:#fff;">
-                        <strong id="pea-pdf-visor-titulo" style="font-size:0.95rem;">Visor PDF</strong>
-                        <div style="display:flex;gap:8px;">
-                            <a id="pea-pdf-visor-nueva" target="_blank" rel="noopener noreferrer" style="background:#0284c7;color:#fff;text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:700;">Abrir en pestaña</a>
-                            <button type="button" id="pea-pdf-visor-cerrar" style="background:#ef4444;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:700;cursor:pointer;">Cerrar ✕</button>
-                        </div>
-                    </div>
-                    <iframe id="pea-pdf-visor-frame" style="flex:1;width:100%;border:0;background:#334155;"></iframe>
-                </div>
-            `;
-            document.body.appendChild(modal);
-            modal.querySelector('#pea-pdf-visor-cerrar').addEventListener('click', () => {
-                modal.style.display = 'none';
-                const fr = modal.querySelector('#pea-pdf-visor-frame');
-                if (fr) fr.src = 'about:blank';
-            });
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) {
-                    modal.style.display = 'none';
-                    const fr = modal.querySelector('#pea-pdf-visor-frame');
-                    if (fr) fr.src = 'about:blank';
-                }
-            });
-        }
-        modal.querySelector('#pea-pdf-visor-titulo').textContent = `${titulo} — ${nombreArchivo}`;
-        const link = modal.querySelector('#pea-pdf-visor-nueva');
-        link.href = url;
-        link.download = nombreArchivo;
-        const frame = modal.querySelector('#pea-pdf-visor-frame');
-        frame.src = url;
-        modal.style.display = 'flex';
-    }
-
-    window.pea2027AdjuntarPDFPresupuesto = async function (slot, inputEl) {
-        const file = inputEl?.files?.[0];
-        if (!file) return;
-        const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
-        if (!esPdf) {
-            alert('Solo se permiten archivos en formato PDF.');
-            inputEl.value = '';
-            return;
-        }
-        if (!estadoActual.id) {
-            estadoActual.id = `PEA_${obtenerAnioPEA()}_` + (v('pea-codigo') || 'CE') + '_' + Date.now();
-        }
-        const meta = await guardarPDFEnIDB(estadoActual.id, slot, file);
-        estadoActual.presupuesto = estadoActual.presupuesto || {};
-        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
-        estadoActual.presupuesto.pdfs[slot] = meta;
-        renderizarEstadoPDFsPresupuesto();
-        const cfg = PDF_SLOTS_PRESUPUESTO.find(s => s.key === slot);
-        setStatus(`Adjuntado "${cfg?.label || slot}": ${file.name} (${cfg?.etiqueta || ''}).`);
-    };
-
-    window.pea2027VerPDFPresupuesto = async function (slot) {
-        const cfg = PDF_SLOTS_PRESUPUESTO.find(s => s.key === slot);
-        const meta = estadoActual?.presupuesto?.pdfs?.[slot];
-        const bytes = await obtenerPDFBytes(slot);
-        if (!bytes) {
-            alert(`No se encontró el archivo en memoria para "${cfg?.label || slot}". Vuelve a seleccionarlo con "Seleccionar archivo".`);
-            return;
-        }
-        let url = pdfMemoryCache[slot]?.url;
-        if (!url) {
-            url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-            pdfMemoryCache[slot] = Object.assign(pdfMemoryCache[slot] || {}, { url });
-        }
-        abrirVisorModalPDF(cfg?.label || slot, url, meta?.name || `${slot}.pdf`);
-    };
-
-    window.pea2027QuitarPDFPresupuesto = async function (slot) {
-        if (pdfMemoryCache[slot]?.url) {
-            try { URL.revokeObjectURL(pdfMemoryCache[slot].url); } catch (e) {}
-        }
-        pdfMemoryCache[slot] = null;
-        estadoActual.presupuesto = estadoActual.presupuesto || {};
-        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
-        estadoActual.presupuesto.pdfs[slot] = null;
-        const inputEl = document.getElementById(`pea-pdf-${slot}`);
-        if (inputEl) inputEl.value = '';
-        renderizarEstadoPDFsPresupuesto();
-        setStatus(`PDF de ${slot} eliminado.`);
-    };
-
-    async function cargarPdfLib() {
-        if (window.PDFLib && window.PDFLib.PDFDocument) return window.PDFLib;
-        if (pdfLibLoadPromise) return pdfLibLoadPromise;
-        pdfLibLoadPromise = new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-            script.async = true;
-            script.onload = () => window.PDFLib?.PDFDocument ? resolve(window.PDFLib) : reject(new Error('pdf-lib no disponible'));
-            script.onerror = () => reject(new Error('Error cargando pdf-lib'));
-            document.head.appendChild(script);
-        });
-        return pdfLibLoadPromise;
-    }
-
-    // Genera un PDF consolidado real con pdf-lib:
-    // Portada + resumen del PEA + Anexos PDF de Presupuesto en orden:
-    // 1) Ingresos (Horizontal), 2) Plan de Compras (Vertical), 3) Egresos (Horizontal)
-    window.pea2027DescargarPDFConsolidado = async function () {
-        const doc = recolectarDOM();
-        const anexosBytes = [];
-        for (const cfg of PDF_SLOTS_PRESUPUESTO) {
-            const meta = doc.presupuesto?.pdfs?.[cfg.key];
-            const bytes = await obtenerPDFBytes(cfg.key);
-            if (meta && bytes) anexosBytes.push({ cfg, meta, bytes });
-        }
-        if (!anexosBytes.length) {
-            alert('No hay PDFs de Presupuesto cargados en memoria para unir.');
-            return;
-        }
-        try {
-            setStatus('Uniendo PDFs de Presupuesto con orientación respetada...');
-            const { PDFDocument, StandardFonts, rgb, degrees } = await cargarPdfLib();
-            const merged = await PDFDocument.create();
-            const fontBold = await merged.embedFont(StandardFonts.HelveticaBold);
-            const fontReg = await merged.embedFont(StandardFonts.Helvetica);
-
-            // Hoja separadora/índice de anexos de presupuesto (Letter Vertical)
-            const cover = merged.addPage([612, 792]);
-            cover.drawText(`PEA ${doc.identificacion.anio} — ANEXOS DE PRESUPUESTO`, { x: 54, y: 720, size: 16, font: fontBold, color: rgb(0.04, 0.15, 0.25) });
-            cover.drawText(`Institución: ${doc.identificacion.institucion || 'Centro Educativo'} (Código: ${doc.identificacion.codigo || 'S/C'})`, { x: 54, y: 692, size: 11, font: fontReg });
-            cover.drawText(`Distrito: ${DISTRITO_FIJO} · Municipio: ${doc.identificacion.municipio || 'La Libertad Centro'}`, { x: 54, y: 672, size: 11, font: fontReg });
-            let yPos = 630;
-            cover.drawText('Orden de anexos incorporados después de Actividades Pedagógicas:', { x: 54, y: yPos, size: 11, font: fontBold });
-            yPos -= 26;
-            anexosBytes.forEach(({ cfg, meta }, i) => {
-                cover.drawText(`${i + 1}. ${cfg.label} (${cfg.etiqueta}) — ${meta.name}`, { x: 64, y: yPos, size: 10.5, font: fontReg });
-                yPos -= 20;
-            });
-
-            for (const item of anexosBytes) {
-                const srcDoc = await PDFDocument.load(item.bytes);
-                const pages = await merged.copyPages(srcDoc, srcDoc.getPageIndices());
-                pages.forEach((page) => {
-                    const { width, height } = page.getSize();
-                    const esHorizontal = width > height;
-                    const deseaHorizontal = item.cfg.orientacion === 'landscape';
-                    if (deseaHorizontal && !esHorizontal) {
-                        const rot = page.getRotation().angle || 0;
-                        page.setRotation(degrees((rot + 90) % 360));
-                    } else if (!deseaHorizontal && esHorizontal) {
-                        const rot = page.getRotation().angle || 0;
-                        page.setRotation(degrees((rot + 270) % 360));
-                    }
-                    merged.addPage(page);
-                });
-            }
-
-            const outBytes = await merged.save();
-            const nombre = `PEA_${doc.identificacion.anio}_${doc.identificacion.codigo || 'CE'}_ANEXOS_PRESUPUESTO.pdf`;
-            descargar(nombre, new Blob([outBytes], { type: 'application/pdf' }), 'application/pdf');
-            setStatus(`PDF consolidado descargado: ${nombre} (${anexosBytes.length} anexo(s) unidos).`);
-        } catch (err) {
-            console.error(err);
-            setStatus('Error al fusionar PDFs.');
-            alert('No se pudo unir los PDFs: ' + (err?.message || err));
-        }
-    };
-
-    // ---------------- Resto del módulo PEA (idéntico y compatible) ----------------
-    function esFechaISO(val) { return /^\d{4}-\d{2}-\d{2}$/.test(String(val || '').trim()); }
     function formatearFechaCorta(iso) {
         if (!esFechaISO(iso)) return iso;
         const [y, m, d] = iso.split('-');
         return `${d}/${m}/${y}`;
     }
+
     function esRangoFechasValido(inicio, fin) {
         if (!esFechaISO(inicio) || !esFechaISO(fin)) return true;
         return inicio <= fin;
     }
+
     function validarTodasLasActividades() {
         const errores = [];
         Object.keys(estadoActual.actividades || {}).forEach((rubro) => {
@@ -19004,78 +18749,110 @@ function reproducirShort(idContenedor, idVideo) {
         });
         return errores;
     }
+
     function normalizarResponsable(val) {
         const limpio = String(val || '').trim();
         if (limpio === 'Director' || limpio === 'Director/a') return 'Director/a';
         if (limpio === 'CDE') return 'CDE';
         return OPCIONES_RESPONSABLE.includes(limpio) ? limpio : 'Director/a';
     }
+
     function ordenarResponsablesConDirectorPrimero(lista, catalogo) {
         const set = new Set((lista || []).filter(Boolean));
         const resultado = [];
-        if (set.has('Director/a')) { resultado.push('Director/a'); set.delete('Director/a'); }
-        (catalogo || []).forEach((op) => { if (op !== 'Director/a' && set.has(op)) { resultado.push(op); set.delete(op); } });
+        if (set.has('Director/a')) {
+            resultado.push('Director/a');
+            set.delete('Director/a');
+        }
+        (catalogo || []).forEach((op) => {
+            if (op !== 'Director/a' && set.has(op)) {
+                resultado.push(op);
+                set.delete(op);
+            }
+        });
         set.forEach((op) => resultado.push(op));
         return resultado;
     }
+
     function obtenerTextoResponsableMulti(fila, catalogo) {
         const sel = ordenarResponsablesConDirectorPrimero(fila.responsablesSel, catalogo);
         const custom = String(fila.responsableCustom || '').trim();
         const partes = [];
         if (sel.includes('Director/a')) partes.push('Director/a');
         if (custom) partes.push(custom);
-        sel.forEach((op) => { if (op !== 'Director/a' && op !== custom) partes.push(op); });
+        sel.forEach((op) => {
+            if (op !== 'Director/a' && op !== custom) partes.push(op);
+        });
         return partes.join(' / ');
     }
+
     function normalizarResponsableMultiFila(fila, catalogo) {
-        let sel = Array.isArray(fila.responsablesSel) ? catalogo.filter(op => fila.responsablesSel.includes(op)) : [];
+        let sel = Array.isArray(fila.responsablesSel)
+            ? catalogo.filter(op => fila.responsablesSel.includes(op))
+            : [];
         let custom = String(fila.responsableCustom || '').trim();
+
         if (!sel.length && !custom && fila.responsable) {
-            const partes = String(fila.responsable).split(/\s*(?:\/|,|;|\||y)\s*/i).map(s => s.trim()).filter(Boolean);
+            const partes = String(fila.responsable)
+                .split(/\s*(?:\/|,|;|\||y)\s*/i)
+                .map(s => s.trim())
+                .filter(Boolean);
             const extras = [];
             partes.forEach((p) => {
                 const match = catalogo.find(op => op.toLowerCase() === p.toLowerCase());
-                if (match) { if (!sel.includes(match)) sel.push(match); } else { extras.push(p); }
+                if (match) {
+                    if (!sel.includes(match)) sel.push(match);
+                } else {
+                    extras.push(p);
+                }
             });
             custom = extras.join(' / ');
         }
-        if (!sel.length && !custom) sel = ['Director/a'];
+
+        if (!sel.length && !custom) {
+            sel = ['Director/a'];
+        }
+
         fila.responsablesSel = ordenarResponsablesConDirectorPrimero(sel, catalogo);
         fila.responsableCustom = custom;
         fila.responsable = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
     }
+
     function normalizarRecursos(val) {
         const limpio = String(val || '').trim();
         return OPCIONES_RECURSOS.includes(limpio) ? limpio : 'Humanos';
     }
+
     function normalizarFuente(val) {
         const limpio = String(val || '').trim();
         return OPCIONES_FUENTE_FINANCIAMIENTO.includes(limpio) ? limpio : 'GOES';
     }
-    function obtenerTextoActividad(fila) {
-        const sel = Array.isArray(fila.seleccionadas) ? fila.seleccionadas.filter(Boolean).slice(0, 1) : [];
-        const custom = String(fila.personalizada || '').trim();
-        const union = [...sel];
-        if (custom) union.push(custom);
-        return union.join(' — ');
-    }
+
     function normalizarFilaActividad(r, fallbackOrden, rubro) {
         const opcionesRubro = obtenerOpcionesActividadPorRubro(rubro);
         const fila = Object.assign(
             { _orden: typeof fallbackOrden === 'number' ? fallbackOrden : 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: [], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' },
             r || {}
         );
+        if (typeof fila._orden !== 'number' || Number.isNaN(fila._orden)) {
+            fila._orden = typeof fallbackOrden === 'number' ? fallbackOrden : 0;
+        }
         if (!Array.isArray(fila.seleccionadas) || !fila.seleccionadas.length) {
             if (fila.actividad) {
                 const partes = String(fila.actividad).split(/\s*;\s*|\s*\|\s*|\s*—\s*/).map(s => s.trim()).filter(Boolean);
-                const sel = []; const rest = [];
-                partes.forEach(p => { if (opcionesRubro.includes(p) && sel.length === 0) sel.push(p); else rest.push(p); });
+                const sel = [];
+                const rest = [];
+                partes.forEach(p => {
+                    if (opcionesRubro.includes(p) && sel.length === 0) sel.push(p);
+                    else rest.push(p);
+                });
                 fila.seleccionadas = sel;
                 if (!fila.personalizada && rest.length) fila.personalizada = rest.join(' / ');
             }
         } else {
             fila.seleccionadas = fila.seleccionadas.slice(0, 1);
         }
+
         const catalogoResp = obtenerOpcionesResponsableMultiPorRubro(rubro);
         if (catalogoResp) {
             normalizarResponsableMultiFila(fila, catalogoResp);
@@ -19084,44 +18861,94 @@ function reproducirShort(idContenedor, idVideo) {
             fila.responsablesSel = fila.responsable ? [fila.responsable] : [];
             fila.responsableCustom = '';
         }
-        if (!esRangoFechasValido(fila.inicio, fila.fin)) fila.fin = fila.inicio;
+
+        if (!esRangoFechasValido(fila.inicio, fila.fin)) {
+            fila.fin = fila.inicio;
+        }
+
         fila.recursos = normalizarRecursos(fila.recursos);
         fila.fuente = normalizarFuente(fila.fuente);
         fila.actividad = obtenerTextoActividad(fila);
         return fila;
     }
+
     function obtenerActividadesAscendentes(actividadesObj, rubro) {
         const raw = actividadesObj?.[rubro] || [];
-        return raw.map((r, i) => normalizarFilaActividad(r, i, rubro)).sort((a, b) => (a._orden ?? 0) - (b._orden ?? 0));
+        const normalizadas = raw.map((r, i) => normalizarFilaActividad(r, i, rubro));
+        return normalizadas.slice().sort((a, b) => (a._orden ?? 0) - (b._orden ?? 0));
     }
+
+    function obtenerTextoActividad(fila) {
+        const sel = Array.isArray(fila.seleccionadas) ? fila.seleccionadas.filter(Boolean).slice(0, 1) : [];
+        const custom = String(fila.personalizada || '').trim();
+        const union = [...sel];
+        if (custom) union.push(custom);
+        return union.join(' — ');
+    }
+
     function leerLista() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
     function escribirLista(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
     function setStatus(msg) { const el = document.getElementById('pea2027-status'); if (el) el.textContent = msg; }
-    function forzarDistritoFijo() { const el = document.getElementById('pea-distrito'); if (el) el.value = DISTRITO_FIJO; }
+
+    function forzarDistritoFijo() {
+        const el = document.getElementById('pea-distrito');
+        if (el) el.value = DISTRITO_FIJO;
+    }
+
+    function actualizarEncabezadosCostoEstimadoDOM() {
+        const panel = document.getElementById('pea-panel-actividades');
+        if (!panel) return;
+        panel.querySelectorAll('thead th').forEach((th) => {
+            const txt = (th.textContent || '').trim();
+            if (/^costo(\s*\(\$\))?$/i.test(txt)) {
+                th.textContent = txt.includes('($)') ? 'Costo Estimado ($)' : 'Costo Estimado';
+            }
+        });
+    }
 
     function asegurarOpcionesFiltroActividades() {
         const sel = document.getElementById('pea-mes-filtro');
         if (!sel || sincronizandoSelectFiltro) return;
+
         const valorActual = sel.value === 'PEDAGOGICA' ? 'Enero' : sel.value;
         const firmasActuales = Array.from(sel.options).map(o => `${o.value}::${o.textContent}`);
         const firmasEsperadas = OPCIONES_RUBRO_FILTRO.map(o => `${o.value}::${o.label}`);
-        if (firmasActuales.length === firmasEsperadas.length && firmasActuales.every((val, i) => val === firmasEsperadas[i])) return;
+
+        const yaEstaIgual =
+            firmasActuales.length === firmasEsperadas.length &&
+            firmasActuales.every((val, i) => val === firmasEsperadas[i]);
+
+        if (yaEstaIgual) {
+            if (sel.value === 'PEDAGOGICA') sel.value = 'Enero';
+            return;
+        }
+
         sincronizandoSelectFiltro = true;
         try {
             const frag = document.createDocumentFragment();
             OPCIONES_RUBRO_FILTRO.forEach(({ value, label }) => {
-                const opt = document.createElement('option'); opt.value = value; opt.textContent = label; frag.appendChild(opt);
+                const opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = label;
+                frag.appendChild(opt);
             });
-            sel.innerHTML = ''; sel.appendChild(frag);
-            sel.value = OPCIONES_RUBRO_FILTRO.some(o => o.value === valorActual) ? valorActual : 'FINANCIERA';
-        } finally { sincronizandoSelectFiltro = false; }
+            sel.innerHTML = '';
+            sel.appendChild(frag);
+            const valoresValidos = OPCIONES_RUBRO_FILTRO.map(o => o.value);
+            sel.value = valoresValidos.includes(valorActual) ? valorActual : 'FINANCIERA';
+        } finally {
+            sincronizandoSelectFiltro = false;
+        }
     }
 
     function observarSelectorFiltro() {
         const sel = document.getElementById('pea-mes-filtro');
         if (!sel || sel.dataset.peaObs === '1') return;
         sel.dataset.peaObs = '1';
-        new MutationObserver(() => asegurarOpcionesFiltroActividades()).observe(sel, { childList: true });
+        const obs = new MutationObserver(() => {
+            asegurarOpcionesFiltroActividades();
+        });
+        obs.observe(sel, { childList: true });
     }
 
     function asegurarCampoAnio() {
@@ -19136,22 +18963,141 @@ function reproducirShort(idContenedor, idVideo) {
         fechaEl.addEventListener('input', () => window.pea2027SyncAnio(false));
     }
 
+    function asegurarBarraPaginacionActividades() {
+        const panel = document.getElementById('pea-panel-actividades');
+        const wrap = panel?.querySelector('.pea2027-table-wrap');
+        if (!panel || !wrap || document.getElementById('pea-act-pager')) return;
+
+        const pager = document.createElement('div');
+        pager.id = 'pea-act-pager';
+        pager.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.85rem;';
+        pager.innerHTML = `
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label for="pea-act-block-size" style="font-weight:700;color:#0A2540;">Ver en bloques:</label>
+                <select id="pea-act-block-size" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-weight:600;">
+                    <option value="5">5 filas</option>
+                    <option value="10" selected>10 filas</option>
+                    <option value="15">15 filas</option>
+                    <option value="ALL">Todas</option>
+                </select>
+                <span id="pea-act-range" style="color:#475569;font-weight:600;"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" id="pea-act-prev" class="pea2027-btn pea2027-btn-muted" style="padding:5px 10px;font-size:0.82rem;">← Anterior</button>
+                <span id="pea-act-page-info" style="font-weight:700;color:#0A2540;padding:0 6px;">Pág. 1 / 1</span>
+                <button type="button" id="pea-act-next" class="pea2027-btn pea2027-btn-muted" style="padding:5px 10px;font-size:0.82rem;">Siguiente →</button>
+            </div>
+        `;
+        wrap.parentElement.insertBefore(pager, wrap);
+
+        pager.querySelector('#pea-act-block-size')?.addEventListener('change', (e) => {
+            window.pea2027CambiarBloqueAct(e.target.value);
+        });
+        pager.querySelector('#pea-act-prev')?.addEventListener('click', () => {
+            window.pea2027IrPaginaAct(paginaAct - 1);
+        });
+        pager.querySelector('#pea-act-next')?.addEventListener('click', () => {
+            window.pea2027IrPaginaAct(paginaAct + 1);
+        });
+    }
+
+    window.pea2027CambiarBloqueAct = function (val) {
+        tamanoBloqueAct = val === 'ALL' ? 'ALL' : Math.max(1, parseInt(val, 10) || 10);
+        paginaAct = 1;
+        window.pea2027RenderActividades();
+    };
+
+    window.pea2027IrPaginaAct = function (nuevaPag) {
+        paginaAct = Math.max(1, parseInt(nuevaPag, 10) || 1);
+        window.pea2027RenderActividades();
+    };
+
+    window.pea2027SyncAnio = function (manual) {
+        const anioEl = document.getElementById('pea-anio');
+        const fecha = v('pea-fecha-aprobacion');
+        const anioCalculado = extraerAnioPEAdeFecha(fecha);
+
+        if (manual) {
+            anioEditadoManualmente = true;
+        } else if (anioCalculado && anioEl) {
+            anioEditadoManualmente = false;
+            anioEl.value = anioCalculado;
+        }
+
+        const anio = obtenerAnioPEA();
+        estadoActual.identificacion.anio = anio;
+
+        const introEl = document.getElementById('pea-introduccion');
+        if (introEl) introEl.value = normalizarIntroduccion(introEl.value, anio);
+
+        const metasEl = document.getElementById('pea-metas');
+        if (metasEl) metasEl.value = normalizarMetas(metasEl.value, anio);
+
+        const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
+        if (titleEl) {
+            titleEl.textContent = `CREADOR DE PEA — Plan Escolar Anual ${anio} (gestión operativa, financiera, organizativa y pedagógica).`;
+        }
+    };
+
     function obtenerAnioPEA() {
         const anioCalculado = extraerAnioPEAdeFecha(v('pea-fecha-aprobacion'));
         if (!anioEditadoManualmente && anioCalculado) return anioCalculado;
         const raw = v('pea-anio') || anioCalculado || estadoActual?.identificacion?.anio || calcularAnioSiguientePorDefecto();
-        return String(raw).replace(/\D/g, '').slice(0, 4) || calcularAnioSiguientePorDefecto();
+        const limpio = String(raw).replace(/\D/g, '').slice(0, 4);
+        return limpio || calcularAnioSiguientePorDefecto();
     }
 
-    window.pea2027SyncAnio = function (manual) {
-        const anioEl = document.getElementById('pea-anio');
-        const anioCalculado = extraerAnioPEAdeFecha(v('pea-fecha-aprobacion'));
-        if (manual) anioEditadoManualmente = true;
-        else if (anioCalculado && anioEl) { anioEditadoManualmente = false; anioEl.value = anioCalculado; }
-        const anio = obtenerAnioPEA();
-        estadoActual.identificacion.anio = anio;
-        const titleEl = document.querySelector('#modulo-pea-2027 .pea2027-header p');
-        if (titleEl) titleEl.textContent = `CREADOR DE PEA — Plan Escolar Anual ${anio} (gestión operativa, financiera, organizativa y pedagógica).`;
+    function poblarDatalistCodigos() {
+        const dl = document.getElementById('pea-codigos-datalist');
+        if (!dl) return;
+        dl.innerHTML = Object.entries(BASE_CE_DISTRITO)
+            .map(([cod, info]) => `<option value="${esc(cod)}" label="${esc(info.institucion || '')}"></option>`)
+            .join('');
+    }
+
+    function aplicarDatosCE(codigo, info) {
+        forzarDistritoFijo();
+        if (!info) {
+            setV('pea-institucion', '');
+            setV('pea-direccion', '');
+            setV('pea-director', '');
+            setV('pea-telefono', '');
+            return;
+        }
+        setV('pea-institucion', info.institucion || '');
+        setV('pea-modalidad', info.modalidad || 'CDE');
+        if (info.municipio) setV('pea-municipio', info.municipio);
+        setV('pea-direccion', info.direccion || '');
+        setV('pea-director', info.director || '');
+        setV('pea-telefono', info.telefono || '');
+        setStatus(`Datos autocompletados para el código ${codigo}.`);
+    }
+
+    window.pea2027BuscarPorCodigo = async function () {
+        forzarDistritoFijo();
+        const codigo = v('pea-codigo');
+        if (!codigo) { aplicarDatosCE('', null); return; }
+
+        if (BASE_CE_DISTRITO[codigo]) {
+            aplicarDatosCE(codigo, BASE_CE_DISTRITO[codigo]);
+            return;
+        }
+
+        if (URL_BD_CE) {
+            try {
+                const res = await fetch(`${URL_BD_CE}?codigo=${encodeURIComponent(codigo)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const info = data?.centro || data?.[codigo];
+                    if (info && (info.institucion || info.director || info.telefono || info.direccion)) {
+                        BASE_CE_DISTRITO[codigo] = info;
+                        aplicarDatosCE(codigo, info);
+                        return;
+                    }
+                }
+            } catch (e) {}
+        }
+        aplicarDatosCE(codigo, null);
     };
 
     window.pea2027Toggle = function (forceOpen) {
@@ -19165,13 +19111,292 @@ function reproducirShort(idContenedor, idVideo) {
         if (pill) pill.textContent = nextOpen ? 'Desplegado' : 'Plegado';
         forzarDistritoFijo();
         asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
     };
 
     window.pea2027Tab = function (tab) {
         document.querySelectorAll('.pea2027-tab').forEach(b => b.classList.toggle('is-active', b.dataset.peaTab === tab));
         document.querySelectorAll('.pea2027-panel').forEach(p => p.classList.toggle('is-active', p.id === 'pea-panel-' + tab));
-        if (tab === 'actividades') window.pea2027RenderActividades();
-        if (tab === 'presupuesto') renderizarEstadoPDFsPresupuesto();
+        asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
+        if (tab === 'actividades') {
+            window.pea2027RenderActividades();
+        }
+    };
+
+    window.pea2027CalcBalance = function () {
+        const ing = parseFloat(document.getElementById('pea-ingresos')?.value || 0) || 0;
+        const egr = parseFloat(document.getElementById('pea-egresos')?.value || 0) || 0;
+        const bal = document.getElementById('pea-balance');
+        if (bal) bal.value = (ing - egr).toFixed(2);
+    };
+
+    function cerrarMenusAct() {
+        document.querySelectorAll('.pea-act-menu.is-open').forEach(m => m.classList.remove('is-open'));
+        menuAbiertoKey = null;
+    }
+
+    window.pea2027ToggleMenuAct = function (key, btnEl) {
+        const menu = document.getElementById('pea-act-menu-' + key);
+        if (!menu) return;
+        const yaAbierto = menu.classList.contains('is-open');
+        cerrarMenusAct();
+        if (!yaAbierto && btnEl) {
+            const rect = btnEl.getBoundingClientRect();
+            menu.style.top = Math.min(window.innerHeight - 340, rect.bottom + 4) + 'px';
+            menu.style.left = Math.max(8, Math.min(window.innerWidth - 395, rect.left)) + 'px';
+            menu.classList.add('is-open');
+            menuAbiertoKey = key;
+        }
+    };
+
+    window.pea2027SelectRadioAct = function (rubro, idx, optIdx) {
+        const opcionesRubro = obtenerOpcionesActividadPorRubro(rubro);
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
+        const opcion = optIdx >= 0 ? opcionesRubro[optIdx] : '';
+        fila.seleccionadas = opcion ? [opcion] : [];
+        fila.actividad = obtenerTextoActividad(fila);
+        estadoActual.actividades[rubro][idx] = fila;
+        const labelEl = document.getElementById(`pea-act-label-${rubro}-${idx}`);
+        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividad o personalizada...';
+        cerrarMenusAct();
+    };
+
+    window.pea2027UpdCustomAct = function (rubro, idx, val) {
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
+        fila.personalizada = val;
+        fila.actividad = obtenerTextoActividad(fila);
+        estadoActual.actividades[rubro][idx] = fila;
+        const labelEl = document.getElementById(`pea-act-label-${rubro}-${idx}`);
+        if (labelEl) labelEl.textContent = fila.actividad || 'Seleccionar actividad o personalizada...';
+    };
+
+    window.pea2027ToggleRespMulti = function (rubro, idx, respIdx, checked) {
+        const catalogo = obtenerOpcionesResponsableMultiPorRubro(rubro);
+        if (!catalogo) return;
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
+        const op = catalogo[respIdx];
+        if (!op) return;
+        const set = new Set(fila.responsablesSel || []);
+        if (checked) set.add(op); else set.delete(op);
+        fila.responsablesSel = ordenarResponsablesConDirectorPrimero(Array.from(set), catalogo);
+        fila.responsable = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
+        estadoActual.actividades[rubro][idx] = fila;
+        const labelEl = document.getElementById(`pea-resp-label-${rubro}-${idx}`);
+        if (labelEl) labelEl.textContent = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
+    };
+
+    window.pea2027UpdCustomRespMulti = function (rubro, idx, val) {
+        const catalogo = obtenerOpcionesResponsableMultiPorRubro(rubro);
+        if (!catalogo) return;
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
+        fila.responsableCustom = val;
+        fila.responsable = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
+        estadoActual.actividades[rubro][idx] = fila;
+        const labelEl = document.getElementById(`pea-resp-label-${rubro}-${idx}`);
+        if (labelEl) labelEl.textContent = obtenerTextoResponsableMulti(fila, catalogo) || 'Director/a';
+    };
+
+    function renderSelectOptions(opciones, valorActual) {
+        return opciones.map(op => `<option value="${esc(op)}" ${op === valorActual ? 'selected' : ''}>${esc(op)}</option>`).join('');
+    }
+
+    window.pea2027RenderActividades = function () {
+        asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
+        asegurarBarraPaginacionActividades();
+        actualizarEncabezadosCostoEstimadoDOM();
+        const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
+        const opcionesRubro = obtenerOpcionesActividadPorRubro(rubro);
+        const catalogoResp = obtenerOpcionesResponsableMultiPorRubro(rubro);
+        const filas = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
+        estadoActual.actividades[rubro] = filas;
+        const tbody = document.getElementById('pea-tbody-actividades');
+        if (!tbody) return;
+
+        const total = filas.reduce((acc, r) => acc + (parseFloat(r.costo || 0) || 0), 0);
+        const totalFilas = filas.length;
+        const tam = tamanoBloqueAct === 'ALL' ? Math.max(1, totalFilas) : tamanoBloqueAct;
+        const totalPaginas = Math.max(1, Math.ceil(totalFilas / tam));
+        if (paginaAct > totalPaginas) paginaAct = totalPaginas;
+        if (paginaAct < 1) paginaAct = 1;
+
+        const inicioIdx = tamanoBloqueAct === 'ALL' ? 0 : (paginaAct - 1) * tam;
+        const finIdx = tamanoBloqueAct === 'ALL' ? totalFilas : Math.min(totalFilas, inicioIdx + tam);
+        const filasVisibles = filas.slice(inicioIdx, finIdx);
+
+        tbody.innerHTML = filasVisibles.map((r, offset) => {
+            const i = inicioIdx + offset;
+            const key = `${rubro}-${i}`;
+            const respKey = `resp-${rubro}-${i}`;
+            const radioName = `pea-act-radio-${rubro}-${i}`;
+            const seleccionadaActual = (r.seleccionadas && r.seleccionadas[0]) || '';
+            const resumen = obtenerTextoActividad(r) || 'Seleccionar actividad o personalizada...';
+            const numeroVisual = filas.length - i;
+
+            const radiosHtml = [
+                ...opcionesRubro.map((op, oi) => {
+                    const chk = seleccionadaActual === op ? 'checked' : '';
+                    return `<label class="pea-act-item">
+                        <input type="radio" name="${radioName}" ${chk} onchange="window.pea2027SelectRadioAct('${rubro}',${i},${oi})">
+                        <span>${esc(op)}</span>
+                    </label>`;
+                }),
+                `<label class="pea-act-item">
+                    <input type="radio" name="${radioName}" ${!seleccionadaActual ? 'checked' : ''} onchange="window.pea2027SelectRadioAct('${rubro}',${i},-1)">
+                    <span><em>Ninguna (solo personalizada)</em></span>
+                </label>`
+            ].join('');
+
+            let responsableCellHtml;
+            if (catalogoResp) {
+                const respResumen = obtenerTextoResponsableMulti(r, catalogoResp) || 'Director/a';
+                const checksHtml = catalogoResp.map((op, ri) => {
+                    const chk = (r.responsablesSel || []).includes(op) ? 'checked' : '';
+                    return `<label class="pea-act-item">
+                        <input type="checkbox" ${chk} onchange="window.pea2027ToggleRespMulti('${rubro}',${i},${ri},this.checked)">
+                        <span>${esc(op)}</span>
+                    </label>`;
+                }).join('');
+                responsableCellHtml = `
+                    <div class="pea-act-picker">
+                        <button type="button" class="pea-act-btn" onclick="event.stopPropagation();window.pea2027ToggleMenuAct('${respKey}',this)">
+                            <span id="pea-resp-label-${key}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(respResumen)}</span>
+                            <span>▾</span>
+                        </button>
+                        <div class="pea-act-menu" id="pea-act-menu-${respKey}" onclick="event.stopPropagation()">
+                            ${checksHtml}
+                            <div class="pea-act-custom-wrap">
+                                <label style="display:block;font-size:0.76rem;font-weight:700;color:#0A2540;margin-bottom:4px;">Responsable personalizado (opcional)</label>
+                                <input type="text" placeholder="Ej. Subdirector académico, Comisión..." value="${esc(r.responsableCustom || '')}" oninput="window.pea2027UpdCustomRespMulti('${rubro}',${i},this.value)">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                responsableCellHtml = `
+                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'responsable',this.value)">
+                        ${renderSelectOptions(OPCIONES_RESPONSABLE, r.responsable)}
+                    </select>
+                `;
+            }
+
+            return `<tr>
+                <td>${numeroVisual}</td>
+                <td>
+                    <div class="pea-act-picker">
+                        <button type="button" class="pea-act-btn" onclick="event.stopPropagation();window.pea2027ToggleMenuAct('${key}',this)">
+                            <span id="pea-act-label-${key}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(resumen)}</span>
+                            <span>▾</span>
+                        </button>
+                        <div class="pea-act-menu" id="pea-act-menu-${key}" onclick="event.stopPropagation()">
+                            ${radiosHtml}
+                            <div class="pea-act-custom-wrap">
+                                <label style="display:block;font-size:0.76rem;font-weight:700;color:#0A2540;margin-bottom:4px;">Actividad personalizada (opcional)</label>
+                                <input type="text" placeholder="Digita una actividad personalizada..." value="${esc(r.personalizada || '')}" oninput="window.pea2027UpdCustomAct('${rubro}',${i},this.value)">
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td>${responsableCellHtml}</td>
+                <td><input type="date" value="${esc(r.inicio)}" onchange="window.pea2027UpdAct('${rubro}',${i},'inicio',this.value)"></td>
+                <td><input type="date" value="${esc(r.fin)}" min="${esc(r.inicio || '')}" onchange="window.pea2027UpdAct('${rubro}',${i},'fin',this.value)"></td>
+                <td>
+                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'recursos',this.value)">
+                        ${renderSelectOptions(OPCIONES_RECURSOS, r.recursos)}
+                    </select>
+                </td>
+                <td><input type="number" step="0.01" value="${r.costo || 0}" onchange="window.pea2027UpdAct('${rubro}',${i},'costo',this.value)"></td>
+                <td>
+                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'fuente',this.value)">
+                        ${renderSelectOptions(OPCIONES_FUENTE_FINANCIAMIENTO, r.fuente)}
+                    </select>
+                </td>
+                <td><button type="button" class="pea2027-btn pea2027-btn-muted" style="padding:4px 8px;" onclick="window.pea2027DelAct('${rubro}',${i})">✕</button></td>
+            </tr>`;
+        }).join('') || `<tr><td colspan="9" style="color:#64748b;">Sin actividades registradas en ${esc(rubro)}.</td></tr>`;
+
+        const totEl = document.getElementById('pea-total-rubro');
+        if (totEl) totEl.textContent = total.toFixed(2);
+
+        const rangeEl = document.getElementById('pea-act-range');
+        const pageInfoEl = document.getElementById('pea-act-page-info');
+        const prevBtn = document.getElementById('pea-act-prev');
+        const nextBtn = document.getElementById('pea-act-next');
+        const sizeSel = document.getElementById('pea-act-block-size');
+
+        if (sizeSel) sizeSel.value = String(tamanoBloqueAct);
+        if (rangeEl) {
+            rangeEl.textContent = totalFilas
+                ? `Mostrando ${inicioIdx + 1}–${finIdx} de ${totalFilas}`
+                : '0 actividades';
+        }
+        if (pageInfoEl) pageInfoEl.textContent = `Pág. ${paginaAct} / ${totalPaginas}`;
+        if (prevBtn) prevBtn.disabled = paginaAct <= 1;
+        if (nextBtn) nextBtn.disabled = paginaAct >= totalPaginas;
+    };
+
+    window.pea2027AgregarActividad = function () {
+        const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
+        const actuales = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
+        const maxOrden = actuales.reduce((max, r) => Math.max(max, typeof r._orden === 'number' ? r._orden : -1), -1);
+        const esMulti = Boolean(obtenerOpcionesResponsableMultiPorRubro(rubro));
+
+        actuales.unshift({
+            _orden: maxOrden + 1,
+            actividad: '',
+            seleccionadas: [],
+            personalizada: '',
+            responsable: 'Director/a',
+            responsablesSel: esMulti ? ['Director/a'] : [],
+            responsableCustom: '',
+            inicio: '', fin: '',
+            recursos: 'Humanos',
+            costo: 0, fuente: 'GOES'
+        });
+        estadoActual.actividades[rubro] = actuales;
+        paginaAct = 1;
+        window.pea2027RenderActividades();
+    };
+
+    window.pea2027UpdAct = function (rubro, idx, campo, val) {
+        const fila = estadoActual.actividades[rubro]?.[idx];
+        if (!fila) return;
+
+        if (campo === 'inicio') {
+            const nuevaInicio = String(val || '').trim();
+            fila.inicio = nuevaInicio;
+            if (esFechaISO(nuevaInicio) && esFechaISO(fila.fin) && nuevaInicio > fila.fin) {
+                fila.fin = nuevaInicio;
+                setStatus(`Fecha de fin ajustada automáticamente a ${formatearFechaCorta(nuevaInicio)} para mantener coherencia con el inicio.`);
+            }
+        } else if (campo === 'fin') {
+            const nuevaFin = String(val || '').trim();
+            if (esFechaISO(fila.inicio) && esFechaISO(nuevaFin) && fila.inicio > nuevaFin) {
+                const msg = `Fecha incongruente: la fecha de fin (${formatearFechaCorta(nuevaFin)}) no puede ser anterior a la de inicio (${formatearFechaCorta(fila.inicio)}).`;
+                setStatus(msg);
+                alert(msg);
+                window.pea2027RenderActividades();
+                return;
+            }
+            fila.fin = nuevaFin;
+        } else if (campo === 'costo') {
+            fila[campo] = parseFloat(val) || 0;
+        } else if (campo === 'responsable') {
+            fila[campo] = normalizarResponsable(val);
+        } else if (campo === 'recursos') {
+            fila[campo] = normalizarRecursos(val);
+        } else if (campo === 'fuente') {
+            fila[campo] = normalizarFuente(val);
+        } else {
+            fila[campo] = val;
+        }
+        window.pea2027RenderActividades();
+    };
+
+    window.pea2027DelAct = function (rubro, idx) {
+        estadoActual.actividades[rubro].splice(idx, 1);
+        window.pea2027RenderActividades();
     };
 
     function recolectarDOM() {
@@ -19180,24 +19405,32 @@ function reproducirShort(idContenedor, idVideo) {
         const firmas = {};
         CARGOS_FIRMA.forEach(c => { firmas[c.key] = v(c.id); });
         const anio = obtenerAnioPEA();
-        const pdfsPrevios = estadoActual.presupuesto?.pdfs || { ingresos: null, compras: null, egresos: null };
+
+        Object.keys(estadoActual.actividades || {}).forEach((rubro) => {
+            estadoActual.actividades[rubro] = (estadoActual.actividades[rubro] || []).map((r, idx) => {
+                const norm = normalizarFilaActividad(r, idx, rubro);
+                norm.actividad = obtenerTextoActividad(norm);
+                return norm;
+            });
+        });
 
         estadoActual.identificacion = {
-            anio, codigo: v('pea-codigo'), institucion: v('pea-institucion'), modalidad: v('pea-modalidad'),
+            anio,
+            codigo: v('pea-codigo'), institucion: v('pea-institucion'), modalidad: v('pea-modalidad'),
             fechaAprobacion: v('pea-fecha-aprobacion'), distrito: DISTRITO_FIJO, municipio: v('pea-municipio'),
             direccion: v('pea-direccion'), paginas: v('pea-paginas'), director: v('pea-director'),
             telefono: v('pea-telefono'), monitor: v('pea-monitor'), firmas
         };
+        estadoActual.marco = {
+            introduccion: normalizarIntroduccion(v('pea-introduccion'), anio),
+            objGeneral: v('pea-obj-general') || OBJ_GENERAL_DEFECTO,
+            objEspecificos: v('pea-obj-especificos') || OBJ_ESPECIFICOS_DEFECTO,
+            metas: normalizarMetas(v('pea-metas'), anio)
+        };
         estadoActual.presupuesto = {
             ingresos: parseFloat(v('pea-ingresos')) || 0,
             egresos: parseFloat(v('pea-egresos')) || 0,
-            planesCompra: v('pea-planes-compra'),
-            plantaResumen: v('pea-planta-resumen'),
-            pdfs: {
-                ingresos: pdfsPrevios.ingresos || null,
-                compras: pdfsPrevios.compras || null,
-                egresos: pdfsPrevios.egresos || null
-            }
+            planesCompra: v('pea-planes-compra'), plantaResumen: v('pea-planta-resumen')
         };
         estadoActual.anexos = {
             otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
@@ -19211,12 +19444,39 @@ function reproducirShort(idContenedor, idVideo) {
         const base = crearEstadoVacio();
         estadoActual = Object.assign(base, data || {});
         estadoActual.actividades = Object.assign(crearActividadesVacias(), (data && data.actividades) || {});
-        estadoActual.presupuesto = Object.assign(
-            { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '', pdfs: { ingresos: null, compras: null, egresos: null } },
-            (data && data.presupuesto) || {}
-        );
-        estadoActual.presupuesto.pdfs = Object.assign({ ingresos: null, compras: null, egresos: null }, estadoActual.presupuesto.pdfs || {});
-        renderizarEstadoPDFsPresupuesto();
+        paginaAct = 1;
+        const id = estadoActual.identificacion;
+        const anioCalculado = extraerAnioPEAdeFecha(id.fechaAprobacion);
+        anioEditadoManualmente = Boolean(id.anio && (!anioCalculado || id.anio !== anioCalculado));
+        const anioActual = id.anio || anioCalculado || calcularAnioSiguientePorDefecto();
+
+        setV('pea-anio', anioActual);
+        setV('pea-codigo', id.codigo); setV('pea-institucion', id.institucion); setV('pea-modalidad', id.modalidad);
+        setV('pea-fecha-aprobacion', id.fechaAprobacion); forzarDistritoFijo(); setV('pea-municipio', id.municipio);
+        setV('pea-direccion', id.direccion); setV('pea-paginas', id.paginas); setV('pea-director', id.director);
+        setV('pea-telefono', id.telefono); setV('pea-monitor', id.monitor);
+
+        const m = estadoActual.marco || {};
+        setV('pea-introduccion', normalizarIntroduccion(m.introduccion, anioActual));
+        setV('pea-obj-general', (m.objGeneral && m.objGeneral.trim()) ? m.objGeneral : OBJ_GENERAL_DEFECTO);
+        setV('pea-obj-especificos', (m.objEspecificos && m.objEspecificos.trim()) ? m.objEspecificos : OBJ_ESPECIFICOS_DEFECTO);
+        setV('pea-metas', normalizarMetas(m.metas, anioActual));
+
+        window.pea2027SyncAnio(anioEditadoManualmente);
+
+        const firmas = id.firmas || {};
+        CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
+
+        const p = estadoActual.presupuesto;
+        setV('pea-ingresos', p.ingresos ?? 0); setV('pea-egresos', p.egresos ?? 0);
+        setV('pea-planes-compra', p.planesCompra); setV('pea-planta-resumen', p.plantaResumen);
+        window.pea2027CalcBalance();
+
+        const a = estadoActual.anexos;
+        setV('pea-otros-ingresos', a.otrosIngresos || 'NO'); setV('pea-fuente-ingresos', a.fuenteIngresos);
+        setV('pea-fecha-nota', a.fechaNota || '27 de diciembre de 2026');
+        document.querySelectorAll('.pea-anexo-chk').forEach(c => { c.checked = (a.checks || []).includes(c.value); });
+
         window.pea2027RenderActividades();
     }
 
@@ -19228,104 +19488,636 @@ function reproducirShort(idContenedor, idVideo) {
         sel.innerHTML = '<option value="">-- Nuevo PEA --</option>' + lista.map(item =>
             `<option value="${esc(item.id)}">PEA ${esc(item.identificacion?.anio || anioDefault)} · ${esc(item.identificacion?.codigo || 'S/C')} — ${esc(item.identificacion?.institucion || 'Sin nombre')}</option>`
         ).join('');
+        if (estadoActual.id) sel.value = estadoActual.id;
     }
 
     window.pea2027Guardar = function () {
         const doc = recolectarDOM();
+        if (!doc.identificacion.institucion) { setStatus('Ingresa un código válido de la BD para autocompletar la Institución Educativa.'); return; }
+        const erroresFechas = validarTodasLasActividades();
+        if (erroresFechas.length) {
+            const msg = `Corrige las fechas incongruentes antes de guardar:\n- ${erroresFechas.join('\n- ')}`;
+            setStatus(msg.replace(/\n/g, ' '));
+            alert(msg);
+            return;
+        }
         const lista = leerLista();
         const idx = lista.findIndex(x => x.id === doc.id);
         if (idx >= 0) lista[idx] = doc; else lista.unshift(doc);
         escribirLista(lista);
         refrescarSelect();
-        setStatus(`PEA ${doc.identificacion.anio} guardado.`);
+        setStatus(`PEA ${doc.identificacion.anio} guardado en el navegador.`);
     };
 
     window.pea2027CargarSeleccion = function () {
         const id = document.getElementById('pea2027-select-guardado')?.value;
-        if (!id) { pintarDOM(crearEstadoVacio()); return; }
+        if (!id) { anioEditadoManualmente = false; pintarDOM(crearEstadoVacio()); setStatus('Nuevo PEA listo.'); return; }
         const found = leerLista().find(x => x.id === id);
-        if (found) { pintarDOM(found); window.pea2027Toggle(true); }
+        if (found) { pintarDOM(found); window.pea2027Toggle(true); setStatus(`PEA ${found.identificacion?.anio || ''} cargado.`); }
     };
 
-    window.pea2027Limpiar = function () {
-        ['ingresos', 'compras', 'egresos'].forEach(k => window.pea2027QuitarPDFPresupuesto(k));
-        pintarDOM(crearEstadoVacio());
-        refrescarSelect();
-        setStatus('Formulario reiniciado.');
-    };
+    window.pea2027Limpiar = function () { anioEditadoManualmente = false; pintarDOM(crearEstadoVacio()); refrescarSelect(); setStatus('Formulario reiniciado.'); };
 
     window.pea2027ExportarJSON = function () {
         const doc = recolectarDOM();
-        descargar(`PEA_${doc.identificacion.anio}.json`, JSON.stringify(doc, null, 2), 'application/json');
+        descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'institucion') + '.json', JSON.stringify(doc, null, 2), 'application/json');
+        setStatus('JSON exportado.');
     };
 
     window.pea2027ExportarActividadesCSV = function () {
         const doc = recolectarDOM();
-        const rows = [['anio_pea', 'rubro', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo', 'fuente']];
+        const rows = [['anio_pea', 'codigo_ce', 'institucion', 'distrito', 'rubro_o_mes', 'no', 'actividad', 'responsable', 'inicio', 'fin', 'recursos', 'costo_estimado', 'fuente_de_financiamiento']];
         Object.keys(doc.actividades || {}).forEach((rubro) => {
-            obtenerActividadesAscendentes(doc.actividades, rubro).forEach((norm, i) => {
-                rows.push([doc.identificacion.anio, rubro, i + 1, obtenerTextoActividad(norm), norm.responsable, norm.inicio, norm.fin, norm.recursos, norm.costo || 0, norm.fuente]);
+            const arrAsc = obtenerActividadesAscendentes(doc.actividades, rubro);
+            arrAsc.forEach((norm, i) => {
+                rows.push([
+                    doc.identificacion.anio, doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
+                    obtenerTextoActividad(norm), norm.responsable, norm.inicio, norm.fin, norm.recursos, norm.costo || 0, norm.fuente
+                ]);
             });
         });
-        descargar(`PEA_${doc.identificacion.anio}_actividades.csv`, rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv;charset=utf-8;');
+        const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        descargar(`PEA_${doc.identificacion.anio}_actividades.csv`, csv, 'text/csv;charset=utf-8;');
+        setStatus('CSV de actividades exportado.');
     };
 
-    window.pea2027RenderActividades = function () {
-        asegurarOpcionesFiltroActividades();
-        const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
-        const filas = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
-        estadoActual.actividades[rubro] = filas;
-        const tbody = document.getElementById('pea-tbody-actividades');
-        if (!tbody) return;
-        const total = filas.reduce((acc, r) => acc + (parseFloat(r.costo || 0) || 0), 0);
-        const totEl = document.getElementById('pea-total-rubro');
-        if (totEl) totEl.textContent = total.toFixed(2);
-    };
+    function renderIntroduccionHTML(texto, anio) {
+        const raw = normalizarIntroduccion(texto, anio);
+        const parrafos = raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        return parrafos.map((p) => {
+            let safe = esc(p)
+                .replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`)
+                .replace(/“+/g, '“')
+                .replace(/”+/g, '”');
+            safe = safe.replace(
+                /(“Mi nueva escuela”)/g,
+                '<em style="font-style:italic;">$1</em>'
+            );
+            return `<p class="intro-p">${safe}</p>`;
+        }).join('');
+    }
+
+    function renderObjetivosEspecificosHTML(texto) {
+        const raw = (texto && texto.trim()) ? texto : OBJ_ESPECIFICOS_DEFECTO;
+        const lineas = raw
+            .split(/\r?\n/)
+            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
+            .filter(Boolean);
+        return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    }
+
+    function renderMetasHTML(texto, anio) {
+        const raw = normalizarMetas(texto, anio);
+        const lineas = raw
+            .split(/\r?\n/)
+            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
+            .filter(Boolean);
+        return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    }
+
+    const COLGROUP_ACTIVIDADES = `<colgroup>
+        <col style="width:38px;"><col><col style="width:116px;"><col style="width:76px;"><col style="width:76px;"><col style="width:114px;"><col style="width:68px;"><col style="width:104px;">
+    </colgroup>`;
+
+    function renderTablaActividadesHTML(filas, opts, rubro) {
+        const cfg = Object.assign({ startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, opts || {});
+        if (!filas || !filas.length) {
+            return `<p class="muted">Sin actividades registradas en este rubro.</p>`;
+        }
+        let total = 0;
+        const rows = filas.map((r, i) => {
+            const norm = normalizarFilaActividad(r, i, rubro);
+            const costo = parseFloat(norm.costo || 0) || 0;
+            total += costo;
+            const actTexto = obtenerTextoActividad(norm) || '—';
+            const numero = cfg.startIndex + i;
+            return `<tr>
+                <td class="center-cell">${numero}</td>
+                <td class="act-cell">${esc(actTexto)}</td>
+                <td class="center-cell">${esc(norm.responsable || '—')}</td>
+                <td class="center-cell">${esc(norm.inicio || '—')}</td>
+                <td class="center-cell">${esc(norm.fin || '—')}</td>
+                <td class="center-cell">${esc(norm.recursos || '—')}</td>
+                <td class="center-cell">$${costo.toFixed(2)}</td>
+                <td class="center-cell">${esc(norm.fuente || '—')}</td>
+            </tr>`;
+        }).join('');
+
+        const totalRow = cfg.mostrarTotalFinal
+            ? `<table class="tbl tbl-landscape tbl-total-final">
+                ${COLGROUP_ACTIVIDADES}
+                <tbody>
+                    <tr>
+                        <td colspan="6" style="text-align:right;font-weight:700;">${esc(cfg.etiquetaTotal)}</td>
+                        <td class="center-cell" style="font-weight:700;">$${total.toFixed(2)}</td>
+                        <td class="center-cell"></td>
+                    </tr>
+                </tbody>
+            </table>`
+            : '';
+
+        return `<table class="tbl tbl-landscape">
+            ${COLGROUP_ACTIVIDADES}
+            <thead>
+                <tr>
+                    <th class="center-cell">No.</th>
+                    <th class="center-cell">Actividad</th>
+                    <th class="center-cell">Responsable</th>
+                    <th class="center-cell">Inicio</th>
+                    <th class="center-cell">Fin</th>
+                    <th class="center-cell">Recursos</th>
+                    <th class="center-cell">Costo Estimado</th>
+                    <th class="center-cell">Fuente de Financiamiento</th>
+                </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+        </table>${totalRow}`;
+    }
+
+    function construirItemsTOC(doc) {
+        const anexosChecks = doc.anexos?.checks || [];
+        const items = [
+            { id: 'sec-intro', titulo: 'Introducción', nivel: 0 },
+            { id: 'sec-objetivos', titulo: 'Objetivos', nivel: 0 },
+            { id: 'sec-obj-general', titulo: 'General', nivel: 1 },
+            { id: 'sec-obj-especificos', titulo: 'Específicos', nivel: 1 },
+            { id: 'sec-metas', titulo: 'Metas', nivel: 0 },
+            { id: 'sec-act-fin', titulo: 'Actividades Financieras', nivel: 0 },
+            { id: 'sec-act-adm', titulo: 'Actividades Administrativas', nivel: 0 },
+            { id: 'sec-act-ped', titulo: 'Actividades Pedagógicas', nivel: 0 },
+            { id: 'sec-pres-ing', titulo: 'Presupuesto – Ingresos', nivel: 0 },
+            { id: 'sec-pres-egr', titulo: 'Presupuesto - Egresos', nivel: 0 },
+            { id: 'sec-plan-compras', titulo: 'Plan de Compras', nivel: 0 },
+            { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Pagos de Salarios | por persona)', nivel: 0 },
+            { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
+            { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
+            { id: 'sec-anexo-nota', titulo: 'Nota por no poseer otros ingresos', nivel: 1 }
+        ];
+        anexosChecks.forEach((chk, i) => {
+            items.push({ id: `sec-anexo-${i}`, titulo: chk, nivel: 1 });
+        });
+        return items;
+    }
+
+    function calcularEspaciadoDinamicoFirmas(id, cantidadFirmas, ajustePxExtra) {
+        const lenInst = (id.institucion || '').length;
+        const lenDir = (id.direccion || '').length;
+        const lineasExtraMeta = (lenInst > 42 ? 1 : 0) + (lenDir > 48 ? 1 : 0);
+
+        const basePadRow = cantidadFirmas <= 3 ? 16 : cantidadFirmas <= 5 ? 11 : cantidadFirmas <= 7 ? 8 : 6;
+        const deltaPorFila = cantidadFirmas > 0 && typeof ajustePxExtra === 'number'
+            ? Math.max(-4, Math.min(12, Math.round(ajustePxExtra / (cantidadFirmas * 2))))
+            : 0;
+
+        const padRow = Math.max(3, basePadRow - lineasExtraMeta * 2 + deltaPorFila);
+        const padFirmaTop = padRow + 4;
+        const sigMarginTop = Math.max(12, 22 - lineasExtraMeta * 4);
+        const lateralPadTop = Math.max(14, 34 - lineasExtraMeta * 6 + Math.max(0, deltaPorFila * 2));
+        const lateralGap = cantidadFirmas <= 4 ? 18 : 12;
+
+        return { padRow, padFirmaTop, sigMarginTop, lateralPadTop, lateralGap };
+    }
+
+    function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas, ajustePxExtra, esWord) {
+        const doc = recolectarDOM();
+        const id = doc.identificacion || {};
+        const anio = esc(id.anio || obtenerAnioPEA());
+        const firmas = id.firmas || {};
+        const linea = (n) => '_'.repeat(n);
+
+        const fechaAprob = id.fechaAprobacion
+            ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })
+            : linea(22);
+
+        const paginasPortada = totalPaginas ? String(totalPaginas) : (id.paginas ? esc(id.paginas) : linea(10));
+
+        const miembrosCompletados = CARGOS_FIRMA
+            .map((c) => ({ cargo: c.cargo, nombre: (firmas[c.key] || '').trim() }))
+            .filter((item) => item.nombre.length > 0);
+
+        const layoutFirmas = calcularEspaciadoDinamicoFirmas(id, miembrosCompletados.length, ajustePxExtra || 0);
+
+        const filasFirmas = miembrosCompletados.length
+            ? miembrosCompletados.map((item, idx) => {
+                const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
+                const padTop = idx === 0 ? layoutFirmas.padRow + 4 : layoutFirmas.padRow;
+                return `
+                    <tr style="page-break-inside:avoid;break-inside:avoid;">
+                        <td style="border:none;border-top:${borderTop};padding:${padTop}px 6px ${layoutFirmas.padRow}px 0;vertical-align:middle;">
+                            <div style="font-size:8.3pt;line-height:1.18;margin-bottom:1px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
+                            <div style="font-size:8.4pt;font-weight:700;color:#111827;line-height:1.15;">${esc(item.cargo)}</div>
+                        </td>
+                        <td style="border:none;border-top:${borderTop};padding:${layoutFirmas.padFirmaTop}px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.4pt;">
+                            F: <span style="display:inline-block;width:118px;border-bottom:1px solid #111827;">&nbsp;</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('')
+            : `<tr><td style="border:none;padding:34px 8px;text-align:center;color:#6b7280;font-size:9pt;">Sin miembros registrados para autorización.</td></tr>`;
+
+        const tocItems = construirItemsTOC(doc);
+        const tocRows = tocItems.map((it) => {
+            const pNum = paginasMap && paginasMap[it.id] ? paginasMap[it.id] : '—';
+            const padLeft = it.nivel ? '22px' : '0px';
+            const weight = it.nivel ? '400' : '600';
+            return `<tr class="toc-row">
+                <td class="toc-title" style="padding-left:${padLeft};font-weight:${weight};">${esc(it.titulo)}</td>
+                <td class="toc-dots"></td>
+                <td class="toc-page" data-toc-id="${esc(it.id)}">${esc(pNum)}</td>
+            </tr>`;
+        }).join('');
+
+        const actFin = obtenerActividadesAscendentes(doc.actividades, 'FINANCIERA');
+        const actAdm = obtenerActividadesAscendentes(doc.actividades, 'ADMINISTRATIVA');
+
+        let totalPed = 0;
+        const actPedBloques = MESES_PEDAGOGICOS.map((mes) => {
+            const filas = obtenerActividadesAscendentes(doc.actividades, mes);
+            filas.forEach((norm) => {
+                totalPed += parseFloat(norm.costo || 0) || 0;
+            });
+            return `<h3 class="sub-h">${esc(mes)}</h3>${renderTablaActividadesHTML(filas, { startIndex: 1, mostrarTotalFinal: false }, mes)}`;
+        }).join('');
+
+        const totalPedFinal = `<table class="tbl tbl-landscape tbl-total-final">
+            ${COLGROUP_ACTIVIDADES}
+            <tbody>
+                <tr>
+                    <td colspan="6" style="text-align:right;font-weight:700;">Total actividades pedagógicas</td>
+                    <td class="center-cell" style="font-weight:700;">$${totalPed.toFixed(2)}</td>
+                    <td class="center-cell"></td>
+                </tr>
+            </tbody>
+        </table>`;
+
+        const saldo = ((parseFloat(doc.presupuesto?.ingresos) || 0) - (parseFloat(doc.presupuesto?.egresos) || 0)).toFixed(2);
+        const checks = doc.anexos?.checks || [];
+        const anexosHtml = checks.length
+            ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
+            : `<p class="muted">Sin anexos marcados.</p>`;
+
+        const wordSectionOpen = esWord ? `<div class="WordSectionLandscape">` : '';
+        const wordSectionClose = esWord ? `</div>` : '';
+
+        return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PEA ${anio} — ${esc(id.institucion || id.codigo || 'Documento')}</title>
+<style>
+  @page { size: letter portrait; margin: 1in 0.75in 1in 0.75in; }
+  @page portada { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: none; } }
+  @page toc { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: none; } }
+  @page content { size: letter portrait; margin: 1in 0.75in 1in 0.75in; @bottom-right { content: counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #374151; } }
+  @page landscape { size: letter landscape; margin: 0.65in 0.55in 0.65in 0.55in; @bottom-right { content: counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #374151; } }
+  div.WordSectionLandscape { page: WordSectionLandscape; }
+  @page WordSectionLandscape { size: 11in 8.5in; mso-page-orientation: landscape; margin: 0.65in 0.55in 0.65in 0.55in; }
+  body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12pt; line-height: 1.5; counter-reset: page 1; }
+  .page-portada { page: portada; }
+  .page-toc { page: toc; page-break-before: always; break-before: page; counter-reset: page 2; }
+  .page-content { page: content; }
+  .page-landscape { page: landscape; page-break-before: always; break-before: page; }
+  .page-break { page-break-before: always; break-before: page; }
+  .hdr { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
+  .hdr td { border: 1.5px solid #111827; padding: 5px 8px; vertical-align: middle; }
+  .logo-cell { width: 32%; text-align: center; padding: 4px 6px !important; }
+  .logo-img { max-width: 100%; max-height: 68px; width: auto; height: auto; display: block; margin: 0 auto; object-fit: contain; }
+  .title { text-align: center; font-size: 14pt; font-weight: 800; line-height: 1.1; }
+  .meta { text-align: center; margin-top: 10px; padding-bottom: 4px; line-height: 1.32; page-break-inside: avoid; break-inside: avoid; }
+  .meta .inst { font-size: 12pt; font-weight: 700; margin-top: 2px; }
+  .meta .row { font-size: 10.2pt; margin-top: 4px; }
+  .sig { width: 100%; border-collapse: collapse; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
+  .sig th { border: 1.5px solid #111827; padding: 5px 6px; font-size: 9pt; background: #f9fafb; }
+  .sig > tbody > tr > td { border: 1.5px solid #111827; vertical-align: top; }
+  .sig-inner { width: 100%; border-collapse: collapse; }
+  .center { text-align: center; }
+  .firma-linea { display: inline-block; width: 112px; border-bottom: 1px solid #111827; height: 12px; }
+  .toc-h1 { color: #2b547e; font-size: 16pt; font-weight: 700; margin: 0 0 14px; text-align: left; }
+  .toc-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+  .toc-row td { padding: 4px 0; vertical-align: baseline; }
+  .toc-title { white-space: nowrap; padding-right: 6px; color: #111827; }
+  .toc-dots { width: 100%; border-bottom: 1px dotted #64748b; height: 0.7em; }
+  .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
+  .toc-note { margin-top: 14px; font-size: 9.5pt; color: #64748b; }
+  .apa-h1 { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #111827; border-bottom: 1px solid #64748b; padding-bottom: 6pt; margin: 0 0 12pt 0; page-break-after: avoid; break-after: avoid; }
+  .apa-h2 { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #111827; margin: 14pt 0 6pt 0; page-break-after: avoid; break-after: avoid; }
+  .apa-p { font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5; text-indent: 0.5in; text-align: justify; margin: 0 0 12pt 0; color: #111827; }
+  .apa-list { font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5; margin: 0 0 12pt 0; padding-left: 0.85in; text-align: justify; color: #111827; }
+  .apa-list li { margin-bottom: 8pt; }
+  .intro-section { min-height: 8.6in; display: flex; flex-direction: column; justify-content: space-between; }
+  .intro-body { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; }
+  .intro-p { font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5; margin: 6pt 0 6pt 0; padding: 4pt 0; text-indent: 0.5in; text-align: justify; color: #111827; page-break-inside: avoid; break-inside: avoid; }
+  .sec-h2 { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #0A2540; border-bottom: 1.5px solid #0A2540; padding-bottom: 3pt; margin: 18pt 0 8pt; page-break-after: avoid; break-after: avoid; }
+  .sub-h { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #1e293b; margin: 12pt 0 6pt; page-break-after: avoid; break-after: avoid; }
+  .sec-block { page-break-inside: avoid; break-inside: avoid; }
+  .p-text { white-space: pre-wrap; line-height: 1.5; font-size: 12pt; margin: 0 0 12pt; }
+  .muted { color: #64748b; font-style: italic; font-size: 11pt; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-bottom: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: middle; }
+  .tbl th {
+    background: #dce3ec;
+    color: #0A2540;
+    font-weight: 700;
+    border-color: #94a3b8;
+    box-shadow: inset 0 -1px 0 #94a3b8;
+    word-break: normal;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  .tbl td {
+    background: #ffffff;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .tbl-total-final td {
+    background: #eef2f6;
+  }
+  .tbl-landscape { table-layout: fixed; }
+  .tbl-landscape th, .tbl-landscape td { text-align: center; }
+  .tbl-landscape td.act-cell { text-align: left; }
+  .tbl-total-final { margin-top: -12px; page-break-inside: avoid; break-inside: avoid; }
+  .tbl td.center-cell, .tbl th.center-cell { text-align: center; }
+  .tbl td.num, .tbl th.num { text-align: right; }
+</style>
+</head>
+<body>
+  <section id="sec-portada" class="page-portada">
+    <table class="hdr">
+      <tr>
+        <td rowspan="2" class="logo-cell">
+          <img src="${esc(LOGO_MINEDUCYT_SRC)}" width="210" height="64" referrerpolicy="no-referrer" alt="Gobierno de El Salvador - Ministerio de Educación, Ciencia y Tecnología" class="logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <span style="display:none;font-weight:700;font-size:8pt;line-height:1.2;">GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA</span>
+        </td>
+        <td rowspan="2" style="width:33%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
+        <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
+      </tr>
+      <tr>
+        <td style="font-size:9pt;">Páginas: ${paginasPortada}</td>
+      </tr>
+    </table>
+    <div class="meta">
+      <div style="font-size:10.2pt;">Institución Educativa:</div>
+      <div class="inst">${id.institucion ? esc(id.institucion) : linea(42)}</div>
+      <div class="row"><strong>Modalidad</strong><br><strong>${esc(id.modalidad || 'CDE')}</strong></div>
+      <div class="row">Código: <strong>${id.codigo ? esc(id.codigo) : linea(10)}</strong></div>
+      <div class="row">Dirección: ${id.direccion ? esc(id.direccion) : linea(42)}</div>
+      <div class="row">Distrito: ${esc(DISTRITO_FIJO)} &nbsp;&nbsp;&nbsp;&nbsp; Municipio: ${id.municipio ? esc(id.municipio) : linea(22)}</div>
+    </div>
+    <table class="sig" style="margin-top:${layoutFirmas.sigMarginTop}px;">
+      <thead>
+        <tr>
+          <th style="width:21%;">Presentó</th>
+          <th style="width:58%;">Miembros de la modalidad que autorizan.</th>
+          <th style="width:21%;">VoBo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center" style="font-size:8.6pt;line-height:1.38;padding:${layoutFirmas.lateralPadTop}px 8px 14px 8px;">
+            <div style="margin-bottom:${layoutFirmas.lateralGap}px;">F. <span class="firma-linea"></span></div>
+            <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
+            Director/a<br>Centro Escolar<br>
+            <div style="margin-top:${layoutFirmas.lateralGap}px;">Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong></div>
+            <div style="margin-top:${layoutFirmas.lateralGap + 10}px;">Sello</div>
+          </td>
+          <td style="padding:10px 8px;">
+            <table class="sig-inner">${filasFirmas}</table>
+          </td>
+          <td class="center" style="font-size:8.6pt;line-height:1.38;padding:${layoutFirmas.lateralPadTop}px 8px 14px 8px;">
+            <div style="margin-bottom:${layoutFirmas.lateralGap}px;">F. <span class="firma-linea"></span></div>
+            <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
+            Monitor Educativo<br>
+            <div style="margin-top:${layoutFirmas.lateralGap}px;">Teléfono:<br><strong>72489381</strong></div>
+            <div style="margin-top:${layoutFirmas.lateralGap + 10}px;">Sello</div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-toc" class="page-toc">
+    <h1 class="toc-h1">Tabla de contenido</h1>
+    <table class="toc-table">${tocRows}</table>
+    <p class="toc-note">Numeración calculada según el contenido registrado. Si abres el archivo en Word, puedes actualizar campos si realizas ediciones manuales.</p>
+  </section>
+
+  <section id="sec-intro" class="page-break page-content intro-section">
+    <div><h2 class="apa-h1">Introducción</h2></div>
+    <div class="intro-body">${renderIntroduccionHTML(doc.marco?.introduccion, anio)}</div>
+  </section>
+
+  <section id="sec-objetivos" class="page-break page-content">
+    <h2 class="apa-h1">Objetivos</h2>
+    <div id="sec-obj-general" class="sec-block">
+      <h3 class="apa-h2">General</h3>
+      <p class="apa-p">${esc(doc.marco?.objGeneral || OBJ_GENERAL_DEFECTO)}</p>
+    </div>
+    <div id="sec-obj-especificos" class="sec-block">
+      <h3 class="apa-h2">Específicos</h3>
+      ${renderObjetivosEspecificosHTML(doc.marco?.objEspecificos)}
+    </div>
+  </section>
+
+  <section id="sec-metas" class="page-break page-content">
+    <h2 class="apa-h1">Metas</h2>
+    ${renderMetasHTML(doc.marco?.metas, anio)}
+  </section>
+
+  ${wordSectionOpen}
+  <section id="sec-act-fin" class="page-landscape">
+    <h2 class="sec-h2">Actividades Financieras</h2>
+    ${renderTablaActividadesHTML(actFin, { startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, 'FINANCIERA')}
+  </section>
+
+  <section id="sec-act-adm" class="page-break page-landscape">
+    <h2 class="sec-h2">Actividades Administrativas</h2>
+    ${renderTablaActividadesHTML(actAdm, { startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, 'ADMINISTRATIVA')}
+  </section>
+
+  <section id="sec-act-ped" class="page-break page-landscape">
+    <h2 class="sec-h2">Actividades Pedagógicas</h2>
+    ${actPedBloques}
+    ${totalPedFinal}
+  </section>
+  ${wordSectionClose}
+
+  <section id="sec-presupuesto" class="page-break page-content">
+    <div id="sec-pres-ing">
+      <h2 class="sec-h2">Presupuesto – Ingresos</h2>
+      <p class="p-text">Total ingresos presupuestados: <strong>$${(parseFloat(doc.presupuesto?.ingresos) || 0).toFixed(2)}</strong></p>
+    </div>
+    <div id="sec-pres-egr">
+      <h2 class="sec-h2">Presupuesto - Egresos</h2>
+      <p class="p-text">Total egresos presupuestados: <strong>$${(parseFloat(doc.presupuesto?.egresos) || 0).toFixed(2)}</strong></p>
+      <p class="p-text">Saldo / Diferencia: <strong>$${saldo}</strong></p>
+    </div>
+    <div id="sec-plan-compras">
+      <h2 class="sec-h2">Plan de Compras</h2>
+      <p class="p-text">${esc(doc.presupuesto?.planesCompra || 'Sin planes de compra registrados.')}</p>
+    </div>
+    <div id="sec-plan-inversion">
+      <h2 class="sec-h2">Plan de inversión (Pagos de Salarios | por persona)</h2>
+      <p class="p-text">Rubro de remuneraciones y plan de inversión institucional según presupuesto vigente.</p>
+    </div>
+    <div id="sec-organizacion">
+      <h2 class="sec-h2">Organización, Planta Docente, Horarios y Matrícula</h2>
+      <p class="p-text">${esc(doc.presupuesto?.plantaResumen || 'Sin resumen de organización o matrícula registrado.')}</p>
+    </div>
+  </section>
+
+  <section id="sec-anexos" class="page-break page-content">
+    <h2 class="sec-h2">Anexos</h2>
+    <div id="sec-anexo-nota" class="sec-block">
+      <h3 class="sub-h">Nota por no poseer otros ingresos</h3>
+      <p class="p-text">Estado: <strong>${esc(doc.anexos?.otrosIngresos || 'NO')}</strong>${doc.anexos?.fuenteIngresos ? ` — Fuente: ${esc(doc.anexos.fuenteIngresos)}` : ''} (Fecha: ${esc(doc.anexos?.fechaNota || '')}).</p>
+    </div>
+    ${anexosHtml}
+  </section>
+</body>
+</html>`;
+    }
+
+    function calcularPaginacionEnIframe(htmlSinNumeros) {
+        return new Promise((resolve) => {
+            const iframe = document.createElement('iframe');
+            iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:8.5in;height:11in;border:0;visibility:hidden;';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentDocument || iframe.contentWindow.document;
+            doc.open();
+            doc.write(htmlSinNumeros);
+            doc.close();
+
+            const medir = () => {
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        const pxPorIn = 96;
+                        const altoUtilPx = (11 - 2) * pxPorIn;
+
+                        const portadaEl = doc.getElementById('sec-portada');
+                        const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
+                        const ajustePxExtra = altoUtilPx - portadaHeight;
+
+                        const bodyRect = doc.body.getBoundingClientRect();
+                        const bodyHeight = doc.body.scrollHeight || altoUtilPx;
+                        const totalPaginas = Math.max(3, Math.ceil(bodyHeight / altoUtilPx));
+
+                        const mapa = {};
+                        const items = construirItemsTOC(recolectarDOM());
+                        const secOrden = [
+                            'sec-intro', 'sec-objetivos', 'sec-metas',
+                            'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
+                            'sec-presupuesto', 'sec-anexos'
+                        ];
+                        const paginaPorSeccion = {};
+                        let cursorPag = 3;
+                        secOrden.forEach((secId) => {
+                            const el = doc.getElementById(secId);
+                            if (!el) return;
+                            const esLand = el.classList.contains('page-landscape');
+                            const altoRef = esLand ? (8.5 - 1.3) * pxPorIn : altoUtilPx;
+                            const h = el.getBoundingClientRect().height || altoRef;
+                            paginaPorSeccion[secId] = cursorPag;
+                            cursorPag += Math.max(1, Math.ceil(h / altoRef));
+                        });
+
+                        items.forEach((it) => {
+                            if (paginaPorSeccion[it.id]) {
+                                mapa[it.id] = paginaPorSeccion[it.id];
+                                return;
+                            }
+                            const el = doc.getElementById(it.id);
+                            if (!el) return;
+                            const parentSec = el.closest('section[id]');
+                            const baseSec = parentSec ? (paginaPorSeccion[parentSec.id] || 3) : 3;
+                            const altoRef = parentSec?.classList.contains('page-landscape') ? (8.5 - 1.3) * pxPorIn : altoUtilPx;
+                            const topRel = el.getBoundingClientRect().top - (parentSec ? parentSec.getBoundingClientRect().top : bodyRect.top);
+                            mapa[it.id] = baseSec + Math.max(0, Math.floor(topRel / altoRef));
+                        });
+
+                        if (iframe.parentNode) document.body.removeChild(iframe);
+                        resolve({ mapa, totalPaginas: Math.max(totalPaginas, cursorPag - 1), ajustePxExtra });
+                    }, 160);
+                });
+            };
+
+            const img = doc.querySelector('.logo-img');
+            if (img && !img.complete) {
+                img.addEventListener('load', medir, { once: true });
+                img.addEventListener('error', medir, { once: true });
+                setTimeout(medir, 1200);
+            } else {
+                medir();
+            }
+        });
+    }
 
     window.pea2027ImprimirPDF = async function () {
-        const doc = recolectarDOM();
-        const hayAnexos = PDF_SLOTS_PRESUPUESTO.some(s => Boolean(doc.presupuesto?.pdfs?.[s.key] || pdfMemoryCache[s.key]));
         const w = window.open('', '_blank', 'width=960,height=720');
-        if (w) {
-            const bannerAnexos = hayAnexos
-                ? `<div style="position:sticky;top:0;z-index:999;background:#0A2540;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:Arial,sans-serif;font-size:13px;">
-                     <span>Anexos PDF de Presupuesto listos para unir tras Actividades Pedagógicas (1. Ingresos [H], 2. Plan de Compras [V], 3. Egresos [H]).</span>
-                     <button onclick="window.opener && window.opener.pea2027DescargarPDFConsolidado && window.opener.pea2027DescargarPDFConsolidado()" style="background:#16a34a;color:#fff;border:0;padding:7px 12px;border-radius:6px;font-weight:700;cursor:pointer;">Descargar PDF Consolidado</button>
-                   </div>`
-                : '';
-            w.document.open();
-            w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>PEA ${esc(doc.identificacion.anio)}</title></head><body>${bannerAnexos}<p style="font-family:Arial,sans-serif;padding:24px;">Vista de impresión PEA ${esc(doc.identificacion.anio)} — ${esc(doc.identificacion.institucion || '')}.</p></body></html>`);
-            w.document.close();
-            w.focus();
-            setTimeout(() => w.print(), 200);
-        }
-        // Si hay PDFs adjuntos, también generamos y descargamos el PDF consolidado con las 3 hojas en su orden y orientación
-        if (hayAnexos) {
-            await window.pea2027DescargarPDFConsolidado();
+        if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
+
+        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false);
+        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
+        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, false);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
+        const htmlFinal = pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, false);
+
+        w.document.open();
+        w.document.write(htmlFinal);
+        w.document.close();
+        w.focus();
+
+        const dispararPrint = () => setTimeout(() => w.print(), 150);
+        const img = w.document.querySelector('.logo-img');
+        if (img && !img.complete) {
+            img.addEventListener('load', dispararPrint, { once: true });
+            img.addEventListener('error', dispararPrint, { once: true });
+            setTimeout(dispararPrint, 2000);
+        } else {
+            dispararPrint();
         }
     };
 
-    window.pea2027ImprimirWord = function () {
+    window.pea2027ImprimirWord = async function () {
         const doc = recolectarDOM();
-        descargar(`PEA_${doc.identificacion.anio}.doc`, `<html><body><h1>PEA ${esc(doc.identificacion.anio)}</h1></body></html>`, 'application/msword;charset=utf-8');
+        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, true);
+        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
+        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, true);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
+        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, true);
+        descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', htmlFinal, 'application/msword;charset=utf-8');
+        setStatus('Documento de Word con actividades en horizontal y Tabla de contenido actualizada generado.');
     };
 
     function descargar(nombre, contenido, mime) {
-        const blob = (contenido instanceof Blob) ? contenido : new Blob([contenido], { type: mime });
+        const blob = new Blob([contenido], { type: mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = nombre; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        URL.revokeObjectURL(url);
     }
     function v(id) { return document.getElementById(id)?.value?.trim() ?? ''; }
+    function setV(id, val) { const el = document.getElementById(id); if (el) el.value = val ?? ''; }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     function inicializarModuloPEA() {
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
         asegurarCampoAnio();
+        asegurarBarraPaginacionActividades();
+        actualizarEncabezadosCostoEstimadoDOM();
+        poblarDatalistCodigos();
         pintarDOM(crearEstadoVacio());
         refrescarSelect();
+    }
+
+    document.addEventListener('click', () => {
+        if (menuAbiertoKey) cerrarMenusAct();
+    });
+
+    if (document.getElementById('pea-mes-filtro')) {
+        asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
     }
 
     if (document.readyState === 'loading') {
