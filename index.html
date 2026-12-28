@@ -18384,10 +18384,46 @@ function reproducirShort(idContenedor, idVideo) {
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
+    const IDB_NAME = 'portal_distrital_pea_pdf_db_v1';
+    const IDB_STORE = 'presupuesto_pdfs';
+    const PDF_LIB_CDN = 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
     const DISTRITO_FIJO = 'San Juan Opico';
     const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
     const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
     const TEXTO_INTRO_CORTO_RE = /^Planificación anual operativa/i;
+
+    const TIPOS_PDF_PRESUPUESTO = {
+        ingresos: {
+            slot: 'ingresos',
+            titulo: 'Presupuesto de Ingresos',
+            orientacion: 'landscape',
+            etiquetaOrientacion: 'Horizontal',
+            inputId: 'pea-pdf-ingresos',
+            metaId: 'pea-pdf-meta-ingresos',
+            verId: 'pea-pdf-ver-ingresos',
+            quitarId: 'pea-pdf-quitar-ingresos'
+        },
+        compras: {
+            slot: 'compras',
+            titulo: 'Plan de Compras',
+            orientacion: 'portrait',
+            etiquetaOrientacion: 'Vertical',
+            inputId: 'pea-pdf-compras',
+            metaId: 'pea-pdf-meta-compras',
+            verId: 'pea-pdf-ver-compras',
+            quitarId: 'pea-pdf-quitar-compras'
+        },
+        egresos: {
+            slot: 'egresos',
+            titulo: 'Presupuesto de Egresos',
+            orientacion: 'landscape',
+            etiquetaOrientacion: 'Horizontal',
+            inputId: 'pea-pdf-egresos',
+            metaId: 'pea-pdf-meta-egresos',
+            verId: 'pea-pdf-ver-egresos',
+            quitarId: 'pea-pdf-quitar-egresos'
+        }
+    };
 
     const OPCIONES_ACTIVIDAD_FINANCIERA = [
         'Pago de Salarios a Personal Administrativo contratado por el O.A.E',
@@ -18667,6 +18703,289 @@ function reproducirShort(idContenedor, idVideo) {
     let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
     let paginaAct = 1;
     let sincronizandoSelectFiltro = false;
+    const pdfCacheMemoria = {}; // clave: `${docId}::${slot}` -> { name, size, type, updatedAt, bytes }
+    const pdfUrlsActivos = {};
+
+    function abrirDBPDF() {
+        return new Promise((resolve, reject) => {
+            if (!('indexedDB' in window)) {
+                reject(new Error('IndexedDB no disponible en este navegador.'));
+                return;
+            }
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(IDB_STORE)) {
+                    db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('No se pudo abrir IndexedDB.'));
+        });
+    }
+
+    function clavePDF(docId, slot) {
+        return `${docId || 'borrador_actual'}::${slot}`;
+    }
+
+    async function guardarPDFEnDB(docId, slot, archivoInfo) {
+        const key = clavePDF(docId, slot);
+        pdfCacheMemoria[key] = archivoInfo;
+        try {
+            const db = await abrirDBPDF();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(Object.assign({ key }, archivoInfo));
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+        } catch (e) {}
+    }
+
+    async function leerPDFDeDB(docId, slot) {
+        const key = clavePDF(docId, slot);
+        if (pdfCacheMemoria[key]) return pdfCacheMemoria[key];
+        try {
+            const db = await abrirDBPDF();
+            const registro = await new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).get(key);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+            db.close();
+            if (registro) {
+                pdfCacheMemoria[key] = registro;
+                return registro;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    async function borrarPDFDeDB(docId, slot) {
+        const key = clavePDF(docId, slot);
+        delete pdfCacheMemoria[key];
+        if (pdfUrlsActivos[key]) {
+            URL.revokeObjectURL(pdfUrlsActivos[key]);
+            delete pdfUrlsActivos[key];
+        }
+        try {
+            const db = await abrirDBPDF();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).delete(key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+        } catch (e) {}
+    }
+
+    function formatearTamanoBytes(bytes) {
+        const n = Number(bytes || 0);
+        if (!n) return '0 KB';
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function crearAdjuntosVacios() {
+        return { ingresos: null, compras: null, egresos: null };
+    }
+
+    async function refrescarUIAdjuntosPDF() {
+        const docId = estadoActual.id || 'borrador_actual';
+        const adj = estadoActual.presupuesto?.adjuntosPDF || crearAdjuntosVacios();
+
+        for (const slot of Object.keys(TIPOS_PDF_PRESUPUESTO)) {
+            const cfg = TIPOS_PDF_PRESUPUESTO[slot];
+            const metaEl = document.getElementById(cfg.metaId);
+            const verBtn = document.getElementById(cfg.verId);
+            const quitarBtn = document.getElementById(cfg.quitarId);
+            const inputEl = document.getElementById(cfg.inputId);
+
+            const meta = adj[slot] || null;
+            const registro = meta ? await leerPDFDeDB(docId, slot) : null;
+
+            if (meta && registro && registro.bytes) {
+                if (metaEl) metaEl.textContent = `${meta.name} (${formatearTamanoBytes(meta.size)}) · Listo para unir (${cfg.etiquetaOrientacion})`;
+                if (verBtn) verBtn.disabled = false;
+                if (quitarBtn) quitarBtn.disabled = false;
+            } else if (meta) {
+                if (metaEl) metaEl.textContent = `${meta.name} (${formatearTamanoBytes(meta.size)}) · Adjunta el PDF nuevamente para unirlo.`;
+                if (verBtn) verBtn.disabled = true;
+                if (quitarBtn) quitarBtn.disabled = false;
+            } else {
+                if (metaEl) metaEl.textContent = 'Sin archivo PDF adjunto.';
+                if (verBtn) verBtn.disabled = true;
+                if (quitarBtn) quitarBtn.disabled = true;
+                if (inputEl) inputEl.value = '';
+            }
+        }
+    }
+
+    window.pea2027AdjuntarPDFPresupuesto = async function (slot, inputEl) {
+        const cfg = TIPOS_PDF_PRESUPUESTO[slot];
+        const file = inputEl?.files?.[0];
+        if (!cfg || !file) return;
+
+        const esPDF = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (!esPDF) {
+            const msg = `El archivo seleccionado para "${cfg.titulo}" debe estar en formato PDF.`;
+            setStatus(msg);
+            alert(msg);
+            inputEl.value = '';
+            return;
+        }
+
+        const bytes = await file.arrayBuffer();
+        const docId = estadoActual.id || 'borrador_actual';
+        const info = {
+            name: file.name,
+            size: file.size,
+            type: 'application/pdf',
+            orientacion: cfg.orientacion,
+            updatedAt: new Date().toISOString(),
+            bytes
+        };
+
+        await guardarPDFEnDB(docId, slot, info);
+        estadoActual.presupuesto = estadoActual.presupuesto || {};
+        estadoActual.presupuesto.adjuntosPDF = Object.assign(
+            crearAdjuntosVacios(),
+            estadoActual.presupuesto.adjuntosPDF || {},
+            {
+                [slot]: {
+                    name: info.name,
+                    size: info.size,
+                    type: info.type,
+                    orientacion: info.orientacion,
+                    updatedAt: info.updatedAt
+                }
+            }
+        );
+
+        await refrescarUIAdjuntosPDF();
+        setStatus(`Adjuntado "${cfg.titulo}": ${file.name} (${cfg.etiquetaOrientacion}).`);
+    };
+
+    window.pea2027VerPDFPresupuesto = async function (slot) {
+        const cfg = TIPOS_PDF_PRESUPUESTO[slot];
+        if (!cfg) return;
+        const docId = estadoActual.id || 'borrador_actual';
+        const registro = await leerPDFDeDB(docId, slot);
+        if (!registro || !registro.bytes) {
+            setStatus(`No hay binario PDF disponible para "${cfg.titulo}".`);
+            return;
+        }
+        const key = clavePDF(docId, slot);
+        if (pdfUrlsActivos[key]) URL.revokeObjectURL(pdfUrlsActivos[key]);
+        const blob = new Blob([registro.bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        pdfUrlsActivos[key] = url;
+        window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    window.pea2027QuitarPDFPresupuesto = async function (slot) {
+        const cfg = TIPOS_PDF_PRESUPUESTO[slot];
+        if (!cfg) return;
+        const docId = estadoActual.id || 'borrador_actual';
+        await borrarPDFDeDB(docId, slot);
+        estadoActual.presupuesto = estadoActual.presupuesto || {};
+        estadoActual.presupuesto.adjuntosPDF = Object.assign(
+            crearAdjuntosVacios(),
+            estadoActual.presupuesto.adjuntosPDF || {},
+            { [slot]: null }
+        );
+        await refrescarUIAdjuntosPDF();
+        setStatus(`Se quitó el adjunto de "${cfg.titulo}".`);
+    };
+
+    async function cargarPdfLib() {
+        if (window.PDFLib && window.PDFLib.PDFDocument) return window.PDFLib;
+        await new Promise((resolve, reject) => {
+            const existing = document.querySelector('script[data-pea-pdflib="1"]');
+            if (existing) {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', () => reject(new Error('No se pudo cargar pdf-lib.')), { once: true });
+                return;
+            }
+            const s = document.createElement('script');
+            s.src = PDF_LIB_CDN;
+            s.async = true;
+            s.dataset.peaPdflib = '1';
+            s.onload = () => resolve();
+            s.onerror = () => reject(new Error('No se pudo cargar pdf-lib desde CDN.'));
+            document.head.appendChild(s);
+        });
+        return window.PDFLib;
+    }
+
+    function normalizarRotacionPagina(page, orientacionDeseada) {
+        const { width, height } = page.getSize();
+        const esHorizontalActual = width > height;
+        const rotActual = page.getRotation().angle || 0;
+
+        if (orientacionDeseada === 'landscape' && !esHorizontalActual) {
+            page.setRotation(window.PDFLib.degrees((rotActual + 90) % 360));
+        } else if (orientacionDeseada === 'portrait' && esHorizontalActual) {
+            page.setRotation(window.PDFLib.degrees((rotActual + 90) % 360));
+        }
+    }
+
+    window.pea2027FusionarPDFPresupuesto = async function (pdfBaseBytes) {
+        const doc = recolectarDOM();
+        const docId = doc.id || 'borrador_actual';
+        const ordenSlots = ['ingresos', 'compras', 'egresos'];
+        const anexosDisponibles = [];
+
+        for (const slot of ordenSlots) {
+            const cfg = TIPOS_PDF_PRESUPUESTO[slot];
+            const registro = await leerPDFDeDB(docId, slot);
+            if (registro && registro.bytes) {
+                anexosDisponibles.push({ cfg, registro });
+            }
+        }
+
+        if (!pdfBaseBytes) {
+            setStatus('No se recibió el PDF base del PEA para fusionar.');
+            return null;
+        }
+
+        if (!anexosDisponibles.length) {
+            return pdfBaseBytes;
+        }
+
+        const { PDFDocument } = await cargarPdfLib();
+        const baseDoc = await PDFDocument.load(pdfBaseBytes);
+        const mergedDoc = await PDFDocument.create();
+
+        // Copia todas las páginas base; si deseas insertar justo después de Actividades Pedagógicas
+        // cuando el PDF base contenga marcadores o páginas exactas, aquí se mantiene el orden base + anexos.
+        const basePages = await mergedDoc.copyPages(baseDoc, baseDoc.getPageIndices());
+        basePages.forEach((p) => mergedDoc.addPage(p));
+
+        for (const item of anexosDisponibles) {
+            const anexoDoc = await PDFDocument.load(item.registro.bytes);
+            const copied = await mergedDoc.copyPages(anexoDoc, anexoDoc.getPageIndices());
+            copied.forEach((p) => {
+                normalizarRotacionPagina(p, item.cfg.orientacion);
+                mergedDoc.addPage(p);
+            });
+        }
+
+        const finalBytes = await mergedDoc.save();
+        const nombreArchivo = `PEA_${doc.identificacion.anio}_${doc.identificacion.codigo || 'documento'}_CON_PRESUPUESTO.pdf`;
+        const blob = new Blob([finalBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nombreArchivo;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setStatus(`PDF fusionado generado (${anexosDisponibles.length} anexo(s) de presupuesto).`);
+        return finalBytes;
+    };
 
     function calcularAnioSiguientePorDefecto() {
         return String(new Date().getFullYear() + 1);
@@ -18733,7 +19052,13 @@ function reproducirShort(idContenedor, idVideo) {
                 metas: construirMetasPorDefecto(anioDefault)
             },
             actividades: crearActividadesVacias(),
-            presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '' },
+            presupuesto: {
+                ingresos: 0,
+                egresos: 0,
+                planesCompra: '',
+                plantaResumen: '',
+                adjuntosPDF: crearAdjuntosVacios()
+            },
             anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
         };
     }
@@ -19136,6 +19461,8 @@ function reproducirShort(idContenedor, idVideo) {
         observarSelectorFiltro();
         if (tab === 'actividades') {
             window.pea2027RenderActividades();
+        } else if (tab === 'presupuesto') {
+            refrescarUIAdjuntosPDF();
         }
     };
 
@@ -19442,10 +19769,13 @@ function reproducirShort(idContenedor, idVideo) {
             objEspecificos: v('pea-obj-especificos') || OBJ_ESPECIFICOS_DEFECTO,
             metas: normalizarMetas(v('pea-metas'), anio)
         };
+        const adjActuales = Object.assign(crearAdjuntosVacios(), estadoActual.presupuesto?.adjuntosPDF || {});
         estadoActual.presupuesto = {
             ingresos: parseFloat(v('pea-ingresos')) || 0,
             egresos: parseFloat(v('pea-egresos')) || 0,
-            planesCompra: v('pea-planes-compra'), plantaResumen: v('pea-planta-resumen')
+            planesCompra: v('pea-planes-compra'),
+            plantaResumen: v('pea-planta-resumen'),
+            adjuntosPDF: adjActuales
         };
         estadoActual.anexos = {
             otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
@@ -19482,10 +19812,13 @@ function reproducirShort(idContenedor, idVideo) {
         const firmas = id.firmas || {};
         CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
 
-        const p = estadoActual.presupuesto;
+        const p = Object.assign({ ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '', adjuntosPDF: crearAdjuntosVacios() }, estadoActual.presupuesto || {});
+        p.adjuntosPDF = Object.assign(crearAdjuntosVacios(), p.adjuntosPDF || {});
+        estadoActual.presupuesto = p;
         setV('pea-ingresos', p.ingresos ?? 0); setV('pea-egresos', p.egresos ?? 0);
         setV('pea-planes-compra', p.planesCompra); setV('pea-planta-resumen', p.plantaResumen);
         window.pea2027CalcBalance();
+        refrescarUIAdjuntosPDF();
 
         const a = estadoActual.anexos;
         setV('pea-otros-ingresos', a.otrosIngresos || 'NO'); setV('pea-fuente-ingresos', a.fuenteIngresos);
@@ -19766,6 +20099,13 @@ function reproducirShort(idContenedor, idVideo) {
         </table>`;
 
         const saldo = ((parseFloat(doc.presupuesto?.ingresos) || 0) - (parseFloat(doc.presupuesto?.egresos) || 0)).toFixed(2);
+        const adj = doc.presupuesto?.adjuntosPDF || crearAdjuntosVacios();
+        const resumenAdjuntosPDF = ['ingresos', 'compras', 'egresos'].map((slot) => {
+            const cfg = TIPOS_PDF_PRESUPUESTO[slot];
+            const info = adj[slot];
+            return `<li><strong>${esc(cfg.titulo)}</strong> (${esc(cfg.etiquetaOrientacion)}): ${info ? `${esc(info.name)} (${formatearTamanoBytes(info.size)})` : '<em>Pendiente de adjuntar</em>'}</li>`;
+        }).join('');
+
         const checks = doc.anexos?.checks || [];
         const anexosHtml = checks.length
             ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
@@ -19969,6 +20309,7 @@ function reproducirShort(idContenedor, idVideo) {
     <div id="sec-plan-compras">
       <h2 class="sec-h2">Plan de Compras</h2>
       <p class="p-text">${esc(doc.presupuesto?.planesCompra || 'Sin planes de compra registrados.')}</p>
+      <ul class="apa-list">${resumenAdjuntosPDF}</ul>
     </div>
     <div id="sec-plan-inversion">
       <h2 class="sec-h2">Plan de inversión (Pagos de Salarios | por persona)</h2>
