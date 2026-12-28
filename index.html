@@ -19656,16 +19656,13 @@ function reproducirShort(idContenedor, idVideo) {
         const actFin = obtenerActividadesAscendentes(doc.actividades, 'FINANCIERA');
         const actAdm = obtenerActividadesAscendentes(doc.actividades, 'ADMINISTRATIVA');
 
-        let contadorPed = 1;
         let totalPed = 0;
         const actPedBloques = MESES_PEDAGOGICOS.map((mes) => {
             const filas = obtenerActividadesAscendentes(doc.actividades, mes);
-            const startIndex = contadorPed;
             filas.forEach((norm) => {
                 totalPed += parseFloat(norm.costo || 0) || 0;
             });
-            contadorPed += filas.length;
-            return `<h3 class="sub-h">${esc(mes)}</h3>${renderTablaActividadesHTML(filas, { startIndex, mostrarTotalFinal: false }, mes)}`;
+            return `<h3 class="sub-h">${esc(mes)}</h3>${renderTablaActividadesHTML(filas, { startIndex: 1, mostrarTotalFinal: false }, mes)}`;
         }).join('');
 
         const totalPedFinal = `<table class="tbl tbl-landscape tbl-total-final">
