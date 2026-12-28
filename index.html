@@ -18443,8 +18443,8 @@ function reproducirShort(idContenedor, idVideo) {
     ])).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
     const MESES_PEDAGOGICOS = [
-        'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre'
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
     ];
 
     function esRubroPedagogico(rubro) {
@@ -18583,6 +18583,16 @@ function reproducirShort(idContenedor, idVideo) {
         return String(anioBase + 1);
     }
 
+    function crearActividadesVacias() {
+        const base = {
+            FINANCIERA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: [], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+            ADMINISTRATIVA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: ['Director/a'], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
+            PEDAGOGICA: []
+        };
+        MESES_PEDAGOGICOS.forEach((m) => { base[m] = []; });
+        return base;
+    }
+
     function crearEstadoVacio() {
         const anioDefault = calcularAnioSiguientePorDefecto();
         return {
@@ -18604,16 +18614,37 @@ function reproducirShort(idContenedor, idVideo) {
                 objEspecificos: OBJ_ESPECIFICOS_DEFECTO,
                 metas: construirMetasPorDefecto(anioDefault)
             },
-            actividades: {
-                FINANCIERA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: [], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
-                ADMINISTRATIVA: [{ _orden: 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', responsablesSel: ['Director/a'], responsableCustom: '', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' }],
-                PEDAGOGICA: [],
-                Febrero: [], Marzo: [], Abril: [], Mayo: [], Junio: [],
-                Julio: [], Agosto: [], Septiembre: [], Octubre: [], Noviembre: []
-            },
+            actividades: crearActividadesVacias(),
             presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '' },
             anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
         };
+    }
+
+    function esFechaISO(val) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(val || '').trim());
+    }
+
+    function formatearFechaCorta(iso) {
+        if (!esFechaISO(iso)) return iso;
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function esRangoFechasValido(inicio, fin) {
+        if (!esFechaISO(inicio) || !esFechaISO(fin)) return true;
+        return inicio <= fin;
+    }
+
+    function validarTodasLasActividades() {
+        const errores = [];
+        Object.keys(estadoActual.actividades || {}).forEach((rubro) => {
+            (estadoActual.actividades[rubro] || []).forEach((fila, idx) => {
+                if (!esRangoFechasValido(fila?.inicio, fila?.fin)) {
+                    errores.push(`${rubro} (fila ${idx + 1}): inicio ${formatearFechaCorta(fila.inicio)} > fin ${formatearFechaCorta(fila.fin)}`);
+                }
+            });
+        });
+        return errores;
     }
 
     function normalizarResponsable(val) {
@@ -18728,6 +18759,10 @@ function reproducirShort(idContenedor, idVideo) {
             fila.responsableCustom = '';
         }
 
+        if (!esRangoFechasValido(fila.inicio, fila.fin)) {
+            fila.fin = fila.inicio;
+        }
+
         fila.recursos = normalizarRecursos(fila.recursos);
         fila.fuente = normalizarFuente(fila.fuente);
         fila.actividad = obtenerTextoActividad(fila);
@@ -18768,16 +18803,26 @@ function reproducirShort(idContenedor, idVideo) {
         });
     }
 
-    function asegurarOpcionPedagogicaEnFiltro() {
+    function asegurarOpcionesFiltroActividades() {
         const sel = document.getElementById('pea-mes-filtro');
         if (!sel) return;
-        const existe = Array.from(sel.options).some(o => o.value === 'PEDAGOGICA');
-        if (!existe) {
+        const existentes = new Set(Array.from(sel.options).map(o => o.value));
+
+        if (!existentes.has('PEDAGOGICA')) {
             const opt = document.createElement('option');
             opt.value = 'PEDAGOGICA';
             opt.textContent = 'Actividades Pedagógicas';
             sel.appendChild(opt);
         }
+
+        MESES_PEDAGOGICOS.forEach((mes) => {
+            if (!existentes.has(mes)) {
+                const opt = document.createElement('option');
+                opt.value = mes;
+                opt.textContent = mes;
+                sel.appendChild(opt);
+            }
+        });
     }
 
     function asegurarCampoAnio() {
@@ -19024,7 +19069,7 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     window.pea2027RenderActividades = function () {
-        asegurarOpcionPedagogicaEnFiltro();
+        asegurarOpcionesFiltroActividades();
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
@@ -19121,7 +19166,7 @@ function reproducirShort(idContenedor, idVideo) {
                 </td>
                 <td>${responsableCellHtml}</td>
                 <td><input type="date" value="${esc(r.inicio)}" onchange="window.pea2027UpdAct('${rubro}',${i},'inicio',this.value)"></td>
-                <td><input type="date" value="${esc(r.fin)}" onchange="window.pea2027UpdAct('${rubro}',${i},'fin',this.value)"></td>
+                <td><input type="date" value="${esc(r.fin)}" min="${esc(r.inicio || '')}" onchange="window.pea2027UpdAct('${rubro}',${i},'fin',this.value)"></td>
                 <td>
                     <select onchange="window.pea2027UpdAct('${rubro}',${i},'recursos',this.value)">
                         ${renderSelectOptions(OPCIONES_RECURSOS, r.recursos)}
@@ -19181,12 +19226,37 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     window.pea2027UpdAct = function (rubro, idx, campo, val) {
-        if (!estadoActual.actividades[rubro]?.[idx]) return;
-        if (campo === 'costo') estadoActual.actividades[rubro][idx][campo] = parseFloat(val) || 0;
-        else if (campo === 'responsable') estadoActual.actividades[rubro][idx][campo] = normalizarResponsable(val);
-        else if (campo === 'recursos') estadoActual.actividades[rubro][idx][campo] = normalizarRecursos(val);
-        else if (campo === 'fuente') estadoActual.actividades[rubro][idx][campo] = normalizarFuente(val);
-        else estadoActual.actividades[rubro][idx][campo] = val;
+        const fila = estadoActual.actividades[rubro]?.[idx];
+        if (!fila) return;
+
+        if (campo === 'inicio') {
+            const nuevaInicio = String(val || '').trim();
+            fila.inicio = nuevaInicio;
+            if (esFechaISO(nuevaInicio) && esFechaISO(fila.fin) && nuevaInicio > fila.fin) {
+                fila.fin = nuevaInicio;
+                setStatus(`Fecha de fin ajustada automáticamente a ${formatearFechaCorta(nuevaInicio)} para mantener coherencia con el inicio.`);
+            }
+        } else if (campo === 'fin') {
+            const nuevaFin = String(val || '').trim();
+            if (esFechaISO(fila.inicio) && esFechaISO(nuevaFin) && fila.inicio > nuevaFin) {
+                const msg = `Fecha incongruente: la fecha de fin (${formatearFechaCorta(nuevaFin)}) no puede ser anterior a la de inicio (${formatearFechaCorta(fila.inicio)}).`;
+                setStatus(msg);
+                alert(msg);
+                window.pea2027RenderActividades();
+                return;
+            }
+            fila.fin = nuevaFin;
+        } else if (campo === 'costo') {
+            fila[campo] = parseFloat(val) || 0;
+        } else if (campo === 'responsable') {
+            fila[campo] = normalizarResponsable(val);
+        } else if (campo === 'recursos') {
+            fila[campo] = normalizarRecursos(val);
+        } else if (campo === 'fuente') {
+            fila[campo] = normalizarFuente(val);
+        } else {
+            fila[campo] = val;
+        }
         window.pea2027RenderActividades();
     };
 
@@ -19237,7 +19307,9 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function pintarDOM(data) {
-        estadoActual = Object.assign(crearEstadoVacio(), data || {});
+        const base = crearEstadoVacio();
+        estadoActual = Object.assign(base, data || {});
+        estadoActual.actividades = Object.assign(crearActividadesVacias(), (data && data.actividades) || {});
         paginaAct = 1;
         const id = estadoActual.identificacion;
         const anioCalculado = extraerAnioPEAdeFecha(id.fechaAprobacion);
@@ -19288,6 +19360,13 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027Guardar = function () {
         const doc = recolectarDOM();
         if (!doc.identificacion.institucion) { setStatus('Ingresa un código válido de la BD para autocompletar la Institución Educativa.'); return; }
+        const erroresFechas = validarTodasLasActividades();
+        if (erroresFechas.length) {
+            const msg = `Corrige las fechas incongruentes antes de guardar:\n- ${erroresFechas.join('\n- ')}`;
+            setStatus(msg.replace(/\n/g, ' '));
+            alert(msg);
+            return;
+        }
         const lista = leerLista();
         const idx = lista.findIndex(x => x.id === doc.id);
         if (idx >= 0) lista[idx] = doc; else lista.unshift(doc);
@@ -19895,7 +19974,7 @@ function reproducirShort(idContenedor, idVideo) {
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-        asegurarOpcionPedagogicaEnFiltro();
+        asegurarOpcionesFiltroActividades();
         asegurarCampoAnio();
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
