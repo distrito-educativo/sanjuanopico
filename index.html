@@ -18315,6 +18315,66 @@ function reproducirShort(idContenedor, idVideo) {
         'Pago Prestaciones Laborales: Indemnización, Aguinaldo, Vacaciones'
     ];
 
+    const OPCIONES_ACTIVIDAD_ADMINISTRATIVA = [
+        'Asamblea de Padres de Familia',
+        'Asignación de carga horaria Docente en SIGES',
+        'Asueto Dia del Padre',
+        'Asueto Dia de la Madre',
+        'Campaña de fumigación',
+        'Campaña de limpieza',
+        'Celebración del día de la Familia',
+        'Celebración del día del Maestro',
+        'Celebración día del Niño, Niña y Adolescente',
+        'Celebración día de la Madre',
+        'Celebración día del Padre',
+        'Clausura del año Escolar',
+        'Compra de recursos para la operatividad del Centro Escolar',
+        'Contratación de Paquetes Escolares (Zapatos, Útiles y Uniformes)',
+        'Creación de responsable de fondo circulante',
+        'Día del trabajo',
+        'Digitación informe de Alimentos PASE',
+        'Divulgación del PEA',
+        'Elaboración de PEA del siguiente año',
+        'Elaboración del Plan de Protección Escolar (PPE)',
+        'Elección del Rey y Reina del Centro Escolar',
+        'Elección de representante del O.A.E.',
+        'Entrega de reportes de asistencia a Desarrollo Humano',
+        'Inicio de labores del Personal Administrativo',
+        'Inicio de labores del Personal Docente',
+        'Legalización del Organismo de Administración Escolar',
+        'Liquidación de componentes Operación y Funcionamiento',
+        'Liquidación de Paquetes Escolares',
+        'Liquidación de transferencias',
+        'Matricula en SIGES',
+        'Matricula extraordinaria de Estudiantes',
+        'Matricula Ordinaria de Estudiantes',
+        'Organización de Actividades Cívicas',
+        'Recepción de Libros de texto',
+        'Recepción de uniformes',
+        'Recepción de útiles',
+        'Recepción de Zapatos',
+        'Rendición de cuentas',
+        'Retiro de alimentos',
+        'Retiro de tela',
+        'Reunión Consejo de Maestros',
+        'Reunión mensual con Directores',
+        'Reuniones del Organismo de Administración Escolar',
+        'Revisión y avances del PEA',
+        'Seguimiento y evaluación del PEA',
+        'Simulacro Nacional',
+        'Solicitud de cotizaciones',
+        'Último día de labores Personal Administrativo',
+        'Último día de labores Personal Docente',
+        'Vacaciones de Agosto',
+        'Vacaciones de semana Santa',
+        'Validación de matricula de Estudiantes'
+    ].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+    function obtenerOpcionesActividadPorRubro(rubro) {
+        if (rubro === 'ADMINISTRATIVA') return OPCIONES_ACTIVIDAD_ADMINISTRATIVA;
+        return OPCIONES_ACTIVIDAD_FINANCIERA;
+    }
+
     const OPCIONES_RESPONSABLE = ['CDE', 'Director/a'];
     const OPCIONES_RECURSOS = [
         'Humanos',
@@ -18475,7 +18535,8 @@ function reproducirShort(idContenedor, idVideo) {
         return OPCIONES_FUENTE_FINANCIAMIENTO.includes(limpio) ? limpio : 'GOES';
     }
 
-    function normalizarFilaActividad(r, fallbackOrden) {
+    function normalizarFilaActividad(r, fallbackOrden, rubro) {
+        const opcionesRubro = obtenerOpcionesActividadPorRubro(rubro);
         const fila = Object.assign(
             { _orden: typeof fallbackOrden === 'number' ? fallbackOrden : 0, actividad: '', seleccionadas: [], personalizada: '', responsable: 'Director/a', inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES' },
             r || {}
@@ -18489,7 +18550,7 @@ function reproducirShort(idContenedor, idVideo) {
                 const sel = [];
                 const rest = [];
                 partes.forEach(p => {
-                    if (OPCIONES_ACTIVIDAD_FINANCIERA.includes(p) && sel.length === 0) sel.push(p);
+                    if (opcionesRubro.includes(p) && sel.length === 0) sel.push(p);
                     else rest.push(p);
                 });
                 fila.seleccionadas = sel;
@@ -18507,7 +18568,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     function obtenerActividadesAscendentes(actividadesObj, rubro) {
         const raw = actividadesObj?.[rubro] || [];
-        const normalizadas = raw.map((r, i) => normalizarFilaActividad(r, i));
+        const normalizadas = raw.map((r, i) => normalizarFilaActividad(r, i, rubro));
         return normalizadas.slice().sort((a, b) => (a._orden ?? 0) - (b._orden ?? 0));
     }
 
@@ -18721,8 +18782,9 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     window.pea2027SelectRadioAct = function (rubro, idx, optIdx) {
-        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx);
-        const opcion = optIdx >= 0 ? OPCIONES_ACTIVIDAD_FINANCIERA[optIdx] : '';
+        const opcionesRubro = obtenerOpcionesActividadPorRubro(rubro);
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
+        const opcion = optIdx >= 0 ? opcionesRubro[optIdx] : '';
         fila.seleccionadas = opcion ? [opcion] : [];
         fila.actividad = obtenerTextoActividad(fila);
         estadoActual.actividades[rubro][idx] = fila;
@@ -18732,7 +18794,7 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     window.pea2027UpdCustomAct = function (rubro, idx, val) {
-        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx);
+        const fila = normalizarFilaActividad(estadoActual.actividades[rubro]?.[idx], idx, rubro);
         fila.personalizada = val;
         fila.actividad = obtenerTextoActividad(fila);
         estadoActual.actividades[rubro][idx] = fila;
@@ -18747,7 +18809,8 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027RenderActividades = function () {
         asegurarBarraPaginacionActividades();
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
-        const filas = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx));
+        const opcionesRubro = obtenerOpcionesActividadPorRubro(rubro);
+        const filas = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
         estadoActual.actividades[rubro] = filas;
         const tbody = document.getElementById('pea-tbody-actividades');
         if (!tbody) return;
@@ -18772,17 +18835,17 @@ function reproducirShort(idContenedor, idVideo) {
             const numeroVisual = filas.length - i;
 
             const radiosHtml = [
-                `<label class="pea-act-item">
-                    <input type="radio" name="${radioName}" ${!seleccionadaActual ? 'checked' : ''} onchange="window.pea2027SelectRadioAct('${rubro}',${i},-1)">
-                    <span><em>Ninguna (solo personalizada)</em></span>
-                </label>`,
-                ...OPCIONES_ACTIVIDAD_FINANCIERA.map((op, oi) => {
+                ...opcionesRubro.map((op, oi) => {
                     const chk = seleccionadaActual === op ? 'checked' : '';
                     return `<label class="pea-act-item">
                         <input type="radio" name="${radioName}" ${chk} onchange="window.pea2027SelectRadioAct('${rubro}',${i},${oi})">
                         <span>${esc(op)}</span>
                     </label>`;
-                })
+                }),
+                `<label class="pea-act-item">
+                    <input type="radio" name="${radioName}" ${!seleccionadaActual ? 'checked' : ''} onchange="window.pea2027SelectRadioAct('${rubro}',${i},-1)">
+                    <span><em>Ninguna (solo personalizada)</em></span>
+                </label>`
             ].join('');
 
             return `<tr>
@@ -18846,7 +18909,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027AgregarActividad = function () {
         const rubro = document.getElementById('pea-mes-filtro')?.value || 'FINANCIERA';
-        const actuales = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx));
+        const actuales = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
         const maxOrden = actuales.reduce((max, r) => Math.max(max, typeof r._orden === 'number' ? r._orden : -1), -1);
 
         actuales.unshift({
@@ -18888,7 +18951,7 @@ function reproducirShort(idContenedor, idVideo) {
 
         Object.keys(estadoActual.actividades || {}).forEach((rubro) => {
             estadoActual.actividades[rubro] = (estadoActual.actividades[rubro] || []).map((r, idx) => {
-                const norm = normalizarFilaActividad(r, idx);
+                const norm = normalizarFilaActividad(r, idx, rubro);
                 norm.actividad = obtenerTextoActividad(norm);
                 return norm;
             });
