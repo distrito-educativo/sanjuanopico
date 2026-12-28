@@ -18374,6 +18374,25 @@ function reproducirShort(idContenedor, idVideo) {
     const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
     const TEXTO_INTRO_CORTO_RE = /^Planificación anual operativa/i;
 
+    const PDF_DB_NAME = 'portal_distrital_pea2027_pdfs_db';
+    const PDF_STORE_NAME = 'pdfs_presupuesto';
+    const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    const PDFJS_WORKER_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const PDF_SLOTS_PRESUPUESTO = [
+        { key: 'ingresos', id: 'sec-anexo-ingresos', titulo: 'Presupuesto de Ingresos', orientacion: 'landscape', etiqueta: 'Horizontal' },
+        { key: 'compras',  id: 'sec-anexo-compras',  titulo: 'Plan de Compras',        orientacion: 'portrait',  etiqueta: 'Vertical' },
+        { key: 'egresos',  id: 'sec-anexo-egresos',  titulo: 'Presupuesto de Egresos', orientacion: 'landscape', etiqueta: 'Horizontal' }
+    ];
+
+    const pdfMemoryCache = {
+        ingresos: null,
+        compras: null,
+        egresos: null
+    };
+
+    let pdfjsLoadPromise = null;
+
     const OPCIONES_ACTIVIDAD_FINANCIERA = [
         'Pago de Salarios a Personal Administrativo contratado por el O.A.E',
         'Pago de Telefonía e Internet',
@@ -18649,7 +18668,7 @@ function reproducirShort(idContenedor, idVideo) {
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
     let menuAbiertoKey = null;
-    let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
+    let tamanoBloqueAct = 10;
     let paginaAct = 1;
     let sincronizandoSelectFiltro = false;
 
@@ -18718,11 +18737,277 @@ function reproducirShort(idContenedor, idVideo) {
                 metas: construirMetasPorDefecto(anioDefault)
             },
             actividades: crearActividadesVacias(),
-            presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '' },
+            presupuesto: {
+                ingresos: 0,
+                egresos: 0,
+                planesCompra: '',
+                plantaResumen: '',
+                pdfs: { ingresos: null, compras: null, egresos: null }
+            },
             anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
         };
     }
 
+    // ---------------- Persistencia y visor de PDFs ----------------
+    function abrirDBPDF() {
+        return new Promise((resolve, reject) => {
+            if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
+            const req = indexedDB.open(PDF_DB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(PDF_STORE_NAME)) {
+                    db.createObjectStore(PDF_STORE_NAME, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('Error IndexedDB'));
+        });
+    }
+
+    function clavePDF(peaId, slot) {
+        return `${peaId || estadoActual.id || 'PEA_BORRADOR'}::${slot}`;
+    }
+
+    function formatearTamano(bytes) {
+        const n = Number(bytes || 0);
+        if (!n) return '0 KB';
+        return n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    async function guardarPDFSlot(slot, file) {
+        const peaId = estadoActual.id || (`PEA_${obtenerAnioPEA()}_` + (v('pea-codigo') || 'CE') + '_' + Date.now());
+        estadoActual.id = peaId;
+        const storageKey = clavePDF(peaId, slot);
+        const bytes = await file.arrayBuffer();
+
+        if (pdfMemoryCache[slot]?.url) {
+            try { URL.revokeObjectURL(pdfMemoryCache[slot].url); } catch (e) {}
+        }
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        pdfMemoryCache[slot] = {
+            id: storageKey,
+            name: file.name,
+            size: file.size,
+            type: 'application/pdf',
+            bytes,
+            url: URL.createObjectURL(blob)
+        };
+
+        try {
+            const db = await abrirDBPDF();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(PDF_STORE_NAME, 'readwrite');
+                tx.objectStore(PDF_STORE_NAME).put({
+                    id: storageKey,
+                    peaId,
+                    slot,
+                    name: file.name,
+                    size: file.size,
+                    type: 'application/pdf',
+                    updatedAt: new Date().toISOString(),
+                    bytes
+                });
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        } catch (e) {}
+
+        return { name: file.name, size: file.size, type: 'application/pdf', storageKey };
+    }
+
+    async function obtenerBytesPDFSlot(slot) {
+        if (pdfMemoryCache[slot]?.bytes) return pdfMemoryCache[slot].bytes;
+        const meta = estadoActual?.presupuesto?.pdfs?.[slot];
+        const storageKey = meta?.storageKey || clavePDF(estadoActual.id, slot);
+        try {
+            const db = await abrirDBPDF();
+            const reg = await new Promise((resolve, reject) => {
+                const tx = db.transaction(PDF_STORE_NAME, 'readonly');
+                const req = tx.objectStore(PDF_STORE_NAME).get(storageKey);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+            if (reg?.bytes) {
+                const blob = new Blob([reg.bytes], { type: 'application/pdf' });
+                pdfMemoryCache[slot] = {
+                    id: storageKey,
+                    name: reg.name,
+                    size: reg.size,
+                    type: 'application/pdf',
+                    bytes: reg.bytes,
+                    url: URL.createObjectURL(blob)
+                };
+                return reg.bytes;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function renderizarEstadoPDFsPresupuesto() {
+        estadoActual.presupuesto = estadoActual.presupuesto || {};
+        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
+        PDF_SLOTS_PRESUPUESTO.forEach(({ key, etiqueta }) => {
+            const meta = estadoActual.presupuesto.pdfs[key] || (pdfMemoryCache[key] ? { name: pdfMemoryCache[key].name, size: pdfMemoryCache[key].size } : null);
+            const metaEl = document.getElementById(`pea-pdf-meta-${key}`);
+            const verBtn = document.getElementById(`pea-pdf-ver-${key}`);
+            const quitarBtn = document.getElementById(`pea-pdf-quitar-${key}`);
+            if (metaEl) {
+                metaEl.textContent = meta
+                    ? `${meta.name} (${formatearTamano(meta.size)} · ${etiqueta})`
+                    : 'Sin archivo PDF adjunto.';
+            }
+            if (verBtn) verBtn.disabled = !meta;
+            if (quitarBtn) quitarBtn.disabled = !meta;
+        });
+    }
+
+    function abrirVisorPDF(titulo, url, nombreArchivo) {
+        let modal = document.getElementById('pea-pdf-visor-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'pea-pdf-visor-modal';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;padding:18px;';
+            modal.innerHTML = `
+                <div style="background:#fff;width:min(1040px,96vw);height:min(88vh,860px);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0A2540;color:#fff;">
+                        <strong id="pea-pdf-visor-titulo" style="font-size:0.95rem;">Visor PDF</strong>
+                        <div style="display:flex;gap:8px;">
+                            <a id="pea-pdf-visor-nueva" target="_blank" rel="noopener noreferrer" style="background:#0284c7;color:#fff;text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:700;">Abrir en pestaña</a>
+                            <button type="button" id="pea-pdf-visor-cerrar" style="background:#ef4444;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:700;cursor:pointer;">Cerrar ✕</button>
+                        </div>
+                    </div>
+                    <iframe id="pea-pdf-visor-frame" style="flex:1;width:100%;border:0;background:#334155;"></iframe>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.querySelector('#pea-pdf-visor-cerrar').addEventListener('click', () => {
+                modal.style.display = 'none';
+                const fr = modal.querySelector('#pea-pdf-visor-frame');
+                if (fr) fr.src = 'about:blank';
+            });
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                    const fr = modal.querySelector('#pea-pdf-visor-frame');
+                    if (fr) fr.src = 'about:blank';
+                }
+            });
+        }
+        modal.querySelector('#pea-pdf-visor-titulo').textContent = `${titulo} — ${nombreArchivo}`;
+        const link = modal.querySelector('#pea-pdf-visor-nueva');
+        link.href = url;
+        link.download = nombreArchivo;
+        const frame = modal.querySelector('#pea-pdf-visor-frame');
+        frame.src = url;
+        modal.style.display = 'flex';
+    }
+
+    window.pea2027AdjuntarPDFPresupuesto = async function (slot, inputEl) {
+        const file = inputEl?.files?.[0];
+        if (!file) return;
+        const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+        if (!esPdf) {
+            alert('Selecciona un archivo en formato PDF.');
+            inputEl.value = '';
+            return;
+        }
+        const meta = await guardarPDFSlot(slot, file);
+        estadoActual.presupuesto = estadoActual.presupuesto || {};
+        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
+        estadoActual.presupuesto.pdfs[slot] = meta;
+        renderizarEstadoPDFsPresupuesto();
+        const cfg = PDF_SLOTS_PRESUPUESTO.find(s => s.key === slot);
+        setStatus(`Adjuntado "${cfg?.titulo || slot}": ${file.name} (${cfg?.etiqueta || ''}).`);
+    };
+
+    window.pea2027VerPDFPresupuesto = async function (slot) {
+        const cfg = PDF_SLOTS_PRESUPUESTO.find(s => s.key === slot);
+        const meta = estadoActual?.presupuesto?.pdfs?.[slot];
+        const bytes = await obtenerBytesPDFSlot(slot);
+        if (!bytes) {
+            alert(`No hay archivo PDF cargado en esta sesión para "${cfg?.titulo || slot}". Selecciónalo nuevamente.`);
+            return;
+        }
+        let url = pdfMemoryCache[slot]?.url;
+        if (!url) {
+            url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            pdfMemoryCache[slot] = Object.assign(pdfMemoryCache[slot] || {}, { url });
+        }
+        abrirVisorPDF(cfg?.titulo || slot, url, meta?.name || `${slot}.pdf`);
+    };
+
+    window.pea2027QuitarPDFPresupuesto = async function (slot) {
+        if (pdfMemoryCache[slot]?.url) {
+            try { URL.revokeObjectURL(pdfMemoryCache[slot].url); } catch (e) {}
+        }
+        pdfMemoryCache[slot] = null;
+        estadoActual.presupuesto = estadoActual.presupuesto || {};
+        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
+        estadoActual.presupuesto.pdfs[slot] = null;
+        const inputEl = document.getElementById(`pea-pdf-${slot}`);
+        if (inputEl) inputEl.value = '';
+        renderizarEstadoPDFsPresupuesto();
+        setStatus(`PDF de ${slot} eliminado.`);
+    };
+
+    async function cargarPdfJs() {
+        if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === 'function') {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN;
+            return window.pdfjsLib;
+        }
+        if (pdfjsLoadPromise) return pdfjsLoadPromise;
+        pdfjsLoadPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = PDFJS_CDN;
+            s.async = true;
+            s.onload = () => {
+                if (window.pdfjsLib) {
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN;
+                    resolve(window.pdfjsLib);
+                } else {
+                    reject(new Error('pdf.js no disponible'));
+                }
+            };
+            s.onerror = () => reject(new Error('Error cargando pdf.js'));
+            document.head.appendChild(s);
+        });
+        return pdfjsLoadPromise;
+    }
+
+    async function renderizarPDFSlotAImagenes(slot, orientacionDeseada) {
+        const bytes = await obtenerBytesPDFSlot(slot);
+        if (!bytes) return [];
+        const pdfjsLib = await cargarPdfJs();
+        const copia = bytes.slice(0);
+        const loadingTask = pdfjsLib.getDocument({ data: copia });
+        const pdfDoc = await loadingTask.promise;
+        const imagenes = [];
+
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+            const page = await pdfDoc.getPage(p);
+            const vpBase = page.getViewport({ scale: 1.5 });
+            const esHorizontalActual = vpBase.width > vpBase.height;
+            const deseaHorizontal = orientacionDeseada === 'landscape';
+            let rotacionExtra = 0;
+            if (deseaHorizontal && !esHorizontalActual) rotacionExtra = 90;
+            else if (!deseaHorizontal && esHorizontalActual) rotacionExtra = 90;
+
+            const viewport = page.getViewport({ scale: 1.5, rotation: (vpBase.rotation + rotacionExtra) % 360 });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            imagenes.push({
+                pagina: p,
+                dataUrl: canvas.toDataURL('image/jpeg', 0.9),
+                orientacion: deseaHorizontal ? 'landscape' : 'portrait'
+            });
+        }
+        return imagenes;
+    }
+
+    // ---------------- Validaciones y utilidades ----------------
     function esFechaISO(val) {
         return /^\d{4}-\d{2}-\d{2}$/.test(String(val || '').trim());
     }
@@ -19121,6 +19406,8 @@ function reproducirShort(idContenedor, idVideo) {
         observarSelectorFiltro();
         if (tab === 'actividades') {
             window.pea2027RenderActividades();
+        } else if (tab === 'presupuesto') {
+            renderizarEstadoPDFsPresupuesto();
         }
     };
 
@@ -19427,10 +19714,17 @@ function reproducirShort(idContenedor, idVideo) {
             objEspecificos: v('pea-obj-especificos') || OBJ_ESPECIFICOS_DEFECTO,
             metas: normalizarMetas(v('pea-metas'), anio)
         };
+        const pdfsPrevios = estadoActual.presupuesto?.pdfs || { ingresos: null, compras: null, egresos: null };
         estadoActual.presupuesto = {
             ingresos: parseFloat(v('pea-ingresos')) || 0,
             egresos: parseFloat(v('pea-egresos')) || 0,
-            planesCompra: v('pea-planes-compra'), plantaResumen: v('pea-planta-resumen')
+            planesCompra: v('pea-planes-compra'),
+            plantaResumen: v('pea-planta-resumen'),
+            pdfs: {
+                ingresos: pdfsPrevios.ingresos || null,
+                compras: pdfsPrevios.compras || null,
+                egresos: pdfsPrevios.egresos || null
+            }
         };
         estadoActual.anexos = {
             otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
@@ -19467,10 +19761,13 @@ function reproducirShort(idContenedor, idVideo) {
         const firmas = id.firmas || {};
         CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
 
-        const p = estadoActual.presupuesto;
+        const p = estadoActual.presupuesto || {};
+        p.pdfs = Object.assign({ ingresos: null, compras: null, egresos: null }, p.pdfs || {});
+        estadoActual.presupuesto = p;
         setV('pea-ingresos', p.ingresos ?? 0); setV('pea-egresos', p.egresos ?? 0);
         setV('pea-planes-compra', p.planesCompra); setV('pea-planta-resumen', p.plantaResumen);
         window.pea2027CalcBalance();
+        renderizarEstadoPDFsPresupuesto();
 
         const a = estadoActual.anexos;
         setV('pea-otros-ingresos', a.otrosIngresos || 'NO'); setV('pea-fuente-ingresos', a.fuenteIngresos);
@@ -19516,7 +19813,13 @@ function reproducirShort(idContenedor, idVideo) {
         if (found) { pintarDOM(found); window.pea2027Toggle(true); setStatus(`PEA ${found.identificacion?.anio || ''} cargado.`); }
     };
 
-    window.pea2027Limpiar = function () { anioEditadoManualmente = false; pintarDOM(crearEstadoVacio()); refrescarSelect(); setStatus('Formulario reiniciado.'); };
+    window.pea2027Limpiar = function () {
+        ['ingresos', 'compras', 'egresos'].forEach(k => window.pea2027QuitarPDFPresupuesto(k));
+        anioEditadoManualmente = false;
+        pintarDOM(crearEstadoVacio());
+        refrescarSelect();
+        setStatus('Formulario reiniciado.');
+    };
 
     window.pea2027ExportarJSON = function () {
         const doc = recolectarDOM();
@@ -19549,29 +19852,20 @@ function reproducirShort(idContenedor, idVideo) {
                 .replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`)
                 .replace(/“+/g, '“')
                 .replace(/”+/g, '”');
-            safe = safe.replace(
-                /(“Mi nueva escuela”)/g,
-                '<em style="font-style:italic;">$1</em>'
-            );
+            safe = safe.replace(/(“Mi nueva escuela”)/g, '<em style="font-style:italic;">$1</em>');
             return `<p class="intro-p">${safe}</p>`;
         }).join('');
     }
 
     function renderObjetivosEspecificosHTML(texto) {
         const raw = (texto && texto.trim()) ? texto : OBJ_ESPECIFICOS_DEFECTO;
-        const lineas = raw
-            .split(/\r?\n/)
-            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
-            .filter(Boolean);
+        const lineas = raw.split(/\r?\n/).map(l => l.replace(/^\s*[•\-*]\s*/, '').trim()).filter(Boolean);
         return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
 
     function renderMetasHTML(texto, anio) {
         const raw = normalizarMetas(texto, anio);
-        const lineas = raw
-            .split(/\r?\n/)
-            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
-            .filter(Boolean);
+        const lineas = raw.split(/\r?\n/).map(l => l.replace(/^\s*[•\-*]\s*/, '').trim()).filter(Boolean);
         return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
 
@@ -19581,9 +19875,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     function renderTablaActividadesHTML(filas, opts, rubro) {
         const cfg = Object.assign({ startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, opts || {});
-        if (!filas || !filas.length) {
-            return `<p class="muted">Sin actividades registradas en este rubro.</p>`;
-        }
+        if (!filas || !filas.length) return `<p class="muted">Sin actividades registradas en este rubro.</p>`;
         let total = 0;
         const rows = filas.map((r, i) => {
             const norm = normalizarFilaActividad(r, i, rubro);
@@ -19634,7 +19926,7 @@ function reproducirShort(idContenedor, idVideo) {
         </table>${totalRow}`;
     }
 
-    function construirItemsTOC(doc) {
+    function construirItemsTOC(doc, anexosRenderizados) {
         const anexosChecks = doc.anexos?.checks || [];
         const items = [
             { id: 'sec-intro', titulo: 'Introducción', nivel: 0 },
@@ -19644,7 +19936,16 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-metas', titulo: 'Metas', nivel: 0 },
             { id: 'sec-act-fin', titulo: 'Actividades Financieras', nivel: 0 },
             { id: 'sec-act-adm', titulo: 'Actividades Administrativas', nivel: 0 },
-            { id: 'sec-act-ped', titulo: 'Actividades Pedagógicas', nivel: 0 },
+            { id: 'sec-act-ped', titulo: 'Actividades Pedagógicas', nivel: 0 }
+        ];
+
+        PDF_SLOTS_PRESUPUESTO.forEach((cfg) => {
+            if (anexosRenderizados?.[cfg.key]?.length) {
+                items.push({ id: cfg.id, titulo: `Anexo — ${cfg.titulo} (${cfg.etiqueta})`, nivel: 1 });
+            }
+        });
+
+        items.push(
             { id: 'sec-pres-ing', titulo: 'Presupuesto – Ingresos', nivel: 0 },
             { id: 'sec-pres-egr', titulo: 'Presupuesto - Egresos', nivel: 0 },
             { id: 'sec-plan-compras', titulo: 'Plan de Compras', nivel: 0 },
@@ -19652,7 +19953,8 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
             { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
             { id: 'sec-anexo-nota', titulo: 'Nota por no poseer otros ingresos', nivel: 1 }
-        ];
+        );
+
         anexosChecks.forEach((chk, i) => {
             items.push({ id: `sec-anexo-${i}`, titulo: chk, nivel: 1 });
         });
@@ -19678,7 +19980,29 @@ function reproducirShort(idContenedor, idVideo) {
         return { padRow, padFirmaTop, sigMarginTop, lateralPadTop, lateralGap };
     }
 
-    function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas, ajustePxExtra, esWord) {
+    function renderizarSeccionesAnexosPresupuesto(anexosRenderizados, esWord) {
+        if (!anexosRenderizados) return '';
+        const wordOpen = esWord ? `<div class="WordSectionLandscape">` : '';
+        const wordClose = esWord ? `</div>` : '';
+        return PDF_SLOTS_PRESUPUESTO.map((cfg) => {
+            const imgs = anexosRenderizados[cfg.key] || [];
+            if (!imgs.length) return '';
+            const esLand = cfg.orientacion === 'landscape';
+            const clasePag = esLand ? 'page-break page-landscape' : 'page-break page-content';
+            const imgsHtml = imgs.map((im) => `
+                <div class="anexo-img-wrap">
+                    <img src="${im.dataUrl}" alt="${esc(cfg.titulo)} - Página ${im.pagina}" class="anexo-img ${esLand ? 'is-landscape' : 'is-portrait'}">
+                </div>
+            `).join('');
+            const bloque = `<section id="${cfg.id}" class="${clasePag}">
+                <h2 class="sec-h2">${esc(cfg.titulo)} (${esc(cfg.etiqueta)})</h2>
+                ${imgsHtml}
+            </section>`;
+            return esLand ? `${wordOpen}${bloque}${wordClose}` : bloque;
+        }).join('');
+    }
+
+    function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas, ajustePxExtra, esWord, anexosRenderizados) {
         const doc = recolectarDOM();
         const id = doc.identificacion || {};
         const anio = esc(id.anio || obtenerAnioPEA());
@@ -19715,7 +20039,7 @@ function reproducirShort(idContenedor, idVideo) {
             }).join('')
             : `<tr><td style="border:none;padding:34px 8px;text-align:center;color:#6b7280;font-size:9pt;">Sin miembros registrados para autorización.</td></tr>`;
 
-        const tocItems = construirItemsTOC(doc);
+        const tocItems = construirItemsTOC(doc, anexosRenderizados);
         const tocRows = tocItems.map((it) => {
             const pNum = paginasMap && paginasMap[it.id] ? paginasMap[it.id] : '—';
             const padLeft = it.nivel ? '22px' : '0px';
@@ -19733,9 +20057,7 @@ function reproducirShort(idContenedor, idVideo) {
         let totalPed = 0;
         const actPedBloques = MESES_PEDAGOGICOS.map((mes) => {
             const filas = obtenerActividadesAscendentes(doc.actividades, mes);
-            filas.forEach((norm) => {
-                totalPed += parseFloat(norm.costo || 0) || 0;
-            });
+            filas.forEach((norm) => { totalPed += parseFloat(norm.costo || 0) || 0; });
             return `<h3 class="sub-h">${esc(mes)}</h3>${renderTablaActividadesHTML(filas, { startIndex: 1, mostrarTotalFinal: false }, mes)}`;
         }).join('');
 
@@ -19750,6 +20072,7 @@ function reproducirShort(idContenedor, idVideo) {
             </tbody>
         </table>`;
 
+        const anexosPresupuestoHTML = renderizarSeccionesAnexosPresupuesto(anexosRenderizados, esWord);
         const saldo = ((parseFloat(doc.presupuesto?.ingresos) || 0) - (parseFloat(doc.presupuesto?.egresos) || 0)).toFixed(2);
         const checks = doc.anexos?.checks || [];
         const anexosHtml = checks.length
@@ -19814,30 +20137,19 @@ function reproducirShort(idContenedor, idVideo) {
   .muted { color: #64748b; font-style: italic; font-size: 11pt; }
   .tbl { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-bottom: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: middle; }
-  .tbl th {
-    background: #dce3ec;
-    color: #0A2540;
-    font-weight: 700;
-    border-color: #94a3b8;
-    box-shadow: inset 0 -1px 0 #94a3b8;
-    word-break: normal;
-    overflow-wrap: normal;
-    hyphens: none;
-  }
-  .tbl td {
-    background: #ffffff;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-  }
-  .tbl-total-final td {
-    background: #eef2f6;
-  }
+  .tbl th { background: #dce3ec; color: #0A2540; font-weight: 700; border-color: #94a3b8; box-shadow: inset 0 -1px 0 #94a3b8; word-break: normal; overflow-wrap: normal; hyphens: none; }
+  .tbl td { background: #ffffff; word-wrap: break-word; overflow-wrap: break-word; }
+  .tbl-total-final td { background: #eef2f6; }
   .tbl-landscape { table-layout: fixed; }
   .tbl-landscape th, .tbl-landscape td { text-align: center; }
   .tbl-landscape td.act-cell { text-align: left; }
   .tbl-total-final { margin-top: -12px; page-break-inside: avoid; break-inside: avoid; }
   .tbl td.center-cell, .tbl th.center-cell { text-align: center; }
   .tbl td.num, .tbl th.num { text-align: right; }
+  .anexo-img-wrap { page-break-inside: avoid; break-inside: avoid; margin: 8px 0 14px; text-align: center; }
+  .anexo-img { display: block; margin: 0 auto; border: 1px solid #cbd5e1; }
+  .anexo-img.is-landscape { width: 100%; max-height: 6.7in; object-fit: contain; }
+  .anexo-img.is-portrait { max-width: 100%; max-height: 8.8in; object-fit: contain; }
 </style>
 </head>
 <body>
@@ -19941,6 +20253,8 @@ function reproducirShort(idContenedor, idVideo) {
   </section>
   ${wordSectionClose}
 
+  ${anexosPresupuestoHTML}
+
   <section id="sec-presupuesto" class="page-break page-content">
     <div id="sec-pres-ing">
       <h2 class="sec-h2">Presupuesto – Ingresos</h2>
@@ -19977,7 +20291,7 @@ function reproducirShort(idContenedor, idVideo) {
 </html>`;
     }
 
-    function calcularPaginacionEnIframe(htmlSinNumeros) {
+    function calcularPaginacionEnIframe(htmlSinNumeros, anexosRenderizados) {
         return new Promise((resolve) => {
             const iframe = document.createElement('iframe');
             iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:8.5in;height:11in;border:0;visibility:hidden;';
@@ -20003,10 +20317,11 @@ function reproducirShort(idContenedor, idVideo) {
                         const totalPaginas = Math.max(3, Math.ceil(bodyHeight / altoUtilPx));
 
                         const mapa = {};
-                        const items = construirItemsTOC(recolectarDOM());
+                        const items = construirItemsTOC(recolectarDOM(), anexosRenderizados);
                         const secOrden = [
                             'sec-intro', 'sec-objetivos', 'sec-metas',
                             'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
+                            'sec-anexo-ingresos', 'sec-anexo-compras', 'sec-anexo-egresos',
                             'sec-presupuesto', 'sec-anexos'
                         ];
                         const paginaPorSeccion = {};
@@ -20037,15 +20352,23 @@ function reproducirShort(idContenedor, idVideo) {
 
                         if (iframe.parentNode) document.body.removeChild(iframe);
                         resolve({ mapa, totalPaginas: Math.max(totalPaginas, cursorPag - 1), ajustePxExtra });
-                    }, 160);
+                    }, 220);
                 });
             };
 
-            const img = doc.querySelector('.logo-img');
-            if (img && !img.complete) {
-                img.addEventListener('load', medir, { once: true });
-                img.addEventListener('error', medir, { once: true });
-                setTimeout(medir, 1200);
+            const imgs = Array.from(doc.querySelectorAll('img'));
+            const pendientes = imgs.filter(im => !im.complete);
+            if (pendientes.length) {
+                let listos = 0;
+                const onDone = () => {
+                    listos += 1;
+                    if (listos >= pendientes.length) medir();
+                };
+                pendientes.forEach(im => {
+                    im.addEventListener('load', onDone, { once: true });
+                    im.addEventListener('error', onDone, { once: true });
+                });
+                setTimeout(medir, 2000);
             } else {
                 medir();
             }
@@ -20056,35 +20379,54 @@ function reproducirShort(idContenedor, idVideo) {
         const w = window.open('', '_blank', 'width=960,height=720');
         if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
 
-        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false);
-        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
-        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, false);
-        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
-        const htmlFinal = pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, false);
+        setStatus('Preparando documento e imágenes de anexos de presupuesto...');
+        const anexosRenderizados = {};
+        for (const cfg of PDF_SLOTS_PRESUPUESTO) {
+            try {
+                anexosRenderizados[cfg.key] = await renderizarPDFSlotAImagenes(cfg.key, cfg.orientacion);
+            } catch (e) {
+                anexosRenderizados[cfg.key] = [];
+            }
+        }
+
+        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false, anexosRenderizados);
+        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador, anexosRenderizados);
+        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, false, anexosRenderizados);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio, anexosRenderizados);
+        const htmlFinal = pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, false, anexosRenderizados);
 
         w.document.open();
         w.document.write(htmlFinal);
         w.document.close();
         w.focus();
 
-        const dispararPrint = () => setTimeout(() => w.print(), 150);
-        const img = w.document.querySelector('.logo-img');
-        if (img && !img.complete) {
-            img.addEventListener('load', dispararPrint, { once: true });
-            img.addEventListener('error', dispararPrint, { once: true });
-            setTimeout(dispararPrint, 2000);
+        const dispararPrint = () => setTimeout(() => w.print(), 200);
+        const imgs = Array.from(w.document.querySelectorAll('img'));
+        const pendientes = imgs.filter(im => !im.complete);
+        if (pendientes.length) {
+            let listos = 0;
+            const onDone = () => {
+                listos += 1;
+                if (listos >= pendientes.length) dispararPrint();
+            };
+            pendientes.forEach(im => {
+                im.addEventListener('load', onDone, { once: true });
+                im.addEventListener('error', onDone, { once: true });
+            });
+            setTimeout(dispararPrint, 2500);
         } else {
             dispararPrint();
         }
+        setStatus('Vista de impresión lista con anexos de presupuesto y numeración actualizada.');
     };
 
     window.pea2027ImprimirWord = async function () {
         const doc = recolectarDOM();
-        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, true);
-        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
-        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, true);
-        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
-        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, true);
+        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, true, null);
+        const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador, null);
+        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, true, null);
+        const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio, null);
+        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, true, null);
         descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', htmlFinal, 'application/msword;charset=utf-8');
         setStatus('Documento de Word con actividades en horizontal y Tabla de contenido actualizada generado.');
     };
