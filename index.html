@@ -10553,8 +10553,42 @@
         color: #0f172a;
         text-align: left;
     }
+    .pea2027-pdf-box {
+        margin-top: 14px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px;
+    }
+    .pea2027-pdf-title { margin: 0 0 4px; font-size: 0.94rem; font-weight: 800; color: #0A2540; }
+    .pea2027-pdf-sub { margin: 0 0 12px; font-size: 0.83rem; color: #64748b; }
+    .pea2027-pdf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .pea2027-pdf-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .pea2027-pdf-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pea2027-pdf-name { font-size: 0.86rem; font-weight: 700; color: #0A2540; }
+    .pea2027-pdf-orient {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #e0f2fe;
+        color: #0369a1;
+        white-space: nowrap;
+    }
+    .pea2027-pdf-orient.is-vertical { background: #fef3c7; color: #92400e; }
+    .pea2027-pdf-meta { font-size: 0.79rem; color: #475569; word-break: break-word; }
+    .pea2027-pdf-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .pea2027-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
     .pea2027-btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+    .pea2027-btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 6px; }
     .pea2027-btn-navy { background: #0A2540; color: #ffffff; }
     .pea2027-btn-blue { background: #0284c7; color: #ffffff; }
     .pea2027-btn-green { background: #16a34a; color: #ffffff; }
@@ -10593,7 +10627,7 @@
         <div class="pea2027-tabs" role="tablist">
             <button type="button" class="pea2027-tab is-active" data-pea-tab="identificacion" onclick="window.pea2027Tab('identificacion')">1. Identificación y VoBo</button>
             <button type="button" class="pea2027-tab" data-pea-tab="actividades" onclick="window.pea2027Tab('actividades')">2. Actividades (Fin./Adm./Ped.)</button>
-            <button type="button" class="pea2027-tab" data-pea-tab="presupuesto" onclick="window.pea2027Tab('presupuesto')">3. Presupuesto y Planta</button>
+            <button type="button" class="pea2027-tab" data-pea-tab="presupuesto" onclick="window.pea2027Tab('presupuesto')">3. Presupuesto</button>
             <button type="button" class="pea2027-tab" data-pea-tab="anexos" onclick="window.pea2027Tab('anexos')">4. Anexos y Constancia</button>
         </div>
 
@@ -10678,13 +10712,68 @@
 
         <div class="pea2027-panel" id="pea-panel-presupuesto">
             <div class="pea2027-grid">
-                <div class="pea2027-field"><label for="pea-ingresos">Presupuesto — Ingresos ($)</label><input type="number" step="0.01" id="pea-ingresos" value="0.00" oninput="window.pea2027CalcBalance()"></div>
-                <div class="pea2027-field"><label for="pea-egresos">Presupuesto — Egresos ($)</label><input type="number" step="0.01" id="pea-egresos" value="0.00" oninput="window.pea2027CalcBalance()"></div>
-                <div class="pea2027-field"><label>Saldo / Diferencia ($)</label><input type="text" id="pea-balance" value="0.00" readonly></div>
+                <div class="pea2027-field">
+                    <label for="pea-ingresos">Presupuesto — Ingresos ($)</label>
+                    <input type="number" step="0.01" id="pea-ingresos" value="0.00" oninput="window.pea2027CalcBalance()">
+                </div>
+                <div class="pea2027-field">
+                    <label for="pea-egresos">Presupuesto — Egresos ($)</label>
+                    <input type="number" step="0.01" id="pea-egresos" value="0.00" oninput="window.pea2027CalcBalance()">
+                </div>
+                <div class="pea2027-field">
+                    <label for="pea-balance">Saldo / Diferencia ($)</label>
+                    <input type="text" id="pea-balance" value="0.00" readonly>
+                </div>
             </div>
-            <div class="pea2027-grid">
-                <div class="pea2027-field"><label for="pea-planes-compra">Planes de compra / Plan de inversión (rubros)</label><textarea id="pea-planes-compra"></textarea></div>
-                <div class="pea2027-field"><label for="pea-planta-resumen">Organización, Planta Docente, Horarios y Matrícula (SIGES)</label><textarea id="pea-planta-resumen"></textarea></div>
+
+            <div class="pea2027-pdf-box">
+                <p class="pea2027-pdf-title">Anexos PDF de Presupuesto (se anexan después de Actividades Pedagógicas)</p>
+                <p class="pea2027-pdf-sub">
+                    Trabaja tu plantilla de Excel de forma independiente y adjunta los 3 PDF en este orden:
+                    <strong>1) Presupuesto de Ingresos (Horizontal)</strong>,
+                    <strong>2) Plan de Compras (Vertical)</strong> y
+                    <strong>3) Presupuesto de Egresos (Horizontal)</strong>.
+                </p>
+                <div class="pea2027-pdf-grid">
+                    <div class="pea2027-pdf-card">
+                        <div class="pea2027-pdf-head">
+                            <span class="pea2027-pdf-name">1. Presupuesto de Ingresos</span>
+                            <span class="pea2027-pdf-orient">Horizontal</span>
+                        </div>
+                        <input type="file" id="pea-pdf-ingresos" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFPresupuesto('ingresos', this)">
+                        <div class="pea2027-pdf-meta" id="pea-pdf-meta-ingresos">Sin archivo PDF adjunto.</div>
+                        <div class="pea2027-pdf-actions">
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-ingresos" onclick="window.pea2027VerPDFPresupuesto('ingresos')" disabled>Ver PDF</button>
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-ingresos" onclick="window.pea2027QuitarPDFPresupuesto('ingresos')" disabled>Quitar</button>
+                        </div>
+                    </div>
+
+                    <div class="pea2027-pdf-card">
+                        <div class="pea2027-pdf-head">
+                            <span class="pea2027-pdf-name">2. Plan de Compras</span>
+                            <span class="pea2027-pdf-orient is-vertical">Vertical</span>
+                        </div>
+                        <input type="file" id="pea-pdf-compras" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFPresupuesto('compras', this)">
+                        <div class="pea2027-pdf-meta" id="pea-pdf-meta-compras">Sin archivo PDF adjunto.</div>
+                        <div class="pea2027-pdf-actions">
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-compras" onclick="window.pea2027VerPDFPresupuesto('compras')" disabled>Ver PDF</button>
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-compras" onclick="window.pea2027QuitarPDFPresupuesto('compras')" disabled>Quitar</button>
+                        </div>
+                    </div>
+
+                    <div class="pea2027-pdf-card">
+                        <div class="pea2027-pdf-head">
+                            <span class="pea2027-pdf-name">3. Presupuesto de Egresos</span>
+                            <span class="pea2027-pdf-orient">Horizontal</span>
+                        </div>
+                        <input type="file" id="pea-pdf-egresos" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFPresupuesto('egresos', this)">
+                        <div class="pea2027-pdf-meta" id="pea-pdf-meta-egresos">Sin archivo PDF adjunto.</div>
+                        <div class="pea2027-pdf-actions">
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-egresos" onclick="window.pea2027VerPDFPresupuesto('egresos')" disabled>Ver PDF</button>
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-egresos" onclick="window.pea2027QuitarPDFPresupuesto('egresos')" disabled>Quitar</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
