@@ -18512,9 +18512,6 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
-
-
-
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -19731,6 +19728,123 @@ function reproducirShort(idContenedor, idVideo) {
         if (elDir) elDir.textContent = dir;
     }
 
+    function asegurarBarraDocentesDOM() {
+        const tbody = document.getElementById('pea-tbody-docentes');
+        const panel = document.getElementById('pea-panel-organizacion') || tbody?.closest('.pea2027-panel') || tbody?.parentElement;
+        if (!panel || document.getElementById('pea-docentes-toolbar')) return;
+
+        const bar = document.createElement('div');
+        bar.id = 'pea-docentes-toolbar';
+        bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.84rem;';
+        bar.innerHTML = `
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                <strong style="color:#0A2540;margin-right:4px;">Carga rápida:</strong>
+                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027AgregarLoteDocentes(5)">+5 filas</button>
+                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027AgregarLoteDocentes(10)">+10 filas</button>
+                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027AgregarLoteDocentes(25)">+25 filas</button>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin-left:4px;">
+                    <input type="number" id="pea-doc-lote-custom" min="1" max="200" value="15" style="width:62px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;">
+                    <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027AgregarLoteDocentes(parseInt(document.getElementById('pea-doc-lote-custom')?.value,10)||1)">Agregar N</button>
+                </label>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                <label class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" style="cursor:pointer;margin:0;">
+                    Importar CSV/TXT
+                    <input type="file" id="pea-doc-import-file" accept=".csv,.txt" style="display:none;" onchange="window.pea2027ImportarDocentesCSV(this)">
+                </label>
+                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027LimpiarVaciosDocentes()">Quitar filas vacías</button>
+            </div>
+        `;
+        const avisosBox = document.getElementById('pea-docentes-avisos');
+        const tabla = tbody?.closest('table');
+        if (avisosBox && avisosBox.parentElement) {
+            avisosBox.parentElement.insertBefore(bar, avisosBox.nextSibling);
+        } else if (tabla && tabla.parentElement) {
+            tabla.parentElement.insertBefore(bar, tabla);
+        } else {
+            panel.prepend(bar);
+        }
+    }
+
+    window.pea2027AgregarLoteDocentes = function (cantidad) {
+        const n = Math.max(1, Math.min(200, parseInt(cantidad, 10) || 1));
+        estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
+        for (let i = 0; i < n; i++) {
+            estadoActual.organizacion.docentes.push(crearDocenteVacio());
+        }
+        window.pea2027RenderDocentes();
+        setStatus(`Se agregaron ${n} filas vacías a Planta Docente.`);
+    };
+
+    window.pea2027LimpiarVaciosDocentes = function () {
+        estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
+        const antes = estadoActual.organizacion.docentes.length;
+        estadoActual.organizacion.docentes = estadoActual.organizacion.docentes.filter((d) => {
+            const f = normalizarDocente(d);
+            return Boolean(
+                (f.nombre || '').trim() ||
+                (f.nip || '').trim() ||
+                (f.cargo || '').trim() ||
+                f.turnoManana || f.turnoTarde || f.sueldoBase || f.sobreSueldo ||
+                f.atendidoOtro || f.propiedad || f.interino || f.nombradoOtro
+            );
+        });
+        const quitadas = antes - estadoActual.organizacion.docentes.length;
+        window.pea2027RenderDocentes();
+        setStatus(quitadas ? `Se eliminaron ${quitadas} fila(s) vacías.` : 'No había filas vacías para eliminar.');
+    };
+
+    window.pea2027ImportarDocentesCSV = async function (inputEl) {
+        const file = inputEl?.files?.[0];
+        if (!file) return;
+        const txt = await file.text();
+        const lineas = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!lineas.length) return;
+        const sep = lineas[0].includes(';') ? ';' : ',';
+        const parseLinea = (line) => {
+            const out = [];
+            let cur = '', q = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (q && line[i + 1] === '"') { cur += '"'; i++; }
+                    else q = !q;
+                } else if (ch === sep && !q) {
+                    out.push(cur.trim()); cur = '';
+                } else cur += ch;
+            }
+            out.push(cur.trim());
+            return out;
+        };
+        const primeras = parseLinea(lineas[0]).map(s => s.toLowerCase());
+        const tieneHeader = primeras.some(h => h.includes('nombre') || h.includes('nip') || h.includes('cargo'));
+        const filasDatos = tieneHeader ? lineas.slice(1) : lineas;
+
+        const boolSi = (val) => /^(1|si|sí|true|x|✓|check)$/i.test(String(val || '').trim());
+        const nuevos = filasDatos.map((l) => {
+            const c = parseLinea(l);
+            return normalizarDocente({
+                nombre: formatearNombrePropio(c[0] || ''),
+                nip: sanitizarNIP(c[1] || ''),
+                cargo: formatearOracionInicial(c[2] || ''),
+                turnoManana: boolSi(c[3]),
+                turnoTarde: boolSi(c[4]),
+                sueldoBase: boolSi(c[5]),
+                sobreSueldo: boolSi(c[6]),
+                atendidoOtro: boolSi(c[7]),
+                propiedad: boolSi(c[8]),
+                interino: boolSi(c[9]),
+                nombradoOtro: boolSi(c[10])
+            });
+        }).filter(d => d.nombre || d.nip || d.cargo);
+
+        estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
+        estadoActual.organizacion.docentes.push(...nuevos);
+        inputEl.value = '';
+        window.pea2027RenderDocentes();
+        setStatus(`Se importaron ${nuevos.length} docente(s) desde ${file.name}.`);
+    };
+
     window.pea2027RenderDocentes = function () {
         sincronizarEncabezadoOrganizacionDOM();
         estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
@@ -19741,6 +19855,8 @@ function reproducirShort(idContenedor, idVideo) {
         const totalEl = document.getElementById('pea-org-total-docentes');
         if (totalEl) totalEl.textContent = String(docentes.length);
         if (!tbody) return;
+        actualizarAvisosDocentesDOM(docentes);
+        asegurarBarraDocentesDOM();
 
         tbody.innerHTML = docentes.map((d, i) => `
             <tr>
