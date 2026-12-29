@@ -18514,6 +18514,7 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
+
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -20232,9 +20233,9 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-act-fin', titulo: 'Actividades Financieras', nivel: 0 },
             { id: 'sec-act-adm', titulo: 'Actividades Administrativas', nivel: 0 },
             { id: 'sec-act-ped', titulo: 'Actividades Pedagógicas', nivel: 0 },
-            { id: 'sec-pres-ing', titulo: 'Presupuesto – Ingresos', nivel: 0 },
-            { id: 'sec-pres-egr', titulo: 'Presupuesto - Egresos', nivel: 0 },
-            { id: 'sec-plan-compras', titulo: 'Plan de Compras', nivel: 0 },
+            { id: 'sec-anexo-ingresos', titulo: 'Presupuesto – Ingresos', nivel: 0 },
+            { id: 'sec-anexo-egresos', titulo: 'Presupuesto - Egresos', nivel: 0 },
+            { id: 'sec-anexo-compras', titulo: 'Plan de Compras', nivel: 0 },
             { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Pagos de Salarios | por persona)', nivel: 0 },
             { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
             { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
@@ -20711,11 +20712,25 @@ function reproducirShort(idContenedor, idVideo) {
                 });
             };
 
-            const img = doc.querySelector('.logo-img');
-            if (img && !img.complete) {
-                img.addEventListener('load', medir, { once: true });
-                img.addEventListener('error', medir, { once: true });
-                setTimeout(medir, 1200);
+            const imgs = Array.from(doc.querySelectorAll('img'));
+            const pendientes = imgs.filter(im => !im.complete);
+            if (pendientes.length) {
+                let restantes = pendientes.length;
+                let disparado = false;
+                const onDone = () => {
+                    restantes -= 1;
+                    if (restantes <= 0 && !disparado) {
+                        disparado = true;
+                        medir();
+                    }
+                };
+                pendientes.forEach(im => {
+                    im.addEventListener('load', onDone, { once: true });
+                    im.addEventListener('error', onDone, { once: true });
+                });
+                setTimeout(() => {
+                    if (!disparado) { disparado = true; medir(); }
+                }, 2500);
             } else {
                 medir();
             }
