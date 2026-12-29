@@ -18512,6 +18512,7 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
+
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -19569,6 +19570,35 @@ function reproducirShort(idContenedor, idVideo) {
         };
     }
 
+
+    const PARTICULAS_NOMBRE_MINUS = new Set([
+        'de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'das', 'do', 'dos', 'van', 'von'
+    ]);
+
+    function formatearNombrePropio(texto) {
+        const raw = String(texto || '').replace(/\s+/g, ' ').trim();
+        if (!raw) return '';
+        const palabras = raw.split(' ');
+        return palabras.map((pal, idx) => {
+            const partesGuion = pal.split('-').map((sub, sIdx) => {
+                const lower = sub.toLocaleLowerCase('es');
+                if (idx > 0 && sIdx === 0 && PARTICULAS_NOMBRE_MINUS.has(lower)) {
+                    return lower;
+                }
+                if (!lower) return '';
+                return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
+            });
+            return partesGuion.join('-');
+        }).join(' ');
+    }
+
+    function formatearOracionInicial(texto) {
+        const raw = String(texto || '').replace(/\s+/g, ' ').trim();
+        if (!raw) return '';
+        const lower = raw.toLocaleLowerCase('es');
+        return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
+    }
+
     function normalizarDocente(d) {
         return Object.assign(crearDocenteVacio(), d || {});
     }
@@ -19604,9 +19634,9 @@ function reproducirShort(idContenedor, idVideo) {
         tbody.innerHTML = docentes.map((d, i) => `
             <tr>
                 <td>${i + 1}</td>
-                <td><input type="text" placeholder="Nombre completo del docente" value="${esc(d.nombre)}" oninput="window.pea2027UpdDocente(${i},'nombre',this.value)"></td>
-                <td><input type="text" placeholder="Ej. 1234567" value="${esc(d.nip)}" oninput="window.pea2027UpdDocente(${i},'nip',this.value)"></td>
-                <td><input type="text" placeholder="Ej. Docente de grado / Director" value="${esc(d.cargo)}" oninput="window.pea2027UpdDocente(${i},'cargo',this.value)"></td>
+                <td><input type="text" placeholder="Nombre completo del docente" value="${esc(formatearNombrePropio(d.nombre))}" oninput="window.pea2027UpdDocente(${i},'nombre',this.value,this)" onblur="window.pea2027UpdDocente(${i},'nombre',this.value,this)"></td>
+                <td><input type="text" placeholder="Ej. 1234567" value="${esc(d.nip)}" oninput="window.pea2027UpdDocente(${i},'nip',this.value,this)"></td>
+                <td><input type="text" placeholder="Ej. Docente de grado / Director" value="${esc(formatearOracionInicial(d.cargo))}" oninput="window.pea2027UpdDocente(${i},'cargo',this.value,this)" onblur="window.pea2027UpdDocente(${i},'cargo',this.value,this)"></td>
                 <td><input type="checkbox" ${d.turnoManana ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'turnoManana',this.checked)"></td>
                 <td><input type="checkbox" ${d.turnoTarde ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'turnoTarde',this.checked)"></td>
                 <td><input type="checkbox" ${d.sueldoBase ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'sueldoBase',this.checked)"></td>
@@ -19626,10 +19656,34 @@ function reproducirShort(idContenedor, idVideo) {
         window.pea2027RenderDocentes();
     };
 
-    window.pea2027UpdDocente = function (idx, campo, valor) {
+    window.pea2027UpdDocente = function (idx, campo, valor, inputEl) {
         estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
         const fila = normalizarDocente(estadoActual.organizacion.docentes[idx]);
-        fila[campo] = typeof valor === 'boolean' ? valor : valor;
+        if (typeof valor === 'boolean') {
+            fila[campo] = valor;
+        } else if (campo === 'nombre') {
+            const formateado = formatearNombrePropio(valor);
+            fila[campo] = formateado;
+            if (inputEl && inputEl.value !== formateado) {
+                const pos = inputEl.selectionStart;
+                inputEl.value = formateado;
+                if (typeof pos === 'number') {
+                    try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
+                }
+            }
+        } else if (campo === 'cargo') {
+            const formateado = formatearOracionInicial(valor);
+            fila[campo] = formateado;
+            if (inputEl && inputEl.value !== formateado) {
+                const pos = inputEl.selectionStart;
+                inputEl.value = formateado;
+                if (typeof pos === 'number') {
+                    try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
+                }
+            }
+        } else {
+            fila[campo] = valor;
+        }
         estadoActual.organizacion.docentes[idx] = fila;
     };
 
@@ -20555,9 +20609,9 @@ function reproducirShort(idContenedor, idVideo) {
             return listaDoc.map((d, i) => `
                 <tr style="page-break-inside:avoid;break-inside:avoid;">
                     <td class="center-cell">${i + 1}</td>
-                    <td class="act-cell">${esc(d.nombre || '')}</td>
+                    <td class="act-cell">${esc(formatearNombrePropio(d.nombre || ''))}</td>
                     <td class="center-cell">${esc(d.nip || '')}</td>
-                    <td class="act-cell">${esc(d.cargo || '')}</td>
+                    <td class="act-cell">${esc(formatearOracionInicial(d.cargo || ''))}</td>
                     <td class="center-cell">${chk(d.turnoManana)}</td>
                     <td class="center-cell">${chk(d.turnoTarde)}</td>
                     <td class="center-cell">${chk(d.sueldoBase)}</td>
