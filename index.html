@@ -18791,7 +18791,6 @@ function reproducirShort(idContenedor, idVideo) {
         return limpio.replace(/PEA-\d{4}/g, `PEA-${anio}`);
     }
 
-
     const PDF_DB_NAME = 'portal_distrital_pea2027_pdfs_db';
     const PDF_STORE_NAME = 'pdfs_presupuesto';
     const PDF_SLOTS_PRESUPUESTO = [
@@ -19551,7 +19550,6 @@ function reproducirShort(idContenedor, idVideo) {
         observarSelectorFiltro();
     };
 
-
     function crearDocenteVacio() {
         return {
             nombre: '',
@@ -19567,7 +19565,6 @@ function reproducirShort(idContenedor, idVideo) {
             nombradoOtro: false
         };
     }
-
 
     const PARTICULAS_NOMBRE_MINUS = new Set([
         'de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'das', 'do', 'dos', 'van', 'von'
@@ -19589,7 +19586,6 @@ function reproducirShort(idContenedor, idVideo) {
             return partesGuion.join('-');
         }).join(' ');
     }
-
 
     function claveNombreDocente(nombre) {
         return formatearNombrePropio(nombre || '')
@@ -19699,9 +19695,7 @@ function reproducirShort(idContenedor, idVideo) {
         if (!raw) return '';
         let out = raw.toLocaleLowerCase('es');
         out = out.charAt(0).toLocaleUpperCase('es') + out.slice(1);
-        // Sección del grado con comillas (ej. sexto "a" -> sexto "A", quinto 'b' -> quinto 'B')
         out = out.replace(/([“"'‘])([a-zñ])([”"'’])/gi, (_, qOpen, sec, qClose) => `${qOpen}${sec.toLocaleUpperCase('es')}${qClose}`);
-        // Sección del grado al final o seguida de coma/punto/paréntesis (ej. tercero a -> tercero A, segundo c -> segundo C)
         out = out.replace(/\b(primer|primero|segund[oa]|tercer[oa]|cuart[oa]|quint[oa]|sext[oa]|séptim[oa]|septim[oa]|octav[oa]|noven[oa]|grado)\s+([a-zñ])(?=\b|[.,;)]|$)/gi, (_, grado, sec) => `${grado} ${sec.toLocaleUpperCase('es')}`);
         return out;
     }
@@ -20453,22 +20447,27 @@ function reproducirShort(idContenedor, idVideo) {
 
     function renderNivelesProgramasEstudioHTML(anio) {
         const y = esc(anio || calcularAnioSiguientePorDefecto());
-        const renderTablaCarga = (headers, filas) => `
-            <table class="tbl" style="table-layout:fixed;margin:3pt 0 6pt;page-break-inside:avoid;break-inside:avoid;font-size:9pt;line-height:1.25;">
+        const renderTablaCarga = (headers, filas, opts) => {
+            const cfg = Object.assign({ compact: false }, opts || {});
+            const padTh = cfg.compact ? '2.5pt 4pt' : '3pt 5pt';
+            const padTd = cfg.compact ? '2pt 4pt' : '2.5pt 5pt';
+            const fontSize = cfg.compact ? '8.5pt' : '9pt';
+            return `
+            <table class="tbl" style="table-layout:fixed;margin:2.5pt 0 5pt;page-break-inside:avoid;break-inside:avoid;font-size:${fontSize};line-height:1.22;">
                 <thead>
                     <tr>
                         ${headers.map((h, i) => `
-                            <th style="padding:3pt 5pt;text-align:${i === 0 ? 'left' : 'center'};">${esc(h)}</th>
+                            <th style="padding:${padTh};text-align:${i === 0 ? 'left' : 'center'};">${esc(h)}</th>
                         `).join('')}
                     </tr>
                 </thead>
                 <tbody>
                     ${filas.map((fila) => {
-                        const esTotal = fila[0] === 'Total';
+                        const esTotal = fila[0] === 'Total' || /^Sub total /i.test(fila[0]) || /^Total de horas /i.test(fila[0]);
                         return `
                             <tr class="${esTotal ? 'tbl-total-final' : ''}" style="${esTotal ? 'font-weight:700;' : ''}">
                                 ${fila.map((celda, i) => `
-                                    <td style="padding:2.5pt 5pt;text-align:${i === 0 ? 'left' : 'center'};">${esc(celda)}</td>
+                                    <td style="padding:${padTd};text-align:${i === 0 ? 'left' : 'center'};">${esc(celda)}</td>
                                 `).join('')}
                             </tr>
                         `;
@@ -20476,6 +20475,7 @@ function reproducirShort(idContenedor, idVideo) {
                 </tbody>
             </table>
         `;
+        };
 
         const primerCiclo = renderTablaCarga(
             ['Asignaturas', '2° Grado', '3er Grado'],
@@ -20503,6 +20503,61 @@ function reproducirShort(idContenedor, idVideo) {
             ]
         );
 
+        const tercerCiclo = renderTablaCarga(
+            ['Asignaturas', '7° Grado', '8° Grado', '9° Grado'],
+            [
+                ['Lenguaje y literatura', '5', '5', '5'],
+                ['Inglés', '3', '3', '3'],
+                ['Matemática y Datos', '5', '5', '5'],
+                ['Ciencia y Tecnología', '5', '5', '5'],
+                ['Ciudadanía y valores', '5', '5', '5'],
+                ['Educación física y deportes', '2', '2', '2'],
+                ['Total', '25', '25', '25']
+            ],
+            { compact: true }
+        );
+
+        const mediaGeneral = renderTablaCarga(
+            ['Asignaturas', '1er año', '2do año'],
+            [
+                ['Lenguaje y literatura', '5', '5'],
+                ['Matemática', '6', '6'],
+                ['Ciencia salud y Medio ambiente', '6', '6'],
+                ['Estudios sociales y cívica (Incluye Moral y cívica, con una hora clase a la semana)', '5', '5'],
+                ['Idioma extranjero', '3', '3'],
+                ['Orientación para la vida', '3', '3'],
+                ['Curso de habilidad laboral', '6', '6'],
+                ['Seminario', '3', '3'],
+                ['Total', '40', '40']
+            ],
+            { compact: true }
+        );
+
+        const mediaTecnico12 = renderTablaCarga(
+            ['Asignaturas', '1er año', '2do año'],
+            [
+                ['Lenguaje y literatura', '5', '5'],
+                ['Matemática', '6', '6'],
+                ['Ciencias naturales', '6', '6'],
+                ['Estudios sociales y cívica', '5', '5'],
+                ['Idioma extranjero', '5', '5'],
+                ['Informática educativa', '2', '2'],
+                ['Sub total hora clase por semana', '29', '29'],
+                ['Competencias específicas del área técnica', '18', '18'],
+                ['Total de horas clase por semana', '47', '47']
+            ],
+            { compact: true }
+        );
+
+        const mediaTecnico3 = renderTablaCarga(
+            ['Asignaturas', 'HC/Sem'],
+            [
+                ['Competencias específicas del área técnica', '30'],
+                ['Total de horas clase por semana', '30']
+            ],
+            { compact: true }
+        );
+
         return `
             <div style="page-break-inside:avoid;break-inside:avoid;">
                 <h2 class="apa-h1" style="margin-bottom:6pt;padding-bottom:3pt;">Niveles y programas de estudio</h2>
@@ -20528,6 +20583,32 @@ function reproducirShort(idContenedor, idVideo) {
                         </ul>
                     </li>
                 </ol>
+            </div>
+
+            <div style="page-break-before:always;break-before:page;page-break-inside:avoid;break-inside:avoid;">
+                <ul class="apa-list" style="margin:0;padding-left:0.32in;text-align:left;list-style:disc;font-size:9.8pt;line-height:1.22;">
+                    <li style="margin-bottom:4pt;page-break-inside:avoid;break-inside:avoid;">
+                        <p class="apa-p" style="text-indent:0;margin:0;font-size:9.8pt;line-height:1.22;"><strong>Tercer Ciclo</strong> — Horas semanales por grado</p>
+                        ${tercerCiclo}
+                    </li>
+                    <li style="margin-bottom:0;page-break-inside:avoid;break-inside:avoid;">
+                        <p class="apa-p" style="text-indent:0;margin:0;font-size:9.8pt;line-height:1.22;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año general</p>
+                        ${mediaGeneral}
+                    </li>
+                </ul>
+            </div>
+
+            <div style="page-break-before:always;break-before:page;page-break-inside:avoid;break-inside:avoid;">
+                <ul class="apa-list" style="margin:0;padding-left:0.32in;text-align:left;list-style:disc;font-size:9.8pt;line-height:1.22;">
+                    <li style="margin-bottom:5pt;page-break-inside:avoid;break-inside:avoid;">
+                        <p class="apa-p" style="text-indent:0;margin:0;font-size:9.8pt;line-height:1.22;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año de Bachillerato Técnico</p>
+                        ${mediaTecnico12}
+                    </li>
+                    <li style="margin-bottom:0;page-break-inside:avoid;break-inside:avoid;">
+                        <p class="apa-p" style="text-indent:0;margin:0;font-size:9.8pt;line-height:1.22;"><strong>Educación media</strong> — Horas semanales por grado · Tercer año de Bachillerato Técnico</p>
+                        ${mediaTecnico3}
+                    </li>
+                </ul>
             </div>
         `;
     }
