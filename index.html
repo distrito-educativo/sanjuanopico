@@ -20455,11 +20455,11 @@ function reproducirShort(idContenedor, idVideo) {
         const y = esc(anio || calcularAnioSiguientePorDefecto());
         const renderTablaCarga = (headers, filas, opts) => {
             const cfg = Object.assign({ compact: false }, opts || {});
-            const padTh = cfg.compact ? '2px 4pt' : '2.5pt 5pt';
-            const padTd = cfg.compact ? '1.8pt 4pt' : '2.2pt 5pt';
-            const fontSize = cfg.compact ? '8.3pt' : '8.8pt';
+            const padTh = cfg.compact ? '3px 5pt' : '3.5pt 6pt';
+            const padTd = cfg.compact ? '2.4pt 5pt' : '2.8pt 6pt';
+            const fontSize = cfg.compact ? '8.4pt' : '8.9pt';
             return `
-            <table class="tbl" style="table-layout:fixed;margin:2pt 0 4pt;page-break-inside:avoid;break-inside:avoid;font-size:${fontSize};line-height:1.18;">
+            <table class="tbl" style="table-layout:fixed;margin:4pt 0 8pt;page-break-inside:avoid;break-inside:avoid;font-size:${fontSize};line-height:1.22;">
                 <thead>
                     <tr>
                         ${headers.map((h, i) => `
@@ -20568,28 +20568,28 @@ function reproducirShort(idContenedor, idVideo) {
 
         return `
             <div style="page-break-inside:avoid;break-inside:avoid;">
-                <h2 class="apa-h1" style="margin-bottom:5pt;padding-bottom:3pt;">Niveles y programas de estudio</h2>
-                <ol type="a" class="apa-list" style="padding-left:0.32in;text-align:left;font-size:10pt;line-height:1.25;margin:0;">
-                    <li style="margin-bottom:4pt;">
+                <h2 class="apa-h1" style="margin-bottom:7pt;padding-bottom:3.5pt;">Niveles y programas de estudio</h2>
+                <ol type="a" class="apa-list" style="padding-left:0.32in;text-align:left;font-size:10pt;line-height:1.28;margin:0;">
+                    <li style="margin-bottom:8pt;">
                         <strong>Docente de Apoyo a la Inclusión (DAI)</strong>
-                        <ul class="apa-list" style="margin:2pt 0 3pt;padding-left:0.28in;text-align:left;font-size:9.3pt;line-height:1.22;">
-                            <li style="margin-bottom:1.5pt;">Soporte valioso para la elaboración de la caracterización de los estudiantes en el centro educativo.</li>
-                            <li style="margin-bottom:1.5pt;">Las funciones del docente responden a una decisión colegiada entre la DDE y la institución, a fin de garantizar el desarrollo con calidad de las funciones propias. (Si existe en la Institución debe presentar plan de trabajo)</li>
+                        <ul class="apa-list" style="margin:3pt 0 5pt;padding-left:0.28in;text-align:left;font-size:9.3pt;line-height:1.26;">
+                            <li style="margin-bottom:2.5pt;">Soporte valioso para la elaboración de la caracterización de los estudiantes en el centro educativo.</li>
+                            <li style="margin-bottom:2.5pt;">Las funciones del docente responden a una decisión colegiada entre la DDE y la institución, a fin de garantizar el desarrollo con calidad de las funciones propias. (Si existe en la Institución debe presentar plan de trabajo)</li>
                         </ul>
                     </li>
                     <li style="margin-bottom:0;">
                         <strong>Carga académica ${y}</strong>
-                        <ul class="apa-list" style="margin:2pt 0 0;padding-left:0.28in;text-align:left;list-style:disc;font-size:9.3pt;line-height:1.2;">
-                            <li style="margin-bottom:3pt;page-break-inside:avoid;break-inside:avoid;">
-                                <p class="apa-p" style="text-indent:0;margin:0;font-size:9.3pt;line-height:1.2;"><strong>Primer Ciclo</strong> — Horas semanales por grado</p>
+                        <ul class="apa-list" style="margin:4pt 0 0;padding-left:0.28in;text-align:left;list-style:disc;font-size:9.3pt;line-height:1.24;">
+                            <li style="margin-bottom:10pt;page-break-inside:avoid;break-inside:avoid;">
+                                <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Primer Ciclo</strong> — Horas semanales por grado</p>
                                 ${primerCiclo}
                             </li>
-                            <li style="margin-bottom:3pt;page-break-inside:avoid;break-inside:avoid;">
-                                <p class="apa-p" style="text-indent:0;margin:0;font-size:9.3pt;line-height:1.2;"><strong>Segundo Ciclo</strong> — Horas semanales por grado</p>
+                            <li style="margin-bottom:10pt;page-break-inside:avoid;break-inside:avoid;">
+                                <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Segundo Ciclo</strong> — Horas semanales por grado</p>
                                 ${segundoCiclo}
                             </li>
                             <li style="margin-bottom:0;page-break-inside:avoid;break-inside:avoid;">
-                                <p class="apa-p" style="text-indent:0;margin:0;font-size:9.3pt;line-height:1.2;"><strong>Tercer Ciclo</strong> — Horas semanales por grado</p>
+                                <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Tercer Ciclo</strong> — Horas semanales por grado</p>
                                 ${tercerCiclo}
                             </li>
                         </ul>
@@ -20598,17 +20598,17 @@ function reproducirShort(idContenedor, idVideo) {
             </div>
 
             <div style="page-break-before:always;break-before:page;page-break-inside:avoid;break-inside:avoid;">
-                <ul class="apa-list" style="margin:0;padding-left:0.28in;text-align:left;list-style:disc;font-size:9.2pt;line-height:1.18;">
-                    <li style="margin-bottom:4pt;page-break-inside:avoid;break-inside:avoid;">
-                        <p class="apa-p" style="text-indent:0;margin:0;font-size:9.2pt;line-height:1.18;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año general</p>
+                <ul class="apa-list" style="margin:0;padding-left:0.28in;text-align:left;list-style:disc;font-size:9.3pt;line-height:1.24;">
+                    <li style="margin-bottom:13pt;page-break-inside:avoid;break-inside:avoid;">
+                        <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año general</p>
                         ${mediaGeneral}
                     </li>
-                    <li style="margin-bottom:4pt;page-break-inside:avoid;break-inside:avoid;">
-                        <p class="apa-p" style="text-indent:0;margin:0;font-size:9.2pt;line-height:1.18;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año de Bachillerato Técnico</p>
+                    <li style="margin-bottom:13pt;page-break-inside:avoid;break-inside:avoid;">
+                        <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año de Bachillerato Técnico</p>
                         ${mediaTecnico12}
                     </li>
                     <li style="margin-bottom:0;page-break-inside:avoid;break-inside:avoid;">
-                        <p class="apa-p" style="text-indent:0;margin:0;font-size:9.2pt;line-height:1.18;"><strong>Educación media</strong> — Horas semanales por grado · Tercer año de Bachillerato Técnico</p>
+                        <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Educación media</strong> — Horas semanales por grado · Tercer año de Bachillerato Técnico</p>
                         ${mediaTecnico3}
                     </li>
                 </ul>
