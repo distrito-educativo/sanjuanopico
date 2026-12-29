@@ -18514,6 +18514,7 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
+
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -20851,6 +20852,21 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     window.pea2027ImprimirPDF = async function () {
+        const docActual = recolectarDOM();
+        const docentesActuales = docActual?.organizacion?.docentes || [];
+        actualizarAvisosDocentesDOM(docentesActuales);
+        const avisosDocentes = analizarInconsistenciasDocentes(docentesActuales);
+        if (avisosDocentes.length) {
+            const detalle = avisosDocentes.map(a => `- ${a.mensaje}`).join('\n');
+            const continuar = confirm(
+                `Se detectaron avisos de verificación en Planta Docente:\n\n${detalle}\n\n¿Deseas continuar e imprimir en PDF de todas formas?`
+            );
+            if (!continuar) {
+                setStatus('Impresión en PDF cancelada para revisar los avisos de Planta Docente.');
+                return;
+            }
+        }
+
         const w = window.open('', '_blank', 'width=960,height=720');
         if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
 
