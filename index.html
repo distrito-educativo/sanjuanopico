@@ -20454,11 +20454,11 @@ function reproducirShort(idContenedor, idVideo) {
     function renderNivelesProgramasEstudioHTML(anio) {
         const y = esc(anio || calcularAnioSiguientePorDefecto());
         const renderTablaCarga = (headers, filas) => `
-            <table class="tbl" style="table-layout:fixed;margin:6pt 0 12pt;page-break-inside:avoid;break-inside:avoid;font-size:10pt;">
+            <table class="tbl" style="table-layout:fixed;margin:3pt 0 6pt;page-break-inside:avoid;break-inside:avoid;font-size:9pt;line-height:1.25;">
                 <thead>
                     <tr>
                         ${headers.map((h, i) => `
-                            <th style="text-align:${i === 0 ? 'left' : 'center'};">${esc(h)}</th>
+                            <th style="padding:3pt 5pt;text-align:${i === 0 ? 'left' : 'center'};">${esc(h)}</th>
                         `).join('')}
                     </tr>
                 </thead>
@@ -20468,7 +20468,7 @@ function reproducirShort(idContenedor, idVideo) {
                         return `
                             <tr class="${esTotal ? 'tbl-total-final' : ''}" style="${esTotal ? 'font-weight:700;' : ''}">
                                 ${fila.map((celda, i) => `
-                                    <td style="text-align:${i === 0 ? 'left' : 'center'};">${esc(celda)}</td>
+                                    <td style="padding:2.5pt 5pt;text-align:${i === 0 ? 'left' : 'center'};">${esc(celda)}</td>
                                 `).join('')}
                             </tr>
                         `;
@@ -20504,31 +20504,31 @@ function reproducirShort(idContenedor, idVideo) {
         );
 
         return `
-            <h2 class="apa-h1">Niveles y programas de estudio</h2>
-            <ol type="a" class="apa-list" style="padding-left:0.5in;text-align:left;font-size:12pt;line-height:1.5;">
-                <li style="margin-bottom:10pt;">
-                    <strong>Docente de Apoyo a la Inclusión (DAI)</strong>
-                    <ul class="apa-list" style="margin:6pt 0 8pt;padding-left:0.45in;text-align:left;">
-                        <li>Soporte valioso para la elaboración de la caracterización de los estudiantes en el centro educativo.</li>
-                        <li>Las funciones del docente responden a una decisión colegiada entre la DDE y la institución, a fin de garantizar el desarrollo con calidad de las funciones propias. (Si existe en la Institución debe presentar plan de trabajo)</li>
-                    </ul>
-                </li>
-                <li>
-                    <strong>Carga académica ${y}</strong>
-                    <ul class="apa-list" style="margin:6pt 0 8pt;padding-left:0.45in;text-align:left;list-style:disc;">
-                        <li style="margin-bottom:8pt;">
-                            <p class="apa-p" style="text-indent:0;margin:0 0 4pt;"><strong>Primer Ciclo</strong></p>
-                            <p class="apa-p" style="text-indent:0;margin:0 0 6pt;">Horas semanales por grado</p>
-                            ${primerCiclo}
-                        </li>
-                        <li>
-                            <p class="apa-p" style="text-indent:0;margin:0 0 4pt;"><strong>Segundo Ciclo</strong></p>
-                            <p class="apa-p" style="text-indent:0;margin:0 0 6pt;">Horas semanales por grado</p>
-                            ${segundoCiclo}
-                        </li>
-                    </ul>
-                </li>
-            </ol>
+            <div style="page-break-inside:avoid;break-inside:avoid;">
+                <h2 class="apa-h1" style="margin-bottom:6pt;padding-bottom:3pt;">Niveles y programas de estudio</h2>
+                <ol type="a" class="apa-list" style="padding-left:0.35in;text-align:left;font-size:10.5pt;line-height:1.32;margin:0;">
+                    <li style="margin-bottom:5pt;">
+                        <strong>Docente de Apoyo a la Inclusión (DAI)</strong>
+                        <ul class="apa-list" style="margin:2pt 0 4pt;padding-left:0.32in;text-align:left;font-size:10pt;line-height:1.28;">
+                            <li style="margin-bottom:2pt;">Soporte valioso para la elaboración de la caracterización de los estudiantes en el centro educativo.</li>
+                            <li style="margin-bottom:2pt;">Las funciones del docente responden a una decisión colegiada entre la DDE y la institución, a fin de garantizar el desarrollo con calidad de las funciones propias. (Si existe en la Institución debe presentar plan de trabajo)</li>
+                        </ul>
+                    </li>
+                    <li style="margin-bottom:0;">
+                        <strong>Carga académica ${y}</strong>
+                        <ul class="apa-list" style="margin:2pt 0 0;padding-left:0.32in;text-align:left;list-style:disc;font-size:10pt;line-height:1.25;">
+                            <li style="margin-bottom:4pt;page-break-inside:avoid;break-inside:avoid;">
+                                <p class="apa-p" style="text-indent:0;margin:0;font-size:10pt;line-height:1.25;"><strong>Primer Ciclo</strong> — Horas semanales por grado</p>
+                                ${primerCiclo}
+                            </li>
+                            <li style="margin-bottom:0;page-break-inside:avoid;break-inside:avoid;">
+                                <p class="apa-p" style="text-indent:0;margin:0;font-size:10pt;line-height:1.25;"><strong>Segundo Ciclo</strong> — Horas semanales por grado</p>
+                                ${segundoCiclo}
+                            </li>
+                        </ul>
+                    </li>
+                </ol>
+            </div>
         `;
     }
 
