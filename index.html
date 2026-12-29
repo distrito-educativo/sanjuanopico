@@ -18515,6 +18515,7 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
+
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -19594,11 +19595,33 @@ function reproducirShort(idContenedor, idVideo) {
         }).join(' ');
     }
 
+    function sanitizarNIP(valor) {
+        const raw = String(valor || '');
+        let out = '';
+        let simboloUsado = false;
+        for (const ch of raw) {
+            if (/[0-9]/.test(ch)) {
+                if (out.length < 10) out += ch;
+            } else if (!simboloUsado && !/[0-9A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]/.test(ch)) {
+                if (out.length < 10) {
+                    out += ch;
+                    simboloUsado = true;
+                }
+            }
+        }
+        return out;
+    }
+
     function formatearOracionInicial(texto) {
         const raw = String(texto || '').replace(/\s+/g, ' ').trim();
         if (!raw) return '';
-        const lower = raw.toLocaleLowerCase('es');
-        return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
+        let out = raw.toLocaleLowerCase('es');
+        out = out.charAt(0).toLocaleUpperCase('es') + out.slice(1);
+        // Sección del grado con comillas (ej. sexto "a" -> sexto "A", quinto 'b' -> quinto 'B')
+        out = out.replace(/([“"'‘])([a-zñ])([”"'’])/gi, (_, qOpen, sec, qClose) => `${qOpen}${sec.toLocaleUpperCase('es')}${qClose}`);
+        // Sección del grado al final o seguida de coma/punto/paréntesis (ej. tercero a -> tercero A, segundo c -> segundo C)
+        out = out.replace(/\b(primer|primero|segund[oa]|tercer[oa]|cuart[oa]|quint[oa]|sext[oa]|séptim[oa]|septim[oa]|octav[oa]|noven[oa]|grado)\s+([a-zñ])(?=\b|[.,;)]|$)/gi, (_, grado, sec) => `${grado} ${sec.toLocaleUpperCase('es')}`);
+        return out;
     }
 
     function normalizarDocente(d) {
@@ -19637,7 +19660,7 @@ function reproducirShort(idContenedor, idVideo) {
             <tr>
                 <td>${i + 1}</td>
                 <td><input type="text" placeholder="Nombre completo del docente" value="${esc(d.nombre)}" oninput="window.pea2027UpdDocente(${i},'nombre',this.value,this,false)" onblur="window.pea2027UpdDocente(${i},'nombre',this.value,this,true)"></td>
-                <td><input type="text" placeholder="Ej. 1234567" value="${esc(d.nip)}" oninput="window.pea2027UpdDocente(${i},'nip',this.value,this,false)"></td>
+                <td><input type="text" inputmode="numeric" maxlength="10" placeholder="Ej. 1234567890" value="${esc(sanitizarNIP(d.nip))}" oninput="window.pea2027UpdDocente(${i},'nip',this.value,this,true)"></td>
                 <td><input type="text" placeholder="Ej. Docente de grado / Director" value="${esc(d.cargo)}" oninput="window.pea2027UpdDocente(${i},'cargo',this.value,this,false)" onblur="window.pea2027UpdDocente(${i},'cargo',this.value,this,true)"></td>
                 <td><input type="checkbox" ${d.turnoManana ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'turnoManana',this.checked)"></td>
                 <td><input type="checkbox" ${d.turnoTarde ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'turnoTarde',this.checked)"></td>
@@ -19663,6 +19686,10 @@ function reproducirShort(idContenedor, idVideo) {
         const fila = normalizarDocente(estadoActual.organizacion.docentes[idx]);
         if (typeof valor === 'boolean') {
             fila[campo] = valor;
+        } else if (campo === 'nip') {
+            const limpio = sanitizarNIP(valor);
+            fila[campo] = limpio;
+            if (inputEl && inputEl.value !== limpio) inputEl.value = limpio;
         } else if (campo === 'nombre' || campo === 'cargo') {
             if (aplicarFormato) {
                 const formateado = campo === 'nombre'
@@ -20602,7 +20629,7 @@ function reproducirShort(idContenedor, idVideo) {
                 <tr style="page-break-inside:avoid;break-inside:avoid;">
                     <td class="center-cell">${i + 1}</td>
                     <td class="act-cell">${esc(formatearNombrePropio(d.nombre || ''))}</td>
-                    <td class="center-cell">${esc(d.nip || '')}</td>
+                    <td class="center-cell">${esc(sanitizarNIP(d.nip || ''))}</td>
                     <td class="act-cell">${esc(formatearOracionInicial(d.cargo || ''))}</td>
                     <td class="center-cell">${chk(d.turnoManana)}</td>
                     <td class="center-cell">${chk(d.turnoTarde)}</td>
