@@ -18791,7 +18791,6 @@ function reproducirShort(idContenedor, idVideo) {
         return limpio.replace(/PEA-\d{4}/g, `PEA-${anio}`);
     }
 
-
     const PDF_DB_NAME = 'portal_distrital_pea2027_pdfs_db';
     const PDF_STORE_NAME = 'pdfs_presupuesto';
     const PDF_SLOTS_PRESUPUESTO = [
@@ -19079,7 +19078,7 @@ function reproducirShort(idContenedor, idVideo) {
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
     let menuAbiertoKey = null;
-    let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
+    let tamanoBloqueAct = 10;
     let paginaAct = 1;
     let sincronizandoSelectFiltro = false;
 
@@ -19435,12 +19434,7 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027CambiarBloqueAct = function (val) {
         tamanoBloqueAct = val === 'ALL' ? 'ALL' : Math.max(1, parseInt(val, 10) || 10);
         paginaAct = 1;
-        const orgData = (data && data.organizacion) || {};
-        estadoActual.organizacion = {
-            docentes: Array.isArray(orgData.docentes) ? orgData.docentes.map(normalizarDocente) : []
-        };
         window.pea2027RenderActividades();
-        window.pea2027RenderDocentes();
     };
 
     window.pea2027IrPaginaAct = function (nuevaPag) {
@@ -19551,7 +19545,6 @@ function reproducirShort(idContenedor, idVideo) {
         observarSelectorFiltro();
     };
 
-
     function crearDocenteVacio() {
         return {
             nombre: '',
@@ -19567,7 +19560,6 @@ function reproducirShort(idContenedor, idVideo) {
             nombradoOtro: false
         };
     }
-
 
     const PARTICULAS_NOMBRE_MINUS = new Set([
         'de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'das', 'do', 'dos', 'van', 'von'
@@ -19589,7 +19581,6 @@ function reproducirShort(idContenedor, idVideo) {
             return partesGuion.join('-');
         }).join(' ');
     }
-
 
     function claveNombreDocente(nombre) {
         return formatearNombrePropio(nombre || '')
@@ -19699,9 +19690,7 @@ function reproducirShort(idContenedor, idVideo) {
         if (!raw) return '';
         let out = raw.toLocaleLowerCase('es');
         out = out.charAt(0).toLocaleUpperCase('es') + out.slice(1);
-        // Sección del grado con comillas (ej. sexto "a" -> sexto "A", quinto 'b' -> quinto 'B')
         out = out.replace(/([“"'‘])([a-zñ])([”"'’])/gi, (_, qOpen, sec, qClose) => `${qOpen}${sec.toLocaleUpperCase('es')}${qClose}`);
-        // Sección del grado al final o seguida de coma/punto/paréntesis (ej. tercero a -> tercero A, segundo c -> segundo C)
         out = out.replace(/\b(primer|primero|segund[oa]|tercer[oa]|cuart[oa]|quint[oa]|sext[oa]|séptim[oa]|septim[oa]|octav[oa]|noven[oa]|grado)\s+([a-zñ])(?=\b|[.,;)]|$)/gi, (_, grado, sec) => `${grado} ${sec.toLocaleUpperCase('es')}`);
         return out;
     }
@@ -20451,6 +20440,87 @@ function reproducirShort(idContenedor, idVideo) {
         </table>${totalRow}`;
     }
 
+    function renderNivelesProgramasEstudioHTML(anio) {
+        const y = esc(anio || calcularAnioSiguientePorDefecto());
+        const renderTablaCarga = (headers, filas) => `
+            <table class="tbl" style="table-layout:fixed;margin:6px 0 12px;page-break-inside:avoid;break-inside:avoid;font-size:9.5pt;">
+                <thead>
+                    <tr>
+                        ${headers.map((h, i) => `
+                            <th style="background:#8fb3e2;color:#111827;border-color:#1f2937;text-align:${i === 0 ? 'left' : 'center'};">${esc(h)}</th>
+                        `).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+                    ${filas.map((fila) => {
+                        const esTotal = fila[0] === 'Total';
+                        return `
+                            <tr style="${esTotal ? 'font-weight:700;' : ''}">
+                                ${fila.map((celda, i) => `
+                                    <td style="border-color:#1f2937;text-align:${i === 0 ? 'left' : 'center'};">${esc(celda)}</td>
+                                `).join('')}
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        `;
+
+        const primerCiclo = renderTablaCarga(
+            ['Asignaturas', '2° Grado', '3er Grado'],
+            [
+                ['Comunicación', '7', '6'],
+                ['Números y Formas', '6', '6'],
+                ['Ciencia y Tecnología', '4', '4'],
+                ['Ciudadanía y valores', '3', '4'],
+                ['Artes', '2', '2'],
+                ['Desarrollo corporal', '3', '3'],
+                ['Total', '25', '25']
+            ]
+        );
+
+        const segundoCiclo = renderTablaCarga(
+            ['Asignaturas', '4° Grado', '5° Grado', '6° Grado'],
+            [
+                ['Comunicación y literatura', '5', '5', '5'],
+                ['Aritmética y finanzas', '5', '5', '5'],
+                ['Ciencia y Tecnología', '5', '5', '5'],
+                ['Ciudadanía y valores', '4', '4', '4'],
+                ['Artes', '3', '3', '3'],
+                ['Desarrollo corporal', '3', '3', '3'],
+                ['Total', '25', '25', '25']
+            ]
+        );
+
+        return `
+            <h2 class="apa-h1">Niveles y programas de estudio</h2>
+            <ol type="a" class="apa-list" style="padding-left:22px;text-align:left;font-size:11pt;line-height:1.45;">
+                <li style="margin-bottom:10px;">
+                    <strong>Docente de Apoyo a la Inclusión (DAI)</strong>
+                    <ul style="margin:4px 0 8px;padding-left:20px;">
+                        <li>Soporte valioso para la elaboración de la caracterización de los estudiantes en el centro educativo.</li>
+                        <li>Las funciones del docente responden a una decisión colegiada entre la DDE y la institución, a fin de garantizar el desarrollo con calidad de las funciones propias. (Si existe en la Institución debe presentar plan de trabajo)</li>
+                    </ul>
+                </li>
+                <li>
+                    <strong>Carga académica ${y}</strong>
+                    <ul style="margin:4px 0 8px;padding-left:20px;list-style:disc;">
+                        <li style="margin-bottom:8px;">
+                            <div><strong>Primer Ciclo</strong></div>
+                            <div style="margin-bottom:4px;">Horas semanales por grado</div>
+                            ${primerCiclo}
+                        </li>
+                        <li>
+                            <div><strong>Segundo Ciclo</strong></div>
+                            <div style="margin-bottom:4px;">Horas semanales por grado</div>
+                            ${segundoCiclo}
+                        </li>
+                    </ul>
+                </li>
+            </ol>
+        `;
+    }
+
     function construirItemsTOC(doc, paginasMap) {
         const anexosChecks = doc.anexos?.checks || [];
         const items = [
@@ -20467,6 +20537,7 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-anexo-compras', titulo: 'Plan de Compras', nivel: 0 },
             { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Pagos de Salarios | por persona)', nivel: 0 },
             { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
+            { id: 'sec-niveles-programas', titulo: 'Niveles y Programas de Estudio', nivel: 0 },
             { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
             { id: 'sec-anexo-nota', titulo: 'Nota por no poseer otros ingresos', nivel: 1 }
         ];
@@ -20567,7 +20638,6 @@ function reproducirShort(idContenedor, idVideo) {
             </tbody>
         </table>`;
 
-        const saldo = ((parseFloat(doc.presupuesto?.ingresos) || 0) - (parseFloat(doc.presupuesto?.egresos) || 0)).toFixed(2);
         const checks = doc.anexos?.checks || [];
         const anexosHtml = checks.length
             ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
@@ -20858,6 +20928,10 @@ function reproducirShort(idContenedor, idVideo) {
   </section>
   ${wordSectionClose}
 
+  <section id="sec-niveles-programas" class="page-break page-content">
+    ${renderNivelesProgramasEstudioHTML(anio)}
+  </section>
+
   <section id="sec-anexos" class="page-break page-content">
     <h2 class="sec-h2">Anexos</h2>
     <div id="sec-anexo-nota" class="sec-block">
@@ -20891,7 +20965,6 @@ function reproducirShort(idContenedor, idVideo) {
                         const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
                         const ajustePxExtra = altoUtilPx - portadaHeight;
 
-                        const bodyRect = doc.body.getBoundingClientRect();
                         const bodyHeight = doc.body.scrollHeight || altoUtilPx;
                         const totalPaginas = Math.max(3, Math.ceil(bodyHeight / altoUtilPx));
 
@@ -20901,7 +20974,7 @@ function reproducirShort(idContenedor, idVideo) {
                             'sec-intro', 'sec-objetivos', 'sec-metas',
                             'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
                             'sec-anexo-ingresos', 'sec-anexo-compras', 'sec-anexo-egresos',
-                            'sec-plan-inversion', 'sec-organizacion', 'sec-anexos'
+                            'sec-plan-inversion', 'sec-organizacion', 'sec-niveles-programas', 'sec-anexos'
                         ];
                         const paginaPorSeccion = {};
                         let cursorPag = 3;
