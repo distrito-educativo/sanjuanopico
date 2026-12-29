@@ -19493,6 +19493,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     function aplicarDatosCE(codigo, info) {
         forzarDistritoFijo();
+        asegurarValidacionNombresFirmasDOM();
         if (!info) {
             setV('pea-institucion', '');
             setV('pea-direccion', '');
@@ -20205,7 +20206,12 @@ function reproducirShort(idContenedor, idVideo) {
         forzarDistritoFijo();
         const checks = Array.from(document.querySelectorAll('.pea-anexo-chk:checked')).map(c => c.value);
         const firmas = {};
-        CARGOS_FIRMA.forEach(c => { firmas[c.key] = v(c.id); });
+        CARGOS_FIRMA.forEach(c => {
+            const el = document.getElementById(c.id);
+            const limpio = formatearNombrePropio(v(c.id));
+            if (el && el.value !== limpio) el.value = limpio;
+            firmas[c.key] = limpio;
+        });
         const anio = obtenerAnioPEA();
 
         Object.keys(estadoActual.actividades || {}).forEach((rubro) => {
@@ -20277,7 +20283,7 @@ function reproducirShort(idContenedor, idVideo) {
         window.pea2027SyncAnio(anioEditadoManualmente);
 
         const firmas = id.firmas || {};
-        CARGOS_FIRMA.forEach(c => setV(c.id, firmas[c.key] || ''));
+        CARGOS_FIRMA.forEach(c => setV(c.id, formatearNombrePropio(firmas[c.key] || '')));
 
         const p = estadoActual.presupuesto || {};
         estadoActual.presupuesto = Object.assign({ ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '', pdfs: { ingresos: null, compras: null, egresos: null } }, p);
@@ -21201,6 +21207,41 @@ function reproducirShort(idContenedor, idVideo) {
     function setV(id, val) { const el = document.getElementById(id); if (el) el.value = val ?? ''; }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
+    function aplicarFormatoNombreEnCampo(el) {
+        if (!el) return;
+        const actual = el.value || '';
+        const formateado = formatearNombrePropio(actual);
+        if (formateado !== actual) {
+            el.value = formateado;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    function asegurarValidacionNombresFirmasDOM() {
+        const idsFirmas = CARGOS_FIRMA.map(c => c.id);
+        const idsExtra = ['pea-director', 'pea-monitor'];
+        const todosIds = [...idsFirmas, ...idsExtra];
+
+        todosIds.forEach((idCampo) => {
+            const el = document.getElementById(idCampo);
+            if (!el || el.dataset.peaFmtNombre === '1') return;
+            el.dataset.peaFmtNombre = '1';
+            el.addEventListener('blur', () => aplicarFormatoNombreEnCampo(el));
+        });
+
+        const contenedor = document.getElementById('modulo-pea-2027') || document.body;
+        if (contenedor && contenedor.dataset.peaDelegatedFmt !== '1') {
+            contenedor.dataset.peaDelegatedFmt = '1';
+            contenedor.addEventListener('focusout', (e) => {
+                const target = e.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                if (idsFirmas.includes(target.id) || idsExtra.includes(target.id)) {
+                    aplicarFormatoNombreEnCampo(target);
+                }
+            });
+        }
+    }
+
     function inicializarModuloPEA() {
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
@@ -21208,6 +21249,7 @@ function reproducirShort(idContenedor, idVideo) {
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
         poblarDatalistCodigos();
+        asegurarValidacionNombresFirmasDOM();
         pintarDOM(crearEstadoVacio());
         refrescarSelect();
     }
