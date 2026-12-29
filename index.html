@@ -18514,8 +18514,6 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
-
-
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -19595,6 +19593,93 @@ function reproducirShort(idContenedor, idVideo) {
         }).join(' ');
     }
 
+
+    function claveNombreDocente(nombre) {
+        return formatearNombrePropio(nombre || '')
+            .toLocaleLowerCase('es')
+            .replace(/[^a-z0-9áéíóúñü]+/gi, ' ')
+            .trim();
+    }
+
+    function extraerSeccionCargo(cargo) {
+        const txt = String(cargo || '').trim();
+        if (!txt) return '';
+        const mComillas = txt.match(/["“'‘]([A-Za-zÑñ])["”'’]/);
+        if (mComillas) return mComillas[1].toLocaleUpperCase('es');
+        const mGrado = txt.match(/\b(?:primer|primero|segund[oa]|tercer[oa]|cuart[oa]|quint[oa]|sext[oa]|séptim[oa]|septim[oa]|octav[oa]|noven[oa]|grado)\s+([A-Za-zÑñ])\b/i);
+        if (mGrado) return mGrado[1].toLocaleUpperCase('es');
+        return '';
+    }
+
+    function analizarInconsistenciasDocentes(docentes) {
+        const lista = (docentes || []).map((d, i) => ({ idx: i, fila: normalizarDocente(d) }));
+        const grupos = new Map();
+        lista.forEach((item) => {
+            const key = claveNombreDocente(item.fila.nombre);
+            if (!key) return;
+            if (!grupos.has(key)) grupos.set(key, []);
+            grupos.get(key).push(item);
+        });
+
+        const avisos = [];
+        grupos.forEach((items) => {
+            if (items.length < 2) return;
+            const nips = new Set(items.map(it => sanitizarNIP(it.fila.nip)).filter(Boolean));
+            const filasNum = items.map(it => it.idx + 1).join(', ');
+            const nombreMostrar = formatearNombrePropio(items[0].fila.nombre);
+
+            if (nips.size > 1) {
+                avisos.push({
+                    tipo: 'nip',
+                    mensaje: `Aviso NIP (${nombreMostrar}, filas ${filasNum}): mismo docente con distintos N° NIP (${Array.from(nips).join(' vs. ')}). Verifica que no haya error de digitación.`
+                });
+            }
+
+            const porSeccion = new Map();
+            items.forEach((it) => {
+                const sec = extraerSeccionCargo(it.fila.cargo);
+                if (!sec) return;
+                if (!porSeccion.has(sec)) porSeccion.set(sec, []);
+                porSeccion.get(sec).push(it.idx + 1);
+            });
+            porSeccion.forEach((filasSec, sec) => {
+                if (filasSec.length >= 2) {
+                    avisos.push({
+                        tipo: 'seccion',
+                        mensaje: `Revisión de cargo (${nombreMostrar}, filas ${filasSec.join(', ')}): se repite la sección "${sec}". Revisa si corresponde o si hay duplicidad.`
+                    });
+                }
+            });
+        });
+        return avisos;
+    }
+
+    function actualizarAvisosDocentesDOM(docentes) {
+        const tbody = document.getElementById('pea-tbody-docentes');
+        const panel = document.getElementById('pea-panel-organizacion') || tbody?.closest('.pea2027-panel') || tbody?.parentElement;
+        if (!panel) return;
+        let box = document.getElementById('pea-docentes-avisos');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'pea-docentes-avisos';
+            box.style.cssText = 'margin:10px 0;padding:10px 14px;border-radius:8px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-size:0.86rem;line-height:1.45;display:none;';
+            const tabla = tbody?.closest('table');
+            if (tabla && tabla.parentElement) {
+                tabla.parentElement.insertBefore(box, tabla);
+            } else {
+                panel.prepend(box);
+            }
+        }
+        const avisos = analizarInconsistenciasDocentes(docentes);
+        if (!avisos.length) {
+            box.style.display = 'none';
+            box.innerHTML = '';
+            return;
+        }
+        box.style.display = 'block';
+        box.innerHTML = `<strong>Avisos de verificación en Planta Docente:</strong><ul style="margin:6px 0 0 18px;padding:0;">${avisos.map(a => `<li>${esc(a.mensaje)}</li>`).join('')}</ul>`;
+    }
+
     function sanitizarNIP(valor) {
         const raw = String(valor || '');
         let out = '';
@@ -19673,6 +19758,7 @@ function reproducirShort(idContenedor, idVideo) {
                 <td><button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027DelDocente(${i})">✕</button></td>
             </tr>
         `).join('') || `<tr><td colspan="13" style="color:#64748b;padding:12px;">Sin docentes registrados. Haz clic en "+ Agregar docente".</td></tr>`;
+        actualizarAvisosDocentesDOM(docentes);
     };
 
     window.pea2027AgregarDocente = function () {
