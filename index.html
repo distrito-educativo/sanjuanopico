@@ -18513,6 +18513,7 @@ function reproducirShort(idContenedor, idVideo) {
 
 
 
+
 <script>
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
@@ -19634,9 +19635,9 @@ function reproducirShort(idContenedor, idVideo) {
         tbody.innerHTML = docentes.map((d, i) => `
             <tr>
                 <td>${i + 1}</td>
-                <td><input type="text" placeholder="Nombre completo del docente" value="${esc(formatearNombrePropio(d.nombre))}" oninput="window.pea2027UpdDocente(${i},'nombre',this.value,this)" onblur="window.pea2027UpdDocente(${i},'nombre',this.value,this)"></td>
-                <td><input type="text" placeholder="Ej. 1234567" value="${esc(d.nip)}" oninput="window.pea2027UpdDocente(${i},'nip',this.value,this)"></td>
-                <td><input type="text" placeholder="Ej. Docente de grado / Director" value="${esc(formatearOracionInicial(d.cargo))}" oninput="window.pea2027UpdDocente(${i},'cargo',this.value,this)" onblur="window.pea2027UpdDocente(${i},'cargo',this.value,this)"></td>
+                <td><input type="text" placeholder="Nombre completo del docente" value="${esc(d.nombre)}" oninput="window.pea2027UpdDocente(${i},'nombre',this.value,this,false)" onblur="window.pea2027UpdDocente(${i},'nombre',this.value,this,true)"></td>
+                <td><input type="text" placeholder="Ej. 1234567" value="${esc(d.nip)}" oninput="window.pea2027UpdDocente(${i},'nip',this.value,this,false)"></td>
+                <td><input type="text" placeholder="Ej. Docente de grado / Director" value="${esc(d.cargo)}" oninput="window.pea2027UpdDocente(${i},'cargo',this.value,this,false)" onblur="window.pea2027UpdDocente(${i},'cargo',this.value,this,true)"></td>
                 <td><input type="checkbox" ${d.turnoManana ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'turnoManana',this.checked)"></td>
                 <td><input type="checkbox" ${d.turnoTarde ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'turnoTarde',this.checked)"></td>
                 <td><input type="checkbox" ${d.sueldoBase ? 'checked' : ''} onchange="window.pea2027UpdDocente(${i},'sueldoBase',this.checked)"></td>
@@ -19656,30 +19657,20 @@ function reproducirShort(idContenedor, idVideo) {
         window.pea2027RenderDocentes();
     };
 
-    window.pea2027UpdDocente = function (idx, campo, valor, inputEl) {
+    window.pea2027UpdDocente = function (idx, campo, valor, inputEl, aplicarFormato) {
         estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
         const fila = normalizarDocente(estadoActual.organizacion.docentes[idx]);
         if (typeof valor === 'boolean') {
             fila[campo] = valor;
-        } else if (campo === 'nombre') {
-            const formateado = formatearNombrePropio(valor);
-            fila[campo] = formateado;
-            if (inputEl && inputEl.value !== formateado) {
-                const pos = inputEl.selectionStart;
-                inputEl.value = formateado;
-                if (typeof pos === 'number') {
-                    try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
-                }
-            }
-        } else if (campo === 'cargo') {
-            const formateado = formatearOracionInicial(valor);
-            fila[campo] = formateado;
-            if (inputEl && inputEl.value !== formateado) {
-                const pos = inputEl.selectionStart;
-                inputEl.value = formateado;
-                if (typeof pos === 'number') {
-                    try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
-                }
+        } else if (campo === 'nombre' || campo === 'cargo') {
+            if (aplicarFormato) {
+                const formateado = campo === 'nombre'
+                    ? formatearNombrePropio(valor)
+                    : formatearOracionInicial(valor);
+                fila[campo] = formateado;
+                if (inputEl) inputEl.value = formateado;
+            } else {
+                fila[campo] = valor;
             }
         } else {
             fila[campo] = valor;
@@ -20655,7 +20646,7 @@ function reproducirShort(idContenedor, idVideo) {
     function calcularPaginacionEnIframe(htmlSinNumeros) {
         return new Promise((resolve) => {
             const iframe = document.createElement('iframe');
-            iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:8.5in;height:11in;border:0;visibility:hidden;';
+            iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:10.2in;height:11in;border:0;visibility:hidden;';
             document.body.appendChild(iframe);
 
             const doc = iframe.contentDocument || iframe.contentWindow.document;
@@ -20691,8 +20682,8 @@ function reproducirShort(idContenedor, idVideo) {
                             const el = doc.getElementById(secId);
                             if (!el) return;
                             const esLand = el.classList.contains('page-landscape');
-                            const altoRef = esLand ? (8.5 - 1.3) * pxPorIn : altoUtilPx;
-                            const h = el.getBoundingClientRect().height || altoRef;
+                            const altoRef = esLand ? (8.5 - 1.05) * pxPorIn : altoUtilPx;
+                            const h = el.scrollHeight || el.getBoundingClientRect().height || altoRef;
                             paginaPorSeccion[secId] = cursorPag;
                             cursorPag += Math.max(1, Math.ceil(h / altoRef));
                         });
@@ -20706,9 +20697,12 @@ function reproducirShort(idContenedor, idVideo) {
                             if (!el) return;
                             const parentSec = el.closest('section[id]');
                             const baseSec = parentSec ? (paginaPorSeccion[parentSec.id] || 3) : 3;
-                            const altoRef = parentSec?.classList.contains('page-landscape') ? (8.5 - 1.3) * pxPorIn : altoUtilPx;
-                            const topRel = el.getBoundingClientRect().top - (parentSec ? parentSec.getBoundingClientRect().top : bodyRect.top);
-                            mapa[it.id] = baseSec + Math.max(0, Math.floor(topRel / altoRef));
+                            const altoRef = parentSec?.classList.contains('page-landscape') ? (8.5 - 1.05) * pxPorIn : altoUtilPx;
+                            const topRel = Math.max(0, el.offsetTop - (parentSec ? parentSec.offsetTop : 0));
+                            mapa[it.id] = baseSec + Math.min(
+                                Math.max(0, Math.ceil((parentSec ? (parentSec.scrollHeight || altoRef) : altoRef) / altoRef) - 1),
+                                Math.floor(topRel / altoRef)
+                            );
                         });
 
                         if (iframe.parentNode) document.body.removeChild(iframe);
