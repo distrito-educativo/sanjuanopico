@@ -19206,7 +19206,6 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     // Catálogo de filas para la pestaña 5: Niveles y población estudiantil
-    // Sin "Primera Infancia", sin "Educación Inicial" y con Educación Básica desglosada grado por grado (sin ciclos).
     const CATALOGO_NIVELES_MATRICULA = [
         { nivel: 'Educación Parvularia', grado: '4 años' },
         { nivel: 'Educación Parvularia', grado: '5 años' },
@@ -20184,7 +20183,6 @@ function reproducirShort(idContenedor, idVideo) {
         const tbody = document.getElementById('pea-tbody-niveles');
         if (!tbody) return;
 
-        // Agrupar filas consecutivas por nivel para rowspan
         const grupos = [];
         filas.forEach((f, idx) => {
             const prev = grupos[grupos.length - 1];
@@ -20838,30 +20836,30 @@ function reproducirShort(idContenedor, idVideo) {
         });
 
         return `
-            <div style="margin-bottom:14pt;page-break-inside:avoid;break-inside:avoid;">
-                <div style="font-size:10.5pt;font-weight:700;margin:4px 0 6px;">Niveles y población estudiantil que serán atendidos por turno</div>
-                <table style="width:100%;border-collapse:collapse;font-size:9.3pt;margin-bottom:6px;">
+            <div style="page-break-inside:avoid;break-inside:avoid;">
+                <h2 class="sec-h2">Niveles y población estudiantil que serán atendidos por turno</h2>
+                <table style="width:100%;border-collapse:collapse;font-size:9.8pt;margin-bottom:8px;">
                     <tr>
-                        <td style="border:none;padding:2px 6px 2px 0;"><strong>Nombre de la institución:</strong> ${esc(id.institucion || '________________')}</td>
-                        <td style="border:none;padding:2px 6px;"><strong>Código:</strong> ${esc(id.codigo || '________')}</td>
-                        <td style="border:none;padding:2px 0 2px 6px;text-align:right;"><strong>Año lectivo:</strong> ${esc(anio)}</td>
+                        <td style="border:none;padding:2px 8px 2px 0;"><strong>Nombre de la institución:</strong> ${esc(id.institucion || '________________')}</td>
+                        <td style="border:none;padding:2px 8px;"><strong>Código:</strong> ${esc(id.codigo || '________')}</td>
+                        <td style="border:none;padding:2px 0 2px 8px;text-align:right;"><strong>Año lectivo:</strong> ${esc(anio)}</td>
                     </tr>
                 </table>
-                <table class="tbl" style="table-layout:fixed;margin-bottom:8px;">
+                <table class="tbl tbl-landscape" style="table-layout:fixed;margin-bottom:10px;font-size:9pt;">
                     <thead>
                         <tr>
-                            <th rowspan="2" class="center-cell" style="width:18%;">Nivel</th>
-                            <th rowspan="2" class="center-cell" style="width:16%;">Grado</th>
+                            <th rowspan="2" class="center-cell" style="width:22%;">Nivel</th>
+                            <th rowspan="2" class="center-cell" style="width:18%;">Grado</th>
                             <th colspan="3" class="center-cell">Turno de atención</th>
                             <th colspan="2" class="center-cell">Matrícula</th>
                             <th rowspan="2" class="center-cell" style="width:10%;">Total</th>
                         </tr>
                         <tr>
-                            <th class="center-cell" style="width:9%;">Mañana</th>
-                            <th class="center-cell" style="width:9%;">Tarde</th>
-                            <th class="center-cell" style="width:11%;">Noche/FS</th>
-                            <th class="center-cell" style="width:9%;">Masculino</th>
-                            <th class="center-cell" style="width:9%;">Femenino</th>
+                            <th class="center-cell" style="width:8%;">Mañana</th>
+                            <th class="center-cell" style="width:8%;">Tarde</th>
+                            <th class="center-cell" style="width:10%;">Noche/FS</th>
+                            <th class="center-cell" style="width:12%;">Masculino</th>
+                            <th class="center-cell" style="width:12%;">Femenino</th>
                         </tr>
                     </thead>
                     <tbody>${rowsHtml.join('')}</tbody>
@@ -20874,15 +20872,15 @@ function reproducirShort(idContenedor, idVideo) {
                         </tr>
                     </tfoot>
                 </table>
-                <table style="width:100%;border-collapse:collapse;margin-top:14px;page-break-inside:avoid;break-inside:avoid;">
+                <table style="width:100%;border-collapse:collapse;margin-top:20px;page-break-inside:avoid;break-inside:avoid;">
                     <tr>
-                        <td style="width:20%;border:none;vertical-align:bottom;font-size:9pt;font-weight:700;">FS: Fin de semana</td>
+                        <td style="width:22%;border:none;vertical-align:bottom;font-size:9.2pt;font-weight:700;">FS: Fin de semana</td>
                         <td style="width:52%;border:none;vertical-align:bottom;text-align:center;">
-                            <div style="border-bottom:1px solid #111827;width:260px;margin:0 auto 3px;text-align:left;font-size:9pt;">F.</div>
-                            <div style="font-style:italic;font-weight:700;font-size:9.5pt;">${esc(id.director || '')}</div>
-                            <div style="font-size:8.6pt;color:#374151;">Nombre director /a</div>
+                            <div style="border-bottom:1px solid #111827;width:290px;margin:0 auto 4px;text-align:left;font-size:9.5pt;">F.</div>
+                            <div style="font-style:italic;font-weight:700;font-size:10pt;">${esc(id.director || '')}</div>
+                            <div style="font-size:8.8pt;color:#374151;">Nombre director /a</div>
                         </td>
-                        <td style="width:28%;border:none;vertical-align:bottom;text-align:center;font-size:9.2pt;font-weight:700;padding-bottom:14px;">Sello</td>
+                        <td style="width:26%;border:none;vertical-align:bottom;text-align:center;font-size:9.5pt;font-weight:700;padding-bottom:16px;">Sello</td>
                     </tr>
                 </table>
             </div>
@@ -21071,6 +21069,7 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Pagos de Salarios | por persona)', nivel: 0 },
             { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
             { id: 'sec-niveles-programas', titulo: 'Niveles y Programas de Estudio', nivel: 0 },
+            { id: 'sec-niveles-matricula', titulo: 'Niveles y población estudiantil que serán atendidos por turno', nivel: 0 },
             { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
             { id: 'sec-anexo-nota', titulo: 'Nota por no poseer otros ingresos', nivel: 1 }
         ];
@@ -21215,7 +21214,7 @@ function reproducirShort(idContenedor, idVideo) {
   .toc-h1 { color: #2b547e; font-size: 16pt; font-weight: 700; margin: 0 0 14px; text-align: left; }
   .toc-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
   .toc-row td { padding: 4px 0; vertical-align: baseline; }
-  .toc-title { white-space: nowrap; padding-right: 6px; color: #111827; }
+  .toc-title { padding-right: 6px; color: #111827; }
   .toc-dots { width: 100%; border-bottom: 1px dotted #64748b; height: 0.7em; }
   .toc-page { white-space: nowrap; padding-left: 8px; font-weight: 700; text-align: right; }
   .toc-note { margin-top: 14px; font-size: 9.5pt; color: #64748b; }
@@ -21459,12 +21458,15 @@ function reproducirShort(idContenedor, idVideo) {
       </tr>
     </table>
   </section>
-  ${wordSectionClose}
 
   <section id="sec-niveles-programas" class="page-break page-content">
-    ${renderNivelesMatriculaImpresionHTML(doc, anio)}
     ${renderNivelesProgramasEstudioHTML(anio)}
   </section>
+
+  <section id="sec-niveles-matricula" class="page-landscape">
+    ${renderNivelesMatriculaImpresionHTML(doc, anio)}
+  </section>
+  ${wordSectionClose}
 
   <section id="sec-anexos" class="page-break page-content">
     <h2 class="sec-h2">Anexos</h2>
@@ -21508,7 +21510,8 @@ function reproducirShort(idContenedor, idVideo) {
                             'sec-intro', 'sec-objetivos', 'sec-metas',
                             'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
                             'sec-anexo-ingresos', 'sec-anexo-compras', 'sec-anexo-egresos',
-                            'sec-plan-inversion', 'sec-organizacion', 'sec-niveles-programas', 'sec-anexos'
+                            'sec-plan-inversion', 'sec-organizacion', 'sec-niveles-programas',
+                            'sec-niveles-matricula', 'sec-anexos'
                         ];
                         const paginaPorSeccion = {};
                         let cursorPag = 3;
