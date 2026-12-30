@@ -10699,7 +10699,7 @@
         font-weight: 600;
         color: #0f172a;
         background: #ffffff;
-        width: 110px;
+        width: 130px;
     }
     .pea2027-niveles-table input[type="checkbox"] {
         width: 16px;
@@ -10969,7 +10969,7 @@
                 <div class="pea2027-org-header">
                     <div>
                         <p class="pea2027-pdf-title" style="margin:0;">Niveles y población estudiantil que serán atendidos por turno</p>
-                        <p class="pea2027-pdf-sub" style="margin:2px 0 0;">Marca los turnos de atención y digita la matrícula masculina y femenina; los totales se calculan automáticamente.</p>
+                        <p class="pea2027-pdf-sub" style="margin:2px 0 0;">Marca los turnos de atención y digita la matrícula masculina y femenina; los totales se calculan automáticamente (sin sumatorias por ciclo).</p>
                     </div>
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                         <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027LimpiarNiveles()">Limpiar matrícula</button>
@@ -10984,11 +10984,11 @@
                 </div>
 
                 <div class="pea2027-table-wrap">
-                    <table class="pea2027-niveles-table">
+                    <table class="pea2027-niveles-table" data-niveles-sin-ciclos="true">
                         <thead>
                             <tr>
                                 <th rowspan="2" style="width:120px;">Nivel</th>
-                                <th rowspan="2" style="width:110px;">Grado</th>
+                                <th rowspan="2" style="width:130px;">Grado</th>
                                 <th colspan="3">Turno de atención</th>
                                 <th colspan="2">Matrícula</th>
                                 <th rowspan="2" style="width:92px;">Total</th>
@@ -11001,7 +11001,14 @@
                                 <th style="width:104px;">Femenino</th>
                             </tr>
                         </thead>
-                        <tbody id="pea-tbody-niveles"></tbody>
+                        <tbody id="pea-tbody-niveles">
+                            <!-- Filas esperadas (sin Primera Infancia, sin Educación Inicial y con 1° a 9° Grado por separado):
+                                 Educación Parvularia: 4 años, 5 años, 6 años
+                                 Educación Básica: 1° Grado, 2° Grado, 3° Grado, 4° Grado, 5° Grado, 6° Grado, 7° Grado, 8° Grado, 9° Grado
+                                 Educación Media: 1° año, 2° año, 3° año
+                                 Educación de Jóvenes y Adultos: Modalidad flexible
+                            -->
+                        </tbody>
                         <tfoot>
                             <tr class="pea2027-niveles-total-row">
                                 <td colspan="5" style="text-align:center;">Total</td>
