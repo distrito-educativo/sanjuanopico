@@ -19177,7 +19177,9 @@ function reproducirShort(idContenedor, idVideo) {
             const chkEl = document.getElementById(`pea-anexo-fisico-${docCfg.key}`);
             if (chkEl) chkEl.checked = esFisico;
             if (metaEl) {
-                if (meta) {
+                if (meta && esFisico) {
+                    metaEl.textContent = `${meta.name} (${formatearTamanoKB(meta.size)} · Vertical) + Físico`;
+                } else if (meta) {
                     metaEl.textContent = `${meta.name} (${formatearTamanoKB(meta.size)} · Vertical)`;
                 } else if (esFisico) {
                     metaEl.textContent = 'Marcado para ubicarse en físico (se incluirá hoja con título en el PDF).';
@@ -19201,11 +19203,13 @@ function reproducirShort(idContenedor, idVideo) {
                         <span class="pea2027-pdf-name">${esc(docCfg.label)}</span>
                         <span class="pea2027-pdf-orient is-vertical">Vertical</span>
                     </div>
-                    <input type="file" id="pea-pdf-${slot}" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFAnexo('${docCfg.key}', this)">
-                    <label style="display:flex;align-items:center;gap:7px;font-size:0.81rem;font-weight:600;color:#0A2540;cursor:pointer;margin:2px 0;">
-                        <input type="checkbox" id="pea-anexo-fisico-${docCfg.key}" onchange="window.pea2027ToggleAnexoFisico('${docCfg.key}', this.checked)">
-                        Incluir en físico (sin PDF)
-                    </label>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0;">
+                        <input type="file" id="pea-pdf-${slot}" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFAnexo('${docCfg.key}', this)" style="flex:1 1 180px;min-width:0;">
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;color:#0A2540;cursor:pointer;white-space:nowrap;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 8px;border-radius:6px;">
+                            <input type="checkbox" id="pea-anexo-fisico-${docCfg.key}" onchange="window.pea2027ToggleAnexoFisico('${docCfg.key}', this.checked)">
+                            En físico
+                        </label>
+                    </div>
                     <div class="pea2027-pdf-meta" id="pea-pdf-meta-${slot}">Sin archivo PDF adjunto.</div>
                     <div class="pea2027-pdf-actions">
                         <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-${slot}" onclick="window.pea2027VerPDFAnexo('${docCfg.key}')" disabled>Ver PDF</button>
@@ -19219,7 +19223,7 @@ function reproducirShort(idContenedor, idVideo) {
             <div class="pea2027-pdf-box" style="margin-top:0;">
                 <p class="pea2027-pdf-title">Adjuntos PDF de Anexos y Constancia (Impresión Vertical)</p>
                 <p class="pea2027-pdf-sub">
-                    Adjunta el PDF correspondiente o marca <strong>Incluir en físico (sin PDF)</strong> si el documento irá impreso en el expediente. Cada uno se incluirá en su propia página numerada vertical y en la Tabla de contenido.
+                    Adjunta el PDF si lo tienes disponible y/o marca <strong>En físico</strong> si el documento irá impreso en el expediente. Cada uno se incluirá en su propia página numerada vertical y en la Tabla de contenido.
                 </p>
                 <div class="pea2027-pdf-grid">${cardsHtml}</div>
             </div>
@@ -19633,7 +19637,6 @@ function reproducirShort(idContenedor, idVideo) {
         return imgs;
     }
 
-    // Catálogo de filas para la pestaña 5: Niveles y población estudiantil (sin ciclos agrupados)
     const CATALOGO_NIVELES_MATRICULA = [
         { nivel: 'Educación Parvularia', grado: '4 años' },
         { nivel: 'Educación Parvularia', grado: '5 años' },
@@ -21257,8 +21260,11 @@ function reproducirShort(idContenedor, idVideo) {
 
         const anexosSeccionesHTML = anexosActivos.map((anx) => {
             const imgs = (anxRender.anexos && anxRender.anexos[anx.key]) || [];
+            const notaFisico = anx.fisico
+                ? `<p class="muted" style="margin:6pt 0 10pt;text-align:center;">Documento también ubicado en físico en el expediente del centro educativo.</p>`
+                : '';
             const contenido = imgs.length
-                ? imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="${esc(anx.titulo)} pág. ${idx + 1}" class="anexo-img"></div>`).join('')
+                ? `${notaFisico}${imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="${esc(anx.titulo)} pág. ${idx + 1}" class="anexo-img"></div>`).join('')}`
                 : `<div style="margin-top:42pt;padding:24pt;border:1.5px dashed #64748b;border-radius:8px;text-align:center;"><p style="font-size:12pt;font-weight:700;margin:0 0 6pt;">Documento incluido en físico</p><p class="muted" style="margin:0;">Este anexo se encuentra archivado en el expediente físico del centro educativo.</p></div>`;
             return `<section id="${esc(anx.id)}" class="page-break page-content"><h2 class="apa-h1">${esc(anx.titulo)}</h2>${contenido}</section>`;
         }).join('');
@@ -21598,23 +21604,42 @@ function reproducirShort(idContenedor, idVideo) {
             el.dataset.peaFmtNombre = '1';
             el.addEventListener('blur', () => aplicarFormatoNombreEnCampo(el));
         });
+
+        const contenedor = document.getElementById('modulo-pea-2027') || document.body;
+        if (contenedor && contenedor.dataset.peaDelegatedFmt !== '1') {
+            contenedor.dataset.peaDelegatedFmt = '1';
+            contenedor.addEventListener('focusout', (e) => {
+                const target = e.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                if (idsFirmas.includes(target.id) || idsExtra.includes(target.id)) {
+                    aplicarFormatoNombreEnCampo(target);
+                }
+            });
+        }
     }
 
     function inicializarModuloPEA() {
-        montarUIMatriculaHorariosEnDOM();
-        montarUIAnexosEnDOM();
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
         asegurarCampoAnio();
         asegurarBarraPaginacionActividades();
         actualizarEncabezadosCostoEstimadoDOM();
         poblarDatalistCodigos();
+        montarUIMatriculaHorariosEnDOM();
+        montarUIAnexosEnDOM();
         asegurarValidacionNombresFirmasDOM();
         pintarDOM(crearEstadoVacio());
         refrescarSelect();
     }
 
-    document.addEventListener('click', () => { if (menuAbiertoKey) cerrarMenusAct(); });
+    document.addEventListener('click', () => {
+        if (menuAbiertoKey) cerrarMenusAct();
+    });
+
+    if (document.getElementById('pea-mes-filtro')) {
+        asegurarOpcionesFiltroActividades();
+        observarSelectorFiltro();
+    }
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', inicializarModuloPEA, { once: true });
