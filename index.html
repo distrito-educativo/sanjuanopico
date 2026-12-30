@@ -19003,7 +19003,7 @@ function reproducirShort(idContenedor, idVideo) {
         }
         if (slot && String(slot).startsWith('anexo_')) {
             const k = String(slot).replace(/^anexo_/, '');
-            estadoActual.anexos = estadoActual.anexos || { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} };
+            estadoActual.anexos = estadoActual.anexos || { pdfs: {} };
             estadoActual.anexos.pdfs = estadoActual.anexos.pdfs || {};
             estadoActual.anexos.pdfs[k] = meta;
             return;
@@ -19159,7 +19159,7 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function renderizarEstadoPDFsAnexos() {
-        estadoActual.anexos = estadoActual.anexos || { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} };
+        estadoActual.anexos = estadoActual.anexos || { pdfs: {} };
         estadoActual.anexos.pdfs = estadoActual.anexos.pdfs || {};
 
         ANEXOS_DOCS_CATALOGO.forEach((docCfg) => {
@@ -19363,12 +19363,6 @@ function reproducirShort(idContenedor, idVideo) {
         const cfg = ANEXOS_DOCS_CATALOGO.find(d => d.key === docKey);
         const meta = await guardarPDFEnIDB(estadoActual.id, slot, file);
         asignarMetaPDFSlot(slot, meta);
-
-        // Marcar automáticamente el checkbox correspondiente si existe en el checklist
-        if (cfg && cfg.key !== 'nota_otros_ingresos') {
-            const chk = Array.from(document.querySelectorAll('.pea-anexo-chk')).find(el => el.value === cfg.label);
-            if (chk) chk.checked = true;
-        }
 
         renderizarEstadoPDFsAnexos();
         setStatus(`Adjuntado "${cfg?.label || docKey}": ${file.name} (Vertical).`);
@@ -19657,7 +19651,7 @@ function reproducirShort(idContenedor, idVideo) {
                 gradoSeleccionado: HORARIOS_GRADOS_CATALOGO[0].key,
                 pdfs: { siges: null, horarios: {} }
             },
-            anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} }
+            anexos: { pdfs: {} }
         };
     }
 
@@ -19912,36 +19906,42 @@ function reproducirShort(idContenedor, idVideo) {
         }
 
         const panelAnexos = document.getElementById('pea-panel-anexos');
-        if (panelAnexos && !document.getElementById('pea-anexos-pdfs-box')) {
-            const box = document.createElement('div');
-            box.id = 'pea-anexos-pdfs-box';
-            box.className = 'pea2027-pdf-box';
-            box.innerHTML = `
-                <p class="pea2027-pdf-title">Adjuntos PDF de Anexos y Constancia (Impresión Vertical)</p>
-                <p class="pea2027-pdf-sub">
-                    Adjunta el PDF correspondiente a cada documento de anexos y constancia. Todos se imprimirán en formato <strong>Vertical</strong>, cada uno en su propia página numerada.
-                </p>
-                <div class="pea2027-pdf-grid">
-                    ${ANEXOS_DOCS_CATALOGO.map((d) => {
-                        const slot = `anexo_${d.key}`;
-                        return `
-                            <div class="pea2027-pdf-card">
-                                <div class="pea2027-pdf-head">
-                                    <span class="pea2027-pdf-name">${esc(d.label)}</span>
-                                    <span class="pea2027-pdf-orient is-vertical">Vertical</span>
+        if (panelAnexos) {
+            // Eliminar controles del recuadro rojo (nota de ingresos, fuente, fecha y checklist)
+            panelAnexos.querySelectorAll('.pea2027-grid, .pea2027-checklist').forEach(el => el.remove());
+
+            if (!document.getElementById('pea-anexos-pdfs-box')) {
+                const box = document.createElement('div');
+                box.id = 'pea-anexos-pdfs-box';
+                box.className = 'pea2027-pdf-box';
+                box.style.marginTop = '0';
+                box.innerHTML = `
+                    <p class="pea2027-pdf-title">Adjuntos PDF de Anexos y Constancia (Impresión Vertical)</p>
+                    <p class="pea2027-pdf-sub">
+                        Adjunta el PDF correspondiente a cada documento de anexos y constancia. Cada documento adjunto se imprimirá en formato <strong>Vertical</strong> en su propia página numerada y aparecerá en la Tabla de contenido.
+                    </p>
+                    <div class="pea2027-pdf-grid">
+                        ${ANEXOS_DOCS_CATALOGO.map((d) => {
+                            const slot = `anexo_${d.key}`;
+                            return `
+                                <div class="pea2027-pdf-card">
+                                    <div class="pea2027-pdf-head">
+                                        <span class="pea2027-pdf-name">${esc(d.label)}</span>
+                                        <span class="pea2027-pdf-orient is-vertical">Vertical</span>
+                                    </div>
+                                    <input type="file" id="pea-pdf-${slot}" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFAnexo('${d.key}', this)">
+                                    <div class="pea2027-pdf-meta" id="pea-pdf-meta-${slot}">Sin archivo PDF adjunto.</div>
+                                    <div class="pea2027-pdf-actions">
+                                        <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-${slot}" onclick="window.pea2027VerPDFAnexo('${d.key}')" disabled>Ver PDF</button>
+                                        <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-${slot}" onclick="window.pea2027QuitarPDFAnexo('${d.key}')" disabled>Quitar</button>
+                                    </div>
                                 </div>
-                                <input type="file" id="pea-pdf-${slot}" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFAnexo('${d.key}', this)">
-                                <div class="pea2027-pdf-meta" id="pea-pdf-meta-${slot}">Sin archivo PDF adjunto.</div>
-                                <div class="pea2027-pdf-actions">
-                                    <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-${slot}" onclick="window.pea2027VerPDFAnexo('${d.key}')" disabled>Ver PDF</button>
-                                    <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-${slot}" onclick="window.pea2027QuitarPDFAnexo('${d.key}')" disabled>Quitar</button>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            `;
-            panelAnexos.appendChild(box);
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                panelAnexos.appendChild(box);
+            }
         }
     }
 
@@ -20944,7 +20944,6 @@ function reproducirShort(idContenedor, idVideo) {
 
     function recolectarDOM() {
         forzarDistritoFijo();
-        const checks = Array.from(document.querySelectorAll('.pea-anexo-chk:checked')).map(c => c.value);
         const firmas = {};
         CARGOS_FIRMA.forEach(c => {
             const el = document.getElementById(c.id);
@@ -20996,8 +20995,6 @@ function reproducirShort(idContenedor, idVideo) {
         };
         const anexosPdfsPrev = estadoActual.anexos?.pdfs || {};
         estadoActual.anexos = {
-            otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
-            fechaNota: v('pea-fecha-nota'), checks,
             pdfs: Object.assign({}, anexosPdfsPrev)
         };
         const docentesPrevios = Array.isArray(estadoActual.organizacion?.docentes)
@@ -21063,12 +21060,9 @@ function reproducirShort(idContenedor, idVideo) {
         renderizarEstadoPDFsPresupuesto();
         renderizarEstadoPDFsMatriculaHorarios();
 
-        const a = Object.assign({ otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} }, estadoActual.anexos || {});
+        const a = Object.assign({ pdfs: {} }, estadoActual.anexos || {});
         a.pdfs = Object.assign({}, a.pdfs || {});
         estadoActual.anexos = a;
-        setV('pea-otros-ingresos', a.otrosIngresos || 'NO'); setV('pea-fuente-ingresos', a.fuenteIngresos);
-        setV('pea-fecha-nota', a.fechaNota || '27 de diciembre de 2026');
-        document.querySelectorAll('.pea-anexo-chk').forEach(c => { c.checked = (a.checks || []).includes(c.value); });
         renderizarEstadoPDFsAnexos();
 
         window.pea2027RenderActividades();
@@ -21486,7 +21480,6 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function construirItemsTOC(doc, paginasMap) {
-        const anexosChecks = doc.anexos?.checks || [];
         const anexosPdfs = doc.anexos?.pdfs || {};
         const items = [
             { id: 'sec-intro', titulo: 'Introducción', nivel: 0 },
@@ -21505,12 +21498,8 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-niveles-programas', titulo: 'Niveles y Programas de Estudio', nivel: 0 },
             { id: 'sec-niveles-matricula', titulo: 'Niveles y población estudiantil que serán atendidos por turno', nivel: 0 },
             { id: 'sec-matricula-horarios', titulo: 'Matricula y Horarios de Clase', nivel: 0 },
-            { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
-            { id: 'sec-anexo-nota', titulo: 'Nota por no poseer otros ingresos', nivel: 1 }
+            { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 }
         ];
-        anexosChecks.forEach((chk, i) => {
-            items.push({ id: `sec-anexo-${i}`, titulo: chk, nivel: 1 });
-        });
         ANEXOS_DOCS_CATALOGO.forEach((d) => {
             if (anexosPdfs[d.key]) {
                 items.push({ id: `sec-anexo-pdf-${d.key}`, titulo: d.label, nivel: 1 });
@@ -21610,15 +21599,10 @@ function reproducirShort(idContenedor, idVideo) {
             </tbody>
         </table>`;
 
-        const checks = doc.anexos?.checks || [];
-        const anexosHtml = checks.length
-            ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
-            : `<p class="muted">Sin anexos marcados.</p>`;
-
         const anexosPdfRender = anexosRenderizados?.anexosPdfs || {};
-        const anexosPdfPaginasHTML = ANEXOS_DOCS_CATALOGO.map((d) => {
+        const anexosAdjuntos = ANEXOS_DOCS_CATALOGO.filter(d => (anexosPdfRender[d.key] || []).length > 0);
+        const anexosPdfPaginasHTML = anexosAdjuntos.map((d) => {
             const imgs = anexosPdfRender[d.key] || [];
-            if (!imgs.length) return '';
             const bodyImgs = imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="${esc(d.label)} pág. ${idx + 1}" class="anexo-img"></div>`).join('');
             return `<section id="sec-anexo-pdf-${d.key}" class="page-break page-content"><h2 class="sec-h2">${esc(d.label)}</h2>${bodyImgs}</section>`;
         }).join('');
@@ -21643,6 +21627,10 @@ function reproducirShort(idContenedor, idVideo) {
             });
             return partes.join('');
         })();
+
+        const seccionAnexosHTML = anexosAdjuntos.length
+            ? `<section id="sec-anexos" class="page-break page-content"><h2 class="sec-h2">Anexos</h2><p class="muted">Documentos adjuntos a continuación en formato vertical.</p></section>${anexosPdfPaginasHTML}`
+            : `<section id="sec-anexos" class="page-break page-content"><h2 class="sec-h2">Anexos</h2><p class="muted">Adjunta los documentos PDF en la pestaña 7. Anexos y Constancia para incluirlos aquí.</p></section>`;
 
         return `<!DOCTYPE html>
 <html lang="es">
@@ -21936,15 +21924,7 @@ function reproducirShort(idContenedor, idVideo) {
   ${bloquesMatriculaHorariosHTML}
   ${wordSectionClose}
 
-  <section id="sec-anexos" class="page-break page-content">
-    <h2 class="sec-h2">Anexos</h2>
-    <div id="sec-anexo-nota" class="sec-block">
-      <h3 class="sub-h">Nota por no poseer otros ingresos</h3>
-      <p class="p-text">Estado: <strong>${esc(doc.anexos?.otrosIngresos || 'NO')}</strong>${doc.anexos?.fuenteIngresos ? ` — Fuente: ${esc(doc.anexos.fuenteIngresos)}` : ''} (Fecha: ${esc(doc.anexos?.fechaNota || '')}).</p>
-    </div>
-    ${anexosHtml}
-  </section>
-  ${anexosPdfPaginasHTML}
+  ${seccionAnexosHTML}
 </body>
 </html>`;
     }
