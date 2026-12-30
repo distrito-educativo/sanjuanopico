@@ -18914,7 +18914,6 @@ function reproducirShort(idContenedor, idVideo) {
         return limpio.replace(/PEA-\d{4}/g, `PEA-${anio}`);
     }
 
-
     const PDF_DB_NAME = 'portal_distrital_pea2027_pdfs_db';
     const PDF_STORE_NAME = 'pdfs_presupuesto';
     const PDF_SLOTS_PRESUPUESTO = [
@@ -19199,6 +19198,55 @@ function reproducirShort(idContenedor, idVideo) {
         return imgs;
     }
 
+    // Catálogo de filas para la pestaña 5: Niveles y población estudiantil
+    const CATALOGO_NIVELES_MATRICULA = [
+        { nivel: 'Primera Infancia', grado: '0-3 años' },
+        { nivel: 'Educación Inicial', grado: '4 años' },
+        { nivel: 'Educación Parvularia', grado: '4 años' },
+        { nivel: 'Educación Parvularia', grado: '5 años' },
+        { nivel: 'Educación Parvularia', grado: '6 años' },
+        { nivel: 'Educación Básica', grado: '1° ciclo (1°, 2°, 3°)' },
+        { nivel: 'Educación Básica', grado: '2° ciclo (4°, 5°, 6°)' },
+        { nivel: 'Educación Básica', grado: '3° ciclo (7°, 8°, 9°)' },
+        { nivel: 'Educación Media', grado: '1° año' },
+        { nivel: 'Educación Media', grado: '2° año' },
+        { nivel: 'Educación Media', grado: '3° año' },
+        { nivel: 'Educación de Jóvenes y Adultos', grado: 'Modalidad flexible' }
+    ];
+
+    function crearNivelesMatriculaVacios() {
+        return CATALOGO_NIVELES_MATRICULA.map((item, idx) => ({
+            id: `niv_${idx}`,
+            nivel: item.nivel,
+            grado: item.grado,
+            manana: false,
+            tarde: false,
+            nocheFs: false,
+            masculino: 0,
+            femenino: 0
+        }));
+    }
+
+    function normalizarFilasNiveles(filas) {
+        const base = crearNivelesMatriculaVacios();
+        if (!Array.isArray(filas) || !filas.length) return base;
+        return base.map((def, idx) => {
+            const src = filas[idx] || filas.find(f => f && f.nivel === def.nivel && f.grado === def.grado) || {};
+            const m = Math.max(0, parseInt(src.masculino, 10) || 0);
+            const f = Math.max(0, parseInt(src.femenino, 10) || 0);
+            return {
+                id: def.id,
+                nivel: def.nivel,
+                grado: def.grado,
+                manana: Boolean(src.manana),
+                tarde: Boolean(src.tarde),
+                nocheFs: Boolean(src.nocheFs),
+                masculino: m,
+                femenino: f
+            };
+        });
+    }
+
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
     let menuAbiertoKey = null;
@@ -19273,6 +19321,7 @@ function reproducirShort(idContenedor, idVideo) {
             actividades: crearActividadesVacias(),
             presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '', pdfs: { ingresos: null, compras: null, egresos: null } },
             organizacion: { docentes: [] },
+            niveles: { matricula: crearNivelesMatriculaVacios() },
             anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
         };
     }
@@ -19558,12 +19607,7 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027CambiarBloqueAct = function (val) {
         tamanoBloqueAct = val === 'ALL' ? 'ALL' : Math.max(1, parseInt(val, 10) || 10);
         paginaAct = 1;
-        const orgData = (data && data.organizacion) || {};
-        estadoActual.organizacion = {
-            docentes: Array.isArray(orgData.docentes) ? orgData.docentes.map(normalizarDocente) : []
-        };
         window.pea2027RenderActividades();
-        window.pea2027RenderDocentes();
     };
 
     window.pea2027IrPaginaAct = function (nuevaPag) {
@@ -19596,6 +19640,8 @@ function reproducirShort(idContenedor, idVideo) {
         if (titleEl) {
             titleEl.textContent = `CREADOR DE PEA — Plan Escolar Anual ${anio} (gestión operativa, financiera, organizativa y pedagógica).`;
         }
+        sincronizarEncabezadoOrganizacionDOM();
+        sincronizarEncabezadoNivelesDOM();
     };
 
     function obtenerAnioPEA() {
@@ -19622,6 +19668,8 @@ function reproducirShort(idContenedor, idVideo) {
             setV('pea-direccion', '');
             setV('pea-director', '');
             setV('pea-telefono', '');
+            sincronizarEncabezadoOrganizacionDOM();
+            sincronizarEncabezadoNivelesDOM();
             return;
         }
         setV('pea-institucion', info.institucion || '');
@@ -19631,6 +19679,7 @@ function reproducirShort(idContenedor, idVideo) {
         setV('pea-director', info.director || '');
         setV('pea-telefono', info.telefono || '');
         sincronizarEncabezadoOrganizacionDOM();
+        sincronizarEncabezadoNivelesDOM();
         setStatus(`Datos autocompletados para el código ${codigo}.`);
     }
 
@@ -19675,7 +19724,6 @@ function reproducirShort(idContenedor, idVideo) {
         observarSelectorFiltro();
     };
 
-
     function crearDocenteVacio() {
         return {
             nombre: '',
@@ -19691,7 +19739,6 @@ function reproducirShort(idContenedor, idVideo) {
             nombradoOtro: false
         };
     }
-
 
     const PARTICULAS_NOMBRE_MINUS = new Set([
         'de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'das', 'do', 'dos', 'van', 'von'
@@ -19713,7 +19760,6 @@ function reproducirShort(idContenedor, idVideo) {
             return partesGuion.join('-');
         }).join(' ');
     }
-
 
     function claveNombreDocente(nombre) {
         return formatearNombrePropio(nombre || '')
@@ -19823,9 +19869,7 @@ function reproducirShort(idContenedor, idVideo) {
         if (!raw) return '';
         let out = raw.toLocaleLowerCase('es');
         out = out.charAt(0).toLocaleUpperCase('es') + out.slice(1);
-        // Sección del grado con comillas (ej. sexto "a" -> sexto "A", quinto 'b' -> quinto 'B')
         out = out.replace(/([“"'‘])([a-zñ])([”"'’])/gi, (_, qOpen, sec, qClose) => `${qOpen}${sec.toLocaleUpperCase('es')}${qClose}`);
-        // Sección del grado al final o seguida de coma/punto/paréntesis (ej. tercero a -> tercero A, segundo c -> segundo C)
         out = out.replace(/\b(primer|primero|segund[oa]|tercer[oa]|cuart[oa]|quint[oa]|sext[oa]|séptim[oa]|septim[oa]|octav[oa]|noven[oa]|grado)\s+([a-zñ])(?=\b|[.,;)]|$)/gi, (_, grado, sec) => `${grado} ${sec.toLocaleUpperCase('es')}`);
         return out;
     }
@@ -19844,6 +19888,23 @@ function reproducirShort(idContenedor, idVideo) {
         const elCod = document.getElementById('pea-org-codigo');
         const elAnio = document.getElementById('pea-org-anio');
         const elDir = document.getElementById('pea-org-director-nombre');
+
+        if (elInst) elInst.textContent = inst;
+        if (elCod) elCod.textContent = cod;
+        if (elAnio) elAnio.textContent = anio;
+        if (elDir) elDir.textContent = dir;
+    }
+
+    function sincronizarEncabezadoNivelesDOM() {
+        const inst = v('pea-institucion') || '—';
+        const cod = v('pea-codigo') || '—';
+        const anio = obtenerAnioPEA();
+        const dir = v('pea-director') || 'Por autocompletar';
+
+        const elInst = document.getElementById('pea-niv-institucion');
+        const elCod = document.getElementById('pea-niv-codigo');
+        const elAnio = document.getElementById('pea-niv-anio');
+        const elDir = document.getElementById('pea-niv-director-nombre');
 
         if (elInst) elInst.textContent = inst;
         if (elCod) elCod.textContent = cod;
@@ -20038,6 +20099,108 @@ function reproducirShort(idContenedor, idVideo) {
         window.pea2027RenderDocentes();
     };
 
+    // Funciones Pestaña 5: Niveles y población estudiantil
+    function actualizarTotalesNivelesDOM() {
+        estadoActual.niveles = estadoActual.niveles || { matricula: crearNivelesMatriculaVacios() };
+        const filas = normalizarFilasNiveles(estadoActual.niveles.matricula);
+        estadoActual.niveles.matricula = filas;
+
+        let totalM = 0;
+        let totalF = 0;
+
+        filas.forEach((f, i) => {
+            const m = Math.max(0, parseInt(f.masculino, 10) || 0);
+            const fem = Math.max(0, parseInt(f.femenino, 10) || 0);
+            totalM += m;
+            totalF += fem;
+            const rowTotalEl = document.getElementById(`pea-niv-row-total-${i}`);
+            if (rowTotalEl) rowTotalEl.textContent = String(m + fem);
+        });
+
+        const totalG = totalM + totalF;
+        const elM = document.getElementById('pea-niv-total-m');
+        const elF = document.getElementById('pea-niv-total-f');
+        const elG = document.getElementById('pea-niv-total-g');
+        const badge = document.getElementById('pea-niv-total-general-badge');
+
+        if (elM) elM.textContent = String(totalM);
+        if (elF) elF.textContent = String(totalF);
+        if (elG) elG.textContent = String(totalG);
+        if (badge) badge.textContent = String(totalG);
+    }
+
+    window.pea2027RenderNiveles = function () {
+        sincronizarEncabezadoNivelesDOM();
+        estadoActual.niveles = estadoActual.niveles || { matricula: crearNivelesMatriculaVacios() };
+        const filas = normalizarFilasNiveles(estadoActual.niveles.matricula);
+        estadoActual.niveles.matricula = filas;
+
+        const tbody = document.getElementById('pea-tbody-niveles');
+        if (!tbody) return;
+
+        // Agrupar filas consecutivas por nivel para rowspan
+        const grupos = [];
+        filas.forEach((f, idx) => {
+            const prev = grupos[grupos.length - 1];
+            if (prev && prev.nivel === f.nivel) {
+                prev.items.push({ fila: f, idx });
+            } else {
+                grupos.push({ nivel: f.nivel, items: [{ fila: f, idx }] });
+            }
+        });
+
+        const html = [];
+        grupos.forEach((grp) => {
+            const span = grp.items.length;
+            grp.items.forEach(({ fila: f, idx }, pos) => {
+                const subTotal = (parseInt(f.masculino, 10) || 0) + (parseInt(f.femenino, 10) || 0);
+                const nivelCell = pos === 0
+                    ? `<td class="nivel-col" rowspan="${span}">${esc(f.nivel)}</td>`
+                    : '';
+                html.push(`
+                    <tr>
+                        ${nivelCell}
+                        <td class="grado-col">${esc(f.grado)}</td>
+                        <td><input type="checkbox" ${f.manana ? 'checked' : ''} onchange="window.pea2027UpdNivel(${idx},'manana',this.checked)"></td>
+                        <td><input type="checkbox" ${f.tarde ? 'checked' : ''} onchange="window.pea2027UpdNivel(${idx},'tarde',this.checked)"></td>
+                        <td><input type="checkbox" ${f.nocheFs ? 'checked' : ''} onchange="window.pea2027UpdNivel(${idx},'nocheFs',this.checked)"></td>
+                        <td><input type="number" min="0" step="1" value="${f.masculino || 0}" oninput="window.pea2027UpdNivel(${idx},'masculino',this.value,this)"></td>
+                        <td><input type="number" min="0" step="1" value="${f.femenino || 0}" oninput="window.pea2027UpdNivel(${idx},'femenino',this.value,this)"></td>
+                        <td id="pea-niv-row-total-${idx}" style="font-weight:700;color:#0A2540;">${subTotal}</td>
+                    </tr>
+                `);
+            });
+        });
+
+        tbody.innerHTML = html.join('');
+        actualizarTotalesNivelesDOM();
+    };
+
+    window.pea2027UpdNivel = function (idx, campo, valor, inputEl) {
+        estadoActual.niveles = estadoActual.niveles || { matricula: crearNivelesMatriculaVacios() };
+        const filas = normalizarFilasNiveles(estadoActual.niveles.matricula);
+        const fila = filas[idx];
+        if (!fila) return;
+
+        if (campo === 'manana' || campo === 'tarde' || campo === 'nocheFs') {
+            fila[campo] = Boolean(valor);
+        } else if (campo === 'masculino' || campo === 'femenino') {
+            const num = Math.max(0, parseInt(valor, 10) || 0);
+            fila[campo] = num;
+            if (inputEl && String(num) !== String(valor).trim() && String(valor).trim() !== '') {
+                inputEl.value = String(num);
+            }
+        }
+        estadoActual.niveles.matricula = filas;
+        actualizarTotalesNivelesDOM();
+    };
+
+    window.pea2027LimpiarNiveles = function () {
+        estadoActual.niveles = { matricula: crearNivelesMatriculaVacios() };
+        window.pea2027RenderNiveles();
+        setStatus('Matrícula de Niveles reiniciada.');
+    };
+
     window.pea2027Tab = function (tab) {
         document.querySelectorAll('.pea2027-tab').forEach(b => b.classList.toggle('is-active', b.dataset.peaTab === tab));
         document.querySelectorAll('.pea2027-panel').forEach(p => p.classList.toggle('is-active', p.id === 'pea-panel-' + tab));
@@ -20047,6 +20210,8 @@ function reproducirShort(idContenedor, idVideo) {
             window.pea2027RenderActividades();
         } else if (tab === 'organizacion') {
             window.pea2027RenderDocentes();
+        } else if (tab === 'niveles') {
+            window.pea2027RenderNiveles();
         }
     };
 
@@ -20377,6 +20542,9 @@ function reproducirShort(idContenedor, idVideo) {
             ? estadoActual.organizacion.docentes.map(normalizarDocente)
             : [];
         estadoActual.organizacion = { docentes: docentesPrevios };
+        estadoActual.niveles = {
+            matricula: normalizarFilasNiveles(estadoActual.niveles?.matricula)
+        };
         if (!estadoActual.id) estadoActual.id = `PEA_${anio}_` + (estadoActual.identificacion.codigo || 'CE') + '_' + Date.now();
         return estadoActual;
     }
@@ -20385,6 +20553,9 @@ function reproducirShort(idContenedor, idVideo) {
         const base = crearEstadoVacio();
         estadoActual = Object.assign(base, data || {});
         estadoActual.actividades = Object.assign(crearActividadesVacias(), (data && data.actividades) || {});
+        estadoActual.niveles = {
+            matricula: normalizarFilasNiveles(data && data.niveles && data.niveles.matricula)
+        };
         paginaAct = 1;
         const id = estadoActual.identificacion;
         const anioCalculado = extraerAnioPEAdeFecha(id.fechaAprobacion);
@@ -20424,6 +20595,8 @@ function reproducirShort(idContenedor, idVideo) {
         document.querySelectorAll('.pea-anexo-chk').forEach(c => { c.checked = (a.checks || []).includes(c.value); });
 
         window.pea2027RenderActividades();
+        window.pea2027RenderDocentes();
+        window.pea2027RenderNiveles();
     }
 
     function refrescarSelect() {
@@ -20578,6 +20751,96 @@ function reproducirShort(idContenedor, idVideo) {
             </thead>
             <tbody>${rows}</tbody>
         </table>${totalRow}`;
+    }
+
+    function renderNivelesMatriculaImpresionHTML(doc, anio) {
+        const filas = normalizarFilasNiveles(doc?.niveles?.matricula);
+        const id = doc?.identificacion || {};
+        const chk = (vBool) => vBool ? '✓' : '';
+
+        const grupos = [];
+        filas.forEach((f) => {
+            const prev = grupos[grupos.length - 1];
+            if (prev && prev.nivel === f.nivel) prev.items.push(f);
+            else grupos.push({ nivel: f.nivel, items: [f] });
+        });
+
+        let totalM = 0;
+        let totalF = 0;
+        const rowsHtml = [];
+        grupos.forEach((grp) => {
+            const span = grp.items.length;
+            grp.items.forEach((f, pos) => {
+                const m = Math.max(0, parseInt(f.masculino, 10) || 0);
+                const fem = Math.max(0, parseInt(f.femenino, 10) || 0);
+                totalM += m;
+                totalF += fem;
+                const nivelCell = pos === 0 ? `<td class="center-cell" rowspan="${span}" style="font-weight:700;">${esc(f.nivel)}</td>` : '';
+                rowsHtml.push(`
+                    <tr style="page-break-inside:avoid;break-inside:avoid;">
+                        ${nivelCell}
+                        <td class="center-cell">${esc(f.grado)}</td>
+                        <td class="center-cell">${chk(f.manana)}</td>
+                        <td class="center-cell">${chk(f.tarde)}</td>
+                        <td class="center-cell">${chk(f.nocheFs)}</td>
+                        <td class="center-cell">${m}</td>
+                        <td class="center-cell">${fem}</td>
+                        <td class="center-cell" style="font-weight:700;">${m + fem}</td>
+                    </tr>
+                `);
+            });
+        });
+
+        return `
+            <div style="margin-bottom:14pt;page-break-inside:avoid;break-inside:avoid;">
+                <div style="font-size:10.5pt;font-weight:700;margin:4px 0 6px;">Niveles y población estudiantil que serán atendidos por turno</div>
+                <table style="width:100%;border-collapse:collapse;font-size:9.3pt;margin-bottom:6px;">
+                    <tr>
+                        <td style="border:none;padding:2px 6px 2px 0;"><strong>Nombre de la institución:</strong> ${esc(id.institucion || '________________')}</td>
+                        <td style="border:none;padding:2px 6px;"><strong>Código:</strong> ${esc(id.codigo || '________')}</td>
+                        <td style="border:none;padding:2px 0 2px 6px;text-align:right;"><strong>Año lectivo:</strong> ${esc(anio)}</td>
+                    </tr>
+                </table>
+                <table class="tbl" style="table-layout:fixed;margin-bottom:8px;">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" class="center-cell" style="width:18%;">Nivel</th>
+                            <th rowspan="2" class="center-cell" style="width:16%;">Grado</th>
+                            <th colspan="3" class="center-cell">Turno de atención</th>
+                            <th colspan="2" class="center-cell">Matrícula</th>
+                            <th rowspan="2" class="center-cell" style="width:10%;">Total</th>
+                        </tr>
+                        <tr>
+                            <th class="center-cell" style="width:9%;">Mañana</th>
+                            <th class="center-cell" style="width:9%;">Tarde</th>
+                            <th class="center-cell" style="width:11%;">Noche/FS</th>
+                            <th class="center-cell" style="width:9%;">Masculino</th>
+                            <th class="center-cell" style="width:9%;">Femenino</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml.join('')}</tbody>
+                    <tfoot>
+                        <tr class="tbl-total-final" style="font-weight:700;">
+                            <td colspan="5" class="center-cell">Total</td>
+                            <td class="center-cell">${totalM}</td>
+                            <td class="center-cell">${totalF}</td>
+                            <td class="center-cell">${totalM + totalF}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <table style="width:100%;border-collapse:collapse;margin-top:14px;page-break-inside:avoid;break-inside:avoid;">
+                    <tr>
+                        <td style="width:20%;border:none;vertical-align:bottom;font-size:9pt;font-weight:700;">FS: Fin de semana</td>
+                        <td style="width:52%;border:none;vertical-align:bottom;text-align:center;">
+                            <div style="border-bottom:1px solid #111827;width:260px;margin:0 auto 3px;text-align:left;font-size:9pt;">F.</div>
+                            <div style="font-style:italic;font-weight:700;font-size:9.5pt;">${esc(id.director || '')}</div>
+                            <div style="font-size:8.6pt;color:#374151;">Nombre director /a</div>
+                        </td>
+                        <td style="width:28%;border:none;vertical-align:bottom;text-align:center;font-size:9.2pt;font-weight:700;padding-bottom:14px;">Sello</td>
+                    </tr>
+                </table>
+            </div>
+        `;
     }
 
     function renderNivelesProgramasEstudioHTML(anio) {
@@ -21154,6 +21417,7 @@ function reproducirShort(idContenedor, idVideo) {
   ${wordSectionClose}
 
   <section id="sec-niveles-programas" class="page-break page-content">
+    ${renderNivelesMatriculaImpresionHTML(doc, anio)}
     ${renderNivelesProgramasEstudioHTML(anio)}
   </section>
 
@@ -21190,7 +21454,6 @@ function reproducirShort(idContenedor, idVideo) {
                         const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
                         const ajustePxExtra = altoUtilPx - portadaHeight;
 
-                        const bodyRect = doc.body.getBoundingClientRect();
                         const bodyHeight = doc.body.scrollHeight || altoUtilPx;
                         const totalPaginas = Math.max(3, Math.ceil(bodyHeight / altoUtilPx));
 
