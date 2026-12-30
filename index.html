@@ -18645,7 +18645,7 @@ function reproducirShort(idContenedor, idVideo) {
 (function () {
     const KEY = 'portal_distrital_pea2027_v1';
     const DISTRITO_FIJO = 'San Juan Opico';
-    const URL_BD_CE = ''; // Opcional: URL de Apps Script / JSON para sincronizar base de centros
+    const URL_BD_CE = '';
     const LOGO_MINEDUCYT_SRC = 'https://i.postimg.cc/wBbRLxg4/logos-mineducyt.png';
     const TEXTO_INTRO_CORTO_RE = /^Planificación anual operativa/i;
 
@@ -18859,6 +18859,10 @@ function reproducirShort(idContenedor, idVideo) {
         'Lograr la incorporación de las diversas fuerzas vivas e instituciones existentes en la comunidad para un trabajo colaborativo y armónico en beneficio y apoyo al Centro Escolar.'
     ].join('\n');
 
+    function calcularAnioSiguientePorDefecto() {
+        return String(new Date().getFullYear() + 1);
+    }
+
     function construirMetasPorDefecto(anio) {
         const y = String(anio || calcularAnioSiguientePorDefecto());
         return [
@@ -19003,7 +19007,7 @@ function reproducirShort(idContenedor, idVideo) {
         }
         if (slot && String(slot).startsWith('anexo_')) {
             const k = String(slot).replace(/^anexo_/, '');
-            estadoActual.anexos = estadoActual.anexos || { pdfs: {} };
+            estadoActual.anexos = estadoActual.anexos || { pdfs: {}, fisicos: {} };
             estadoActual.anexos.pdfs = estadoActual.anexos.pdfs || {};
             estadoActual.anexos.pdfs[k] = meta;
             return;
@@ -19159,24 +19163,169 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function renderizarEstadoPDFsAnexos() {
-        estadoActual.anexos = estadoActual.anexos || { pdfs: {} };
+        estadoActual.anexos = estadoActual.anexos || { pdfs: {}, fisicos: {} };
         estadoActual.anexos.pdfs = estadoActual.anexos.pdfs || {};
+        estadoActual.anexos.fisicos = estadoActual.anexos.fisicos || {};
 
         ANEXOS_DOCS_CATALOGO.forEach((docCfg) => {
             const slot = `anexo_${docCfg.key}`;
             const meta = estadoActual.anexos.pdfs[docCfg.key] || (pdfMemoryCache[slot] ? { name: pdfMemoryCache[slot].name, size: pdfMemoryCache[slot].size } : null);
+            const esFisico = Boolean(estadoActual.anexos.fisicos[docCfg.key]);
             const metaEl = document.getElementById(`pea-pdf-meta-${slot}`);
             const verBtn = document.getElementById(`pea-pdf-ver-${slot}`);
             const quitarBtn = document.getElementById(`pea-pdf-quitar-${slot}`);
+            const chkEl = document.getElementById(`pea-anexo-fisico-${docCfg.key}`);
+            if (chkEl) chkEl.checked = esFisico;
             if (metaEl) {
-                metaEl.textContent = meta
-                    ? `${meta.name} (${formatearTamanoKB(meta.size)} · Vertical)`
-                    : 'Sin archivo PDF adjunto.';
+                if (meta) {
+                    metaEl.textContent = `${meta.name} (${formatearTamanoKB(meta.size)} · Vertical)`;
+                } else if (esFisico) {
+                    metaEl.textContent = 'Marcado para ubicarse en físico (se incluirá hoja con título en el PDF).';
+                } else {
+                    metaEl.textContent = 'Sin archivo PDF adjunto.';
+                }
             }
             if (verBtn) verBtn.disabled = !meta;
             if (quitarBtn) quitarBtn.disabled = !meta;
         });
     }
+
+    function montarUIAnexosEnDOM() {
+        const panel = document.getElementById('pea-panel-anexos');
+        if (!panel) return;
+        const cardsHtml = ANEXOS_DOCS_CATALOGO.map((docCfg) => {
+            const slot = `anexo_${docCfg.key}`;
+            return `
+                <div class="pea2027-pdf-card">
+                    <div class="pea2027-pdf-head">
+                        <span class="pea2027-pdf-name">${esc(docCfg.label)}</span>
+                        <span class="pea2027-pdf-orient is-vertical">Vertical</span>
+                    </div>
+                    <input type="file" id="pea-pdf-${slot}" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFAnexo('${docCfg.key}', this)">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:0.81rem;font-weight:600;color:#0A2540;cursor:pointer;margin:2px 0;">
+                        <input type="checkbox" id="pea-anexo-fisico-${docCfg.key}" onchange="window.pea2027ToggleAnexoFisico('${docCfg.key}', this.checked)">
+                        Incluir en físico (sin PDF)
+                    </label>
+                    <div class="pea2027-pdf-meta" id="pea-pdf-meta-${slot}">Sin archivo PDF adjunto.</div>
+                    <div class="pea2027-pdf-actions">
+                        <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-${slot}" onclick="window.pea2027VerPDFAnexo('${docCfg.key}')" disabled>Ver PDF</button>
+                        <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-${slot}" onclick="window.pea2027QuitarPDFAnexo('${docCfg.key}')" disabled>Quitar</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        panel.innerHTML = `
+            <div class="pea2027-pdf-box" style="margin-top:0;">
+                <p class="pea2027-pdf-title">Adjuntos PDF de Anexos y Constancia (Impresión Vertical)</p>
+                <p class="pea2027-pdf-sub">
+                    Adjunta el PDF correspondiente o marca <strong>Incluir en físico (sin PDF)</strong> si el documento irá impreso en el expediente. Cada uno se incluirá en su propia página numerada vertical y en la Tabla de contenido.
+                </p>
+                <div class="pea2027-pdf-grid">${cardsHtml}</div>
+            </div>
+        `;
+        renderizarEstadoPDFsAnexos();
+    }
+
+    function montarUIMatriculaHorariosEnDOM() {
+        const tabsBar = document.querySelector('#modulo-pea-2027 .pea2027-tabs');
+        const body = document.getElementById('pea2027-body');
+        if (!tabsBar || !body) return;
+
+        const tabNiveles = tabsBar.querySelector('[data-pea-tab="niveles"]');
+        let tabMH = tabsBar.querySelector('[data-pea-tab="matricula-horarios"]');
+        if (!tabMH) {
+            tabMH = document.createElement('button');
+            tabMH.type = 'button';
+            tabMH.className = 'pea2027-tab';
+            tabMH.dataset.peaTab = 'matricula-horarios';
+            tabMH.textContent = '6. Matricula y Horarios';
+            tabMH.onclick = () => window.pea2027Tab('matricula-horarios');
+            if (tabNiveles && tabNiveles.nextSibling) {
+                tabsBar.insertBefore(tabMH, tabNiveles.nextSibling);
+            } else {
+                tabsBar.appendChild(tabMH);
+            }
+        }
+
+        const tabAnexos = tabsBar.querySelector('[data-pea-tab="anexos"]');
+        if (tabAnexos) tabAnexos.textContent = '7. Anexos y Constancia';
+
+        let panelMH = document.getElementById('pea-panel-matricula-horarios');
+        const panelAnexos = document.getElementById('pea-panel-anexos');
+        if (!panelMH) {
+            panelMH = document.createElement('div');
+            panelMH.className = 'pea2027-panel';
+            panelMH.id = 'pea-panel-matricula-horarios';
+            if (panelAnexos) {
+                body.insertBefore(panelMH, panelAnexos);
+            } else {
+                body.appendChild(panelMH);
+            }
+        }
+
+        const optionsGrados = HORARIOS_GRADOS_CATALOGO
+            .map(g => `<option value="${esc(g.key)}">${esc(g.label)}</option>`)
+            .join('');
+
+        panelMH.innerHTML = `
+            <div class="pea2027-pdf-box" style="margin-top:0;">
+                <p class="pea2027-pdf-title">Matrícula SIGES y Horarios de Clase (Impresión Horizontal)</p>
+                <p class="pea2027-pdf-sub">
+                    Adjunta el PDF de <strong>Matrícula SIGES</strong> y selecciona el grado (desde <strong>Parvularia 4 años</strong> hasta <strong>3er año de Bachillerato</strong>) para adjuntar su PDF horizontal. Cada uno se imprimirá en su propia página numerada en la sección <strong>Matricula y Horarios de Clase</strong>.
+                </p>
+                <div class="pea2027-pdf-grid">
+                    <div class="pea2027-pdf-card">
+                        <div class="pea2027-pdf-head">
+                            <span class="pea2027-pdf-name">1. Matrícula SIGES</span>
+                            <span class="pea2027-pdf-orient">Horizontal</span>
+                        </div>
+                        <input type="file" id="pea-pdf-siges" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFMatriculaHorarios('siges', this)">
+                        <div class="pea2027-pdf-meta" id="pea-pdf-meta-siges">Sin archivo PDF adjunto.</div>
+                        <div class="pea2027-pdf-actions">
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-siges" onclick="window.pea2027VerPDFMatriculaHorarios('siges')" disabled>Ver PDF</button>
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-siges" onclick="window.pea2027QuitarPDFMatriculaHorarios('siges')" disabled>Quitar</button>
+                        </div>
+                    </div>
+
+                    <div class="pea2027-pdf-card">
+                        <div class="pea2027-pdf-head">
+                            <span class="pea2027-pdf-name" id="pea-horario-card-title">2. Horario de Clase — Parvularia 4 años</span>
+                            <span class="pea2027-pdf-orient">Horizontal</span>
+                        </div>
+                        <select id="pea-horario-grado-select" onchange="window.pea2027CambiarGradoHorario()" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:0.84rem;background:#fff;color:#0f172a;">
+                            ${optionsGrados}
+                        </select>
+                        <input type="file" id="pea-pdf-horario" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFMatriculaHorarios('horario', this)">
+                        <div class="pea2027-pdf-meta" id="pea-pdf-meta-horario">Sin PDF adjunto para el grado seleccionado.</div>
+                        <div class="pea2027-pdf-actions">
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-horario" onclick="window.pea2027VerPDFMatriculaHorarios('horario')" disabled>Ver PDF</button>
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-horario" onclick="window.pea2027QuitarPDFMatriculaHorarios('horario')" disabled>Quitar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top:14px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;">
+                    <div style="font-size:0.85rem;font-weight:700;color:#0A2540;margin-bottom:8px;">Horarios de clase adjuntos</div>
+                    <div id="pea-horarios-adjuntos-lista" style="display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+            </div>
+        `;
+        renderizarEstadoPDFsMatriculaHorarios();
+    }
+
+    window.pea2027ToggleAnexoFisico = function (docKey, checked) {
+        estadoActual.anexos = estadoActual.anexos || { pdfs: {}, fisicos: {} };
+        estadoActual.anexos.fisicos = estadoActual.anexos.fisicos || {};
+        estadoActual.anexos.fisicos[docKey] = Boolean(checked);
+        const cfg = ANEXOS_DOCS_CATALOGO.find(d => d.key === docKey);
+        renderizarEstadoPDFsAnexos();
+        setStatus(
+            checked
+                ? `"${cfg?.label || docKey}" marcado para ubicación física (aparecerá en la Tabla de contenido y en su página).`
+                : `"${cfg?.label || docKey}" desmarcado de ubicación física.`
+        );
+    };
 
     function abrirVisorModalPDF(titulo, url, nombreArchivo) {
         let modal = document.getElementById('pea-pdf-visor-modal');
@@ -19363,7 +19512,6 @@ function reproducirShort(idContenedor, idVideo) {
         const cfg = ANEXOS_DOCS_CATALOGO.find(d => d.key === docKey);
         const meta = await guardarPDFEnIDB(estadoActual.id, slot, file);
         asignarMetaPDFSlot(slot, meta);
-
         renderizarEstadoPDFsAnexos();
         setStatus(`Adjuntado "${cfg?.label || docKey}": ${file.name} (Vertical).`);
     };
@@ -19485,7 +19633,7 @@ function reproducirShort(idContenedor, idVideo) {
         return imgs;
     }
 
-    // Catálogo de filas para la pestaña 5: Niveles y población estudiantil
+    // Catálogo de filas para la pestaña 5: Niveles y población estudiantil (sin ciclos agrupados)
     const CATALOGO_NIVELES_MATRICULA = [
         { nivel: 'Educación Parvularia', grado: '4 años' },
         { nivel: 'Educación Parvularia', grado: '5 años' },
@@ -19518,47 +19666,13 @@ function reproducirShort(idContenedor, idVideo) {
         }));
     }
 
-    function normalizarGradoClave(grado) {
-        return String(grado || '')
-            .toLowerCase()
-            .replace(/°/g, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-    }
-
     function normalizarFilasNiveles(filas) {
         const base = crearNivelesMatriculaVacios();
         if (!Array.isArray(filas) || !filas.length) return base;
-
-        const filtradas = filas.filter((f) => {
-            if (!f) return false;
-            const niv = String(f.nivel || '').trim().toLowerCase();
-            return niv !== 'primera infancia' && niv !== 'educación inicial' && niv !== 'educacion inicial';
-        });
-
-        return base.map((def) => {
-            const defGradoNorm = normalizarGradoClave(def.grado);
-            const src = filtradas.find((f) => {
-                if (String(f.nivel || '').trim() !== def.nivel) return false;
-                const srcGradoNorm = normalizarGradoClave(f.grado);
-                if (srcGradoNorm === defGradoNorm) return true;
-                if (def.nivel === 'Educación Básica') {
-                    const numDef = defGradoNorm.match(/^(\d+)/)?.[1];
-                    if (numDef && srcGradoNorm.includes('ciclo')) {
-                        const mapCiclo = {
-                            '1': '1', '2': '1', '3': '1',
-                            '4': '2', '5': '2', '6': '2',
-                            '7': '3', '8': '3', '9': '3'
-                        };
-                        return srcGradoNorm.startsWith(mapCiclo[numDef] + ' ciclo');
-                    }
-                }
-                return false;
-            }) || {};
-
+        return base.map((def, idx) => {
+            const src = filas.find(f => f && f.nivel === def.nivel && f.grado === def.grado) || filas[idx] || {};
             const m = Math.max(0, parseInt(src.masculino, 10) || 0);
             const f = Math.max(0, parseInt(src.femenino, 10) || 0);
-            const esCicloViejo = normalizarGradoClave(src.grado).includes('ciclo');
             return {
                 id: def.id,
                 nivel: def.nivel,
@@ -19566,8 +19680,8 @@ function reproducirShort(idContenedor, idVideo) {
                 manana: Boolean(src.manana),
                 tarde: Boolean(src.tarde),
                 nocheFs: Boolean(src.nocheFs),
-                masculino: esCicloViejo ? 0 : m,
-                femenino: esCicloViejo ? 0 : f
+                masculino: m,
+                femenino: f
             };
         });
     }
@@ -19575,13 +19689,9 @@ function reproducirShort(idContenedor, idVideo) {
     let estadoActual = crearEstadoVacio();
     let anioEditadoManualmente = false;
     let menuAbiertoKey = null;
-    let tamanoBloqueAct = 10; // 5, 10, 15 o 'ALL'
+    let tamanoBloqueAct = 10;
     let paginaAct = 1;
     let sincronizandoSelectFiltro = false;
-
-    function calcularAnioSiguientePorDefecto() {
-        return String(new Date().getFullYear() + 1);
-    }
 
     function extraerAnioPEAdeFecha(fecha) {
         if (!fecha) return '';
@@ -19645,26 +19755,19 @@ function reproducirShort(idContenedor, idVideo) {
             },
             actividades: crearActividadesVacias(),
             presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '', pdfs: { ingresos: null, compras: null, egresos: null } },
+            matriculaHorarios: { gradoSeleccionado: HORARIOS_GRADOS_CATALOGO[0].key, pdfs: { siges: null, horarios: {} } },
             organizacion: { docentes: [] },
             niveles: { matricula: crearNivelesMatriculaVacios() },
-            matriculaHorarios: {
-                gradoSeleccionado: HORARIOS_GRADOS_CATALOGO[0].key,
-                pdfs: { siges: null, horarios: {} }
-            },
-            anexos: { pdfs: {} }
+            anexos: { pdfs: {}, fisicos: {} }
         };
     }
 
-    function esFechaISO(val) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(String(val || '').trim());
-    }
-
+    function esFechaISO(val) { return /^\d{4}-\d{2}-\d{2}$/.test(String(val || '').trim()); }
     function formatearFechaCorta(iso) {
         if (!esFechaISO(iso)) return iso;
         const [y, m, d] = iso.split('-');
         return `${d}/${m}/${y}`;
     }
-
     function esRangoFechasValido(inicio, fin) {
         if (!esFechaISO(inicio) || !esFechaISO(fin)) return true;
         return inicio <= fin;
@@ -19825,124 +19928,6 @@ function reproducirShort(idContenedor, idVideo) {
     function forzarDistritoFijo() {
         const el = document.getElementById('pea-distrito');
         if (el) el.value = DISTRITO_FIJO;
-    }
-
-    function asegurarPestanaYPanelMatriculaHorariosDOM() {
-        const tabsWrap = document.querySelector('#modulo-pea-2027 .pea2027-tabs');
-        const bodyEl = document.getElementById('pea2027-body');
-        const toolbarEl = bodyEl?.querySelector('.pea2027-toolbar');
-        if (!tabsWrap || !bodyEl || !toolbarEl) return;
-
-        let tabBtn = tabsWrap.querySelector('[data-pea-tab="matricula-horarios"]');
-        if (!tabBtn) {
-            tabBtn = document.createElement('button');
-            tabBtn.type = 'button';
-            tabBtn.className = 'pea2027-tab';
-            tabBtn.dataset.peaTab = 'matricula-horarios';
-            tabBtn.setAttribute('onclick', "window.pea2027Tab('matricula-horarios')");
-            const tabAnexos = tabsWrap.querySelector('[data-pea-tab="anexos"]');
-            if (tabAnexos) tabsWrap.insertBefore(tabBtn, tabAnexos);
-            else tabsWrap.appendChild(tabBtn);
-        }
-        tabBtn.textContent = '6. Matricula y Horarios';
-
-        const tabAnexosBtn = tabsWrap.querySelector('[data-pea-tab="anexos"]');
-        if (tabAnexosBtn) tabAnexosBtn.textContent = '7. Anexos y Constancia';
-
-        let panel = document.getElementById('pea-panel-matricula-horarios');
-        if (!panel) {
-            panel = document.createElement('div');
-            panel.className = 'pea2027-panel';
-            panel.id = 'pea-panel-matricula-horarios';
-            panel.innerHTML = `
-                <div class="pea2027-pdf-box" style="margin-top:0;">
-                    <p class="pea2027-pdf-title">Matrícula SIGES y Horarios de Clase (Anexos PDF en Horizontal)</p>
-                    <p class="pea2027-pdf-sub">
-                        Adjunta el PDF de la <strong>Matrícula de SIGES</strong> y, mediante el selector, adjunta los PDF de <strong>Horarios de Clase</strong> desde <strong>Parvularia 4 años</strong> hasta <strong>3er año de Bachillerato</strong>. Cada PDF se imprimirá en formato horizontal en su propia página numerada.
-                    </p>
-                    <div class="pea2027-pdf-grid">
-                        <div class="pea2027-pdf-card">
-                            <div class="pea2027-pdf-head">
-                                <span class="pea2027-pdf-name">1. Matrícula SIGES</span>
-                                <span class="pea2027-pdf-orient">Horizontal</span>
-                            </div>
-                            <input type="file" id="pea-pdf-siges" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFMatriculaHorarios('siges', this)">
-                            <div class="pea2027-pdf-meta" id="pea-pdf-meta-siges">Sin archivo PDF adjunto.</div>
-                            <div class="pea2027-pdf-actions">
-                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-siges" onclick="window.pea2027VerPDFMatriculaHorarios('siges')" disabled>Ver PDF</button>
-                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-siges" onclick="window.pea2027QuitarPDFMatriculaHorarios('siges')" disabled>Quitar</button>
-                            </div>
-                        </div>
-
-                        <div class="pea2027-pdf-card">
-                            <div class="pea2027-pdf-head">
-                                <span class="pea2027-pdf-name" id="pea-horario-card-title">2. Horario de Clase — Parvularia 4 años</span>
-                                <span class="pea2027-pdf-orient">Horizontal</span>
-                            </div>
-                            <div class="pea2027-field" style="margin:0;">
-                                <label for="pea-horario-grado-select">Seleccionar grado / nivel</label>
-                                <select id="pea-horario-grado-select" onchange="window.pea2027CambiarGradoHorario()">
-                                    ${HORARIOS_GRADOS_CATALOGO.map(g => `<option value="${g.key}">${esc(g.label)}</option>`).join('')}
-                                </select>
-                            </div>
-                            <input type="file" id="pea-pdf-horario" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFMatriculaHorarios('horario', this)">
-                            <div class="pea2027-pdf-meta" id="pea-pdf-meta-horario">Sin PDF adjunto para Parvularia 4 años.</div>
-                            <div class="pea2027-pdf-actions">
-                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-horario" onclick="window.pea2027VerPDFMatriculaHorarios('horario')" disabled>Ver PDF</button>
-                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-horario" onclick="window.pea2027QuitarPDFMatriculaHorarios('horario')" disabled>Quitar</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-top:14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;">
-                        <div style="font-size:0.86rem;font-weight:700;color:#0A2540;margin-bottom:8px;">Horarios de clase adjuntos (orden de impresión horizontal)</div>
-                        <div id="pea-horarios-adjuntos-lista" style="display:grid;gap:6px;"></div>
-                    </div>
-                </div>
-            `;
-            const panelAnexos = document.getElementById('pea-panel-anexos');
-            if (panelAnexos) bodyEl.insertBefore(panel, panelAnexos);
-            else bodyEl.insertBefore(panel, toolbarEl);
-        }
-
-        const panelAnexos = document.getElementById('pea-panel-anexos');
-        if (panelAnexos) {
-            // Eliminar controles del recuadro rojo (nota de ingresos, fuente, fecha y checklist)
-            panelAnexos.querySelectorAll('.pea2027-grid, .pea2027-checklist').forEach(el => el.remove());
-
-            if (!document.getElementById('pea-anexos-pdfs-box')) {
-                const box = document.createElement('div');
-                box.id = 'pea-anexos-pdfs-box';
-                box.className = 'pea2027-pdf-box';
-                box.style.marginTop = '0';
-                box.innerHTML = `
-                    <p class="pea2027-pdf-title">Adjuntos PDF de Anexos y Constancia (Impresión Vertical)</p>
-                    <p class="pea2027-pdf-sub">
-                        Adjunta el PDF correspondiente a cada documento de anexos y constancia. Cada documento adjunto se imprimirá en formato <strong>Vertical</strong> en su propia página numerada y aparecerá en la Tabla de contenido.
-                    </p>
-                    <div class="pea2027-pdf-grid">
-                        ${ANEXOS_DOCS_CATALOGO.map((d) => {
-                            const slot = `anexo_${d.key}`;
-                            return `
-                                <div class="pea2027-pdf-card">
-                                    <div class="pea2027-pdf-head">
-                                        <span class="pea2027-pdf-name">${esc(d.label)}</span>
-                                        <span class="pea2027-pdf-orient is-vertical">Vertical</span>
-                                    </div>
-                                    <input type="file" id="pea-pdf-${slot}" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFAnexo('${d.key}', this)">
-                                    <div class="pea2027-pdf-meta" id="pea-pdf-meta-${slot}">Sin archivo PDF adjunto.</div>
-                                    <div class="pea2027-pdf-actions">
-                                        <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-${slot}" onclick="window.pea2027VerPDFAnexo('${d.key}')" disabled>Ver PDF</button>
-                                        <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-${slot}" onclick="window.pea2027QuitarPDFAnexo('${d.key}')" disabled>Quitar</button>
-                                    </div>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                `;
-                panelAnexos.appendChild(box);
-            }
-        }
     }
 
     function actualizarEncabezadosCostoEstimadoDOM() {
@@ -20167,24 +20152,16 @@ function reproducirShort(idContenedor, idVideo) {
         btn.setAttribute('aria-expanded', String(nextOpen));
         if (pill) pill.textContent = nextOpen ? 'Desplegado' : 'Plegado';
         forzarDistritoFijo();
-        asegurarPestanaYPanelMatriculaHorariosDOM();
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
     };
 
     function crearDocenteVacio() {
         return {
-            nombre: '',
-            nip: '',
-            cargo: '',
-            turnoManana: false,
-            turnoTarde: false,
-            sueldoBase: false,
-            sobreSueldo: false,
-            atendidoOtro: false,
-            propiedad: false,
-            interino: false,
-            nombradoOtro: false
+            nombre: '', nip: '', cargo: '',
+            turnoManana: false, turnoTarde: false,
+            sueldoBase: false, sobreSueldo: false, atendidoOtro: false,
+            propiedad: false, interino: false, nombradoOtro: false
         };
     }
 
@@ -20199,9 +20176,7 @@ function reproducirShort(idContenedor, idVideo) {
         return palabras.map((pal, idx) => {
             const partesGuion = pal.split('-').map((sub, sIdx) => {
                 const lower = sub.toLocaleLowerCase('es');
-                if (idx > 0 && sIdx === 0 && PARTICULAS_NOMBRE_MINUS.has(lower)) {
-                    return lower;
-                }
+                if (idx > 0 && sIdx === 0 && PARTICULAS_NOMBRE_MINUS.has(lower)) return lower;
                 if (!lower) return '';
                 return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
             });
@@ -20242,14 +20217,9 @@ function reproducirShort(idContenedor, idVideo) {
             const nips = new Set(items.map(it => sanitizarNIP(it.fila.nip)).filter(Boolean));
             const filasNum = items.map(it => it.idx + 1).join(', ');
             const nombreMostrar = formatearNombrePropio(items[0].fila.nombre);
-
             if (nips.size > 1) {
-                avisos.push({
-                    tipo: 'nip',
-                    mensaje: `Aviso NIP (${nombreMostrar}, filas ${filasNum}): mismo docente con distintos N° NIP (${Array.from(nips).join(' vs. ')}). Verifica que no haya error de digitación.`
-                });
+                avisos.push({ tipo: 'nip', mensaje: `Aviso NIP (${nombreMostrar}, filas ${filasNum}): mismo docente con distintos N° NIP (${Array.from(nips).join(' vs. ')}).` });
             }
-
             const porSeccion = new Map();
             items.forEach((it) => {
                 const sec = extraerSeccionCargo(it.fila.cargo);
@@ -20259,10 +20229,7 @@ function reproducirShort(idContenedor, idVideo) {
             });
             porSeccion.forEach((filasSec, sec) => {
                 if (filasSec.length >= 2) {
-                    avisos.push({
-                        tipo: 'seccion',
-                        mensaje: `Revisión de cargo (${nombreMostrar}, filas ${filasSec.join(', ')}): se repite la sección "${sec}". Revisa si corresponde o si hay duplicidad.`
-                    });
+                    avisos.push({ tipo: 'seccion', mensaje: `Revisión de cargo (${nombreMostrar}, filas ${filasSec.join(', ')}): se repite la sección "${sec}".` });
                 }
             });
         });
@@ -20279,11 +20246,8 @@ function reproducirShort(idContenedor, idVideo) {
             box.id = 'pea-docentes-avisos';
             box.style.cssText = 'margin:10px 0;padding:10px 14px;border-radius:8px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-size:0.86rem;line-height:1.45;display:none;';
             const tabla = tbody?.closest('table');
-            if (tabla && tabla.parentElement) {
-                tabla.parentElement.insertBefore(box, tabla);
-            } else {
-                panel.prepend(box);
-            }
+            if (tabla && tabla.parentElement) tabla.parentElement.insertBefore(box, tabla);
+            else panel.prepend(box);
         }
         const avisos = analizarInconsistenciasDocentes(docentes);
         if (!avisos.length) {
@@ -20303,10 +20267,7 @@ function reproducirShort(idContenedor, idVideo) {
             if (/[0-9]/.test(ch)) {
                 if (out.length < 10) out += ch;
             } else if (!simboloUsado && !/[0-9A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]/.test(ch)) {
-                if (out.length < 10) {
-                    out += ch;
-                    simboloUsado = true;
-                }
+                if (out.length < 10) { out += ch; simboloUsado = true; }
             }
         }
         return out;
@@ -20322,21 +20283,17 @@ function reproducirShort(idContenedor, idVideo) {
         return out;
     }
 
-    function normalizarDocente(d) {
-        return Object.assign(crearDocenteVacio(), d || {});
-    }
+    function normalizarDocente(d) { return Object.assign(crearDocenteVacio(), d || {}); }
 
     function sincronizarEncabezadoOrganizacionDOM() {
         const inst = v('pea-institucion') || '—';
         const cod = v('pea-codigo') || '—';
         const anio = obtenerAnioPEA();
         const dir = v('pea-director') || 'Por autocompletar';
-
         const elInst = document.getElementById('pea-org-institucion');
         const elCod = document.getElementById('pea-org-codigo');
         const elAnio = document.getElementById('pea-org-anio');
         const elDir = document.getElementById('pea-org-director-nombre');
-
         if (elInst) elInst.textContent = inst;
         if (elCod) elCod.textContent = cod;
         if (elAnio) elAnio.textContent = anio;
@@ -20348,12 +20305,10 @@ function reproducirShort(idContenedor, idVideo) {
         const cod = v('pea-codigo') || '—';
         const anio = obtenerAnioPEA();
         const dir = v('pea-director') || 'Por autocompletar';
-
         const elInst = document.getElementById('pea-niv-institucion');
         const elCod = document.getElementById('pea-niv-codigo');
         const elAnio = document.getElementById('pea-niv-anio');
         const elDir = document.getElementById('pea-niv-director-nombre');
-
         if (elInst) elInst.textContent = inst;
         if (elCod) elCod.textContent = cod;
         if (elAnio) elAnio.textContent = anio;
@@ -20364,7 +20319,6 @@ function reproducirShort(idContenedor, idVideo) {
         const tbody = document.getElementById('pea-tbody-docentes');
         const panel = document.getElementById('pea-panel-organizacion') || tbody?.closest('.pea2027-panel') || tbody?.parentElement;
         if (!panel || document.getElementById('pea-docentes-toolbar')) return;
-
         const bar = document.createElement('div');
         bar.id = 'pea-docentes-toolbar';
         bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.84rem;';
@@ -20389,21 +20343,15 @@ function reproducirShort(idContenedor, idVideo) {
         `;
         const avisosBox = document.getElementById('pea-docentes-avisos');
         const tabla = tbody?.closest('table');
-        if (avisosBox && avisosBox.parentElement) {
-            avisosBox.parentElement.insertBefore(bar, avisosBox.nextSibling);
-        } else if (tabla && tabla.parentElement) {
-            tabla.parentElement.insertBefore(bar, tabla);
-        } else {
-            panel.prepend(bar);
-        }
+        if (avisosBox && avisosBox.parentElement) avisosBox.parentElement.insertBefore(bar, avisosBox.nextSibling);
+        else if (tabla && tabla.parentElement) tabla.parentElement.insertBefore(bar, tabla);
+        else panel.prepend(bar);
     }
 
     window.pea2027AgregarLoteDocentes = function (cantidad) {
         const n = Math.max(1, Math.min(200, parseInt(cantidad, 10) || 1));
         estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
-        for (let i = 0; i < n; i++) {
-            estadoActual.organizacion.docentes.push(crearDocenteVacio());
-        }
+        for (let i = 0; i < n; i++) estadoActual.organizacion.docentes.push(crearDocenteVacio());
         window.pea2027RenderDocentes();
         setStatus(`Se agregaron ${n} filas vacías a Planta Docente.`);
     };
@@ -20413,13 +20361,7 @@ function reproducirShort(idContenedor, idVideo) {
         const antes = estadoActual.organizacion.docentes.length;
         estadoActual.organizacion.docentes = estadoActual.organizacion.docentes.filter((d) => {
             const f = normalizarDocente(d);
-            return Boolean(
-                (f.nombre || '').trim() ||
-                (f.nip || '').trim() ||
-                (f.cargo || '').trim() ||
-                f.turnoManana || f.turnoTarde || f.sueldoBase || f.sobreSueldo ||
-                f.atendidoOtro || f.propiedad || f.interino || f.nombradoOtro
-            );
+            return Boolean((f.nombre || '').trim() || (f.nip || '').trim() || (f.cargo || '').trim() || f.turnoManana || f.turnoTarde || f.sueldoBase || f.sobreSueldo || f.atendidoOtro || f.propiedad || f.interino || f.nombradoOtro);
         });
         const quitadas = antes - estadoActual.organizacion.docentes.length;
         window.pea2027RenderDocentes();
@@ -20438,12 +20380,9 @@ function reproducirShort(idContenedor, idVideo) {
             let cur = '', q = false;
             for (let i = 0; i < line.length; i++) {
                 const ch = line[i];
-                if (ch === '"') {
-                    if (q && line[i + 1] === '"') { cur += '"'; i++; }
-                    else q = !q;
-                } else if (ch === sep && !q) {
-                    out.push(cur.trim()); cur = '';
-                } else cur += ch;
+                if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+                else if (ch === sep && !q) { out.push(cur.trim()); cur = ''; }
+                else cur += ch;
             }
             out.push(cur.trim());
             return out;
@@ -20451,7 +20390,6 @@ function reproducirShort(idContenedor, idVideo) {
         const primeras = parseLinea(lineas[0]).map(s => s.toLowerCase());
         const tieneHeader = primeras.some(h => h.includes('nombre') || h.includes('nip') || h.includes('cargo'));
         const filasDatos = tieneHeader ? lineas.slice(1) : lineas;
-
         const boolSi = (val) => /^(1|si|sí|true|x|✓|check)$/i.test(String(val || '').trim());
         const nuevos = filasDatos.map((l) => {
             const c = parseLinea(l);
@@ -20459,17 +20397,11 @@ function reproducirShort(idContenedor, idVideo) {
                 nombre: formatearNombrePropio(c[0] || ''),
                 nip: sanitizarNIP(c[1] || ''),
                 cargo: formatearOracionInicial(c[2] || ''),
-                turnoManana: boolSi(c[3]),
-                turnoTarde: boolSi(c[4]),
-                sueldoBase: boolSi(c[5]),
-                sobreSueldo: boolSi(c[6]),
-                atendidoOtro: boolSi(c[7]),
-                propiedad: boolSi(c[8]),
-                interino: boolSi(c[9]),
-                nombradoOtro: boolSi(c[10])
+                turnoManana: boolSi(c[3]), turnoTarde: boolSi(c[4]),
+                sueldoBase: boolSi(c[5]), sobreSueldo: boolSi(c[6]), atendidoOtro: boolSi(c[7]),
+                propiedad: boolSi(c[8]), interino: boolSi(c[9]), nombradoOtro: boolSi(c[10])
             });
         }).filter(d => d.nombre || d.nip || d.cargo);
-
         estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
         estadoActual.organizacion.docentes.push(...nuevos);
         inputEl.value = '';
@@ -20482,14 +20414,12 @@ function reproducirShort(idContenedor, idVideo) {
         estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
         const docentes = (estadoActual.organizacion.docentes || []).map(normalizarDocente);
         estadoActual.organizacion.docentes = docentes;
-
         const tbody = document.getElementById('pea-tbody-docentes');
         const totalEl = document.getElementById('pea-org-total-docentes');
         if (totalEl) totalEl.textContent = String(docentes.length);
         if (!tbody) return;
         actualizarAvisosDocentesDOM(docentes);
         asegurarBarraDocentesDOM();
-
         tbody.innerHTML = docentes.map((d, i) => `
             <tr>
                 <td>${i + 1}</td>
@@ -20519,25 +20449,18 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027UpdDocente = function (idx, campo, valor, inputEl, aplicarFormato) {
         estadoActual.organizacion = estadoActual.organizacion || { docentes: [] };
         const fila = normalizarDocente(estadoActual.organizacion.docentes[idx]);
-        if (typeof valor === 'boolean') {
-            fila[campo] = valor;
-        } else if (campo === 'nip') {
+        if (typeof valor === 'boolean') fila[campo] = valor;
+        else if (campo === 'nip') {
             const limpio = sanitizarNIP(valor);
             fila[campo] = limpio;
             if (inputEl && inputEl.value !== limpio) inputEl.value = limpio;
         } else if (campo === 'nombre' || campo === 'cargo') {
             if (aplicarFormato) {
-                const formateado = campo === 'nombre'
-                    ? formatearNombrePropio(valor)
-                    : formatearOracionInicial(valor);
+                const formateado = campo === 'nombre' ? formatearNombrePropio(valor) : formatearOracionInicial(valor);
                 fila[campo] = formateado;
                 if (inputEl) inputEl.value = formateado;
-            } else {
-                fila[campo] = valor;
-            }
-        } else {
-            fila[campo] = valor;
-        }
+            } else fila[campo] = valor;
+        } else fila[campo] = valor;
         estadoActual.organizacion.docentes[idx] = fila;
     };
 
@@ -20547,30 +20470,23 @@ function reproducirShort(idContenedor, idVideo) {
         window.pea2027RenderDocentes();
     };
 
-    // Funciones Pestaña 5: Niveles y población estudiantil
     function actualizarTotalesNivelesDOM() {
         estadoActual.niveles = estadoActual.niveles || { matricula: crearNivelesMatriculaVacios() };
         const filas = normalizarFilasNiveles(estadoActual.niveles.matricula);
         estadoActual.niveles.matricula = filas;
-
-        let totalM = 0;
-        let totalF = 0;
-
+        let totalM = 0, totalF = 0;
         filas.forEach((f, i) => {
             const m = Math.max(0, parseInt(f.masculino, 10) || 0);
             const fem = Math.max(0, parseInt(f.femenino, 10) || 0);
-            totalM += m;
-            totalF += fem;
+            totalM += m; totalF += fem;
             const rowTotalEl = document.getElementById(`pea-niv-row-total-${i}`);
             if (rowTotalEl) rowTotalEl.textContent = String(m + fem);
         });
-
         const totalG = totalM + totalF;
         const elM = document.getElementById('pea-niv-total-m');
         const elF = document.getElementById('pea-niv-total-f');
         const elG = document.getElementById('pea-niv-total-g');
         const badge = document.getElementById('pea-niv-total-general-badge');
-
         if (elM) elM.textContent = String(totalM);
         if (elF) elF.textContent = String(totalF);
         if (elG) elG.textContent = String(totalG);
@@ -20582,28 +20498,20 @@ function reproducirShort(idContenedor, idVideo) {
         estadoActual.niveles = estadoActual.niveles || { matricula: crearNivelesMatriculaVacios() };
         const filas = normalizarFilasNiveles(estadoActual.niveles.matricula);
         estadoActual.niveles.matricula = filas;
-
         const tbody = document.getElementById('pea-tbody-niveles');
         if (!tbody) return;
-
         const grupos = [];
         filas.forEach((f, idx) => {
             const prev = grupos[grupos.length - 1];
-            if (prev && prev.nivel === f.nivel) {
-                prev.items.push({ fila: f, idx });
-            } else {
-                grupos.push({ nivel: f.nivel, items: [{ fila: f, idx }] });
-            }
+            if (prev && prev.nivel === f.nivel) prev.items.push({ fila: f, idx });
+            else grupos.push({ nivel: f.nivel, items: [{ fila: f, idx }] });
         });
-
         const html = [];
         grupos.forEach((grp) => {
             const span = grp.items.length;
             grp.items.forEach(({ fila: f, idx }, pos) => {
                 const subTotal = (parseInt(f.masculino, 10) || 0) + (parseInt(f.femenino, 10) || 0);
-                const nivelCell = pos === 0
-                    ? `<td class="nivel-col" rowspan="${span}">${esc(f.nivel)}</td>`
-                    : '';
+                const nivelCell = pos === 0 ? `<td class="nivel-col" rowspan="${span}">${esc(f.nivel)}</td>` : '';
                 html.push(`
                     <tr>
                         ${nivelCell}
@@ -20618,7 +20526,6 @@ function reproducirShort(idContenedor, idVideo) {
                 `);
             });
         });
-
         tbody.innerHTML = html.join('');
         actualizarTotalesNivelesDOM();
     };
@@ -20628,15 +20535,11 @@ function reproducirShort(idContenedor, idVideo) {
         const filas = normalizarFilasNiveles(estadoActual.niveles.matricula);
         const fila = filas[idx];
         if (!fila) return;
-
-        if (campo === 'manana' || campo === 'tarde' || campo === 'nocheFs') {
-            fila[campo] = Boolean(valor);
-        } else if (campo === 'masculino' || campo === 'femenino') {
+        if (campo === 'manana' || campo === 'tarde' || campo === 'nocheFs') fila[campo] = Boolean(valor);
+        else if (campo === 'masculino' || campo === 'femenino') {
             const num = Math.max(0, parseInt(valor, 10) || 0);
             fila[campo] = num;
-            if (inputEl && String(num) !== String(valor).trim() && String(valor).trim() !== '') {
-                inputEl.value = String(num);
-            }
+            if (inputEl && String(num) !== String(valor).trim() && String(valor).trim() !== '') inputEl.value = String(num);
         }
         estadoActual.niveles.matricula = filas;
         actualizarTotalesNivelesDOM();
@@ -20649,22 +20552,15 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     window.pea2027Tab = function (tab) {
-        asegurarPestanaYPanelMatriculaHorariosDOM();
         document.querySelectorAll('.pea2027-tab').forEach(b => b.classList.toggle('is-active', b.dataset.peaTab === tab));
         document.querySelectorAll('.pea2027-panel').forEach(p => p.classList.toggle('is-active', p.id === 'pea-panel-' + tab));
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
-        if (tab === 'actividades') {
-            window.pea2027RenderActividades();
-        } else if (tab === 'organizacion') {
-            window.pea2027RenderDocentes();
-        } else if (tab === 'niveles') {
-            window.pea2027RenderNiveles();
-        } else if (tab === 'matricula-horarios') {
-            renderizarEstadoPDFsMatriculaHorarios();
-        } else if (tab === 'anexos') {
-            renderizarEstadoPDFsAnexos();
-        }
+        if (tab === 'actividades') window.pea2027RenderActividades();
+        else if (tab === 'organizacion') window.pea2027RenderDocentes();
+        else if (tab === 'niveles') window.pea2027RenderNiveles();
+        else if (tab === 'matricula-horarios') renderizarEstadoPDFsMatriculaHorarios();
+        else if (tab === 'anexos') renderizarEstadoPDFsAnexos();
     };
 
     window.pea2027CalcBalance = function () {
@@ -20780,15 +20676,9 @@ function reproducirShort(idContenedor, idVideo) {
             const radiosHtml = [
                 ...opcionesRubro.map((op, oi) => {
                     const chk = seleccionadaActual === op ? 'checked' : '';
-                    return `<label class="pea-act-item">
-                        <input type="radio" name="${radioName}" ${chk} onchange="window.pea2027SelectRadioAct('${rubro}',${i},${oi})">
-                        <span>${esc(op)}</span>
-                    </label>`;
+                    return `<label class="pea-act-item"><input type="radio" name="${radioName}" ${chk} onchange="window.pea2027SelectRadioAct('${rubro}',${i},${oi})"><span>${esc(op)}</span></label>`;
                 }),
-                `<label class="pea-act-item">
-                    <input type="radio" name="${radioName}" ${!seleccionadaActual ? 'checked' : ''} onchange="window.pea2027SelectRadioAct('${rubro}',${i},-1)">
-                    <span><em>Ninguna (solo personalizada)</em></span>
-                </label>`
+                `<label class="pea-act-item"><input type="radio" name="${radioName}" ${!seleccionadaActual ? 'checked' : ''} onchange="window.pea2027SelectRadioAct('${rubro}',${i},-1)"><span><em>Ninguna (solo personalizada)</em></span></label>`
             ].join('');
 
             let responsableCellHtml;
@@ -20796,10 +20686,7 @@ function reproducirShort(idContenedor, idVideo) {
                 const respResumen = obtenerTextoResponsableMulti(r, catalogoResp) || 'Director/a';
                 const checksHtml = catalogoResp.map((op, ri) => {
                     const chk = (r.responsablesSel || []).includes(op) ? 'checked' : '';
-                    return `<label class="pea-act-item">
-                        <input type="checkbox" ${chk} onchange="window.pea2027ToggleRespMulti('${rubro}',${i},${ri},this.checked)">
-                        <span>${esc(op)}</span>
-                    </label>`;
+                    return `<label class="pea-act-item"><input type="checkbox" ${chk} onchange="window.pea2027ToggleRespMulti('${rubro}',${i},${ri},this.checked)"><span>${esc(op)}</span></label>`;
                 }).join('');
                 responsableCellHtml = `
                     <div class="pea-act-picker">
@@ -20817,11 +20704,7 @@ function reproducirShort(idContenedor, idVideo) {
                     </div>
                 `;
             } else {
-                responsableCellHtml = `
-                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'responsable',this.value)">
-                        ${renderSelectOptions(OPCIONES_RESPONSABLE, r.responsable)}
-                    </select>
-                `;
+                responsableCellHtml = `<select onchange="window.pea2027UpdAct('${rubro}',${i},'responsable',this.value)">${renderSelectOptions(OPCIONES_RESPONSABLE, r.responsable)}</select>`;
             }
 
             return `<tr>
@@ -20844,36 +20727,22 @@ function reproducirShort(idContenedor, idVideo) {
                 <td>${responsableCellHtml}</td>
                 <td><input type="date" value="${esc(r.inicio)}" onchange="window.pea2027UpdAct('${rubro}',${i},'inicio',this.value)"></td>
                 <td><input type="date" value="${esc(r.fin)}" min="${esc(r.inicio || '')}" onchange="window.pea2027UpdAct('${rubro}',${i},'fin',this.value)"></td>
-                <td>
-                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'recursos',this.value)">
-                        ${renderSelectOptions(OPCIONES_RECURSOS, r.recursos)}
-                    </select>
-                </td>
+                <td><select onchange="window.pea2027UpdAct('${rubro}',${i},'recursos',this.value)">${renderSelectOptions(OPCIONES_RECURSOS, r.recursos)}</select></td>
                 <td><input type="number" step="0.01" value="${r.costo || 0}" onchange="window.pea2027UpdAct('${rubro}',${i},'costo',this.value)"></td>
-                <td>
-                    <select onchange="window.pea2027UpdAct('${rubro}',${i},'fuente',this.value)">
-                        ${renderSelectOptions(OPCIONES_FUENTE_FINANCIAMIENTO, r.fuente)}
-                    </select>
-                </td>
+                <td><select onchange="window.pea2027UpdAct('${rubro}',${i},'fuente',this.value)">${renderSelectOptions(OPCIONES_FUENTE_FINANCIAMIENTO, r.fuente)}</select></td>
                 <td><button type="button" class="pea2027-btn pea2027-btn-muted" style="padding:4px 8px;" onclick="window.pea2027DelAct('${rubro}',${i})">✕</button></td>
             </tr>`;
         }).join('') || `<tr><td colspan="9" style="color:#64748b;">Sin actividades registradas en ${esc(rubro)}.</td></tr>`;
 
         const totEl = document.getElementById('pea-total-rubro');
         if (totEl) totEl.textContent = total.toFixed(2);
-
         const rangeEl = document.getElementById('pea-act-range');
         const pageInfoEl = document.getElementById('pea-act-page-info');
         const prevBtn = document.getElementById('pea-act-prev');
         const nextBtn = document.getElementById('pea-act-next');
         const sizeSel = document.getElementById('pea-act-block-size');
-
         if (sizeSel) sizeSel.value = String(tamanoBloqueAct);
-        if (rangeEl) {
-            rangeEl.textContent = totalFilas
-                ? `Mostrando ${inicioIdx + 1}–${finIdx} de ${totalFilas}`
-                : '0 actividades';
-        }
+        if (rangeEl) rangeEl.textContent = totalFilas ? `Mostrando ${inicioIdx + 1}–${finIdx} de ${totalFilas}` : '0 actividades';
         if (pageInfoEl) pageInfoEl.textContent = `Pág. ${paginaAct} / ${totalPaginas}`;
         if (prevBtn) prevBtn.disabled = paginaAct <= 1;
         if (nextBtn) nextBtn.disabled = paginaAct >= totalPaginas;
@@ -20884,18 +20753,10 @@ function reproducirShort(idContenedor, idVideo) {
         const actuales = (estadoActual.actividades[rubro] || []).map((r, idx) => normalizarFilaActividad(r, idx, rubro));
         const maxOrden = actuales.reduce((max, r) => Math.max(max, typeof r._orden === 'number' ? r._orden : -1), -1);
         const esMulti = Boolean(obtenerOpcionesResponsableMultiPorRubro(rubro));
-
         actuales.unshift({
-            _orden: maxOrden + 1,
-            actividad: '',
-            seleccionadas: [],
-            personalizada: '',
-            responsable: 'Director/a',
-            responsablesSel: esMulti ? ['Director/a'] : [],
-            responsableCustom: '',
-            inicio: '', fin: '',
-            recursos: 'Humanos',
-            costo: 0, fuente: 'GOES'
+            _orden: maxOrden + 1, actividad: '', seleccionadas: [], personalizada: '',
+            responsable: 'Director/a', responsablesSel: esMulti ? ['Director/a'] : [], responsableCustom: '',
+            inicio: '', fin: '', recursos: 'Humanos', costo: 0, fuente: 'GOES'
         });
         estadoActual.actividades[rubro] = actuales;
         paginaAct = 1;
@@ -20905,13 +20766,12 @@ function reproducirShort(idContenedor, idVideo) {
     window.pea2027UpdAct = function (rubro, idx, campo, val) {
         const fila = estadoActual.actividades[rubro]?.[idx];
         if (!fila) return;
-
         if (campo === 'inicio') {
             const nuevaInicio = String(val || '').trim();
             fila.inicio = nuevaInicio;
             if (esFechaISO(nuevaInicio) && esFechaISO(fila.fin) && nuevaInicio > fila.fin) {
                 fila.fin = nuevaInicio;
-                setStatus(`Fecha de fin ajustada automáticamente a ${formatearFechaCorta(nuevaInicio)} para mantener coherencia con el inicio.`);
+                setStatus(`Fecha de fin ajustada automáticamente a ${formatearFechaCorta(nuevaInicio)}.`);
             }
         } else if (campo === 'fin') {
             const nuevaFin = String(val || '').trim();
@@ -20923,17 +20783,11 @@ function reproducirShort(idContenedor, idVideo) {
                 return;
             }
             fila.fin = nuevaFin;
-        } else if (campo === 'costo') {
-            fila[campo] = parseFloat(val) || 0;
-        } else if (campo === 'responsable') {
-            fila[campo] = normalizarResponsable(val);
-        } else if (campo === 'recursos') {
-            fila[campo] = normalizarRecursos(val);
-        } else if (campo === 'fuente') {
-            fila[campo] = normalizarFuente(val);
-        } else {
-            fila[campo] = val;
-        }
+        } else if (campo === 'costo') fila[campo] = parseFloat(val) || 0;
+        else if (campo === 'responsable') fila[campo] = normalizarResponsable(val);
+        else if (campo === 'recursos') fila[campo] = normalizarRecursos(val);
+        else if (campo === 'fuente') fila[campo] = normalizarFuente(val);
+        else fila[campo] = val;
         window.pea2027RenderActividades();
     };
 
@@ -20962,8 +20816,7 @@ function reproducirShort(idContenedor, idVideo) {
         });
 
         estadoActual.identificacion = {
-            anio,
-            codigo: v('pea-codigo'), institucion: v('pea-institucion'), modalidad: v('pea-modalidad'),
+            anio, codigo: v('pea-codigo'), institucion: v('pea-institucion'), modalidad: v('pea-modalidad'),
             fechaAprobacion: v('pea-fecha-aprobacion'), distrito: DISTRITO_FIJO, municipio: v('pea-municipio'),
             direccion: v('pea-direccion'), paginas: v('pea-paginas'), director: v('pea-director'),
             telefono: v('pea-telefono'), monitor: v('pea-monitor'), firmas
@@ -20979,53 +20832,30 @@ function reproducirShort(idContenedor, idVideo) {
             ingresos: parseFloat(v('pea-ingresos')) || 0,
             egresos: parseFloat(v('pea-egresos')) || 0,
             planesCompra: v('pea-planes-compra'), plantaResumen: v('pea-planta-resumen'),
-            pdfs: {
-                ingresos: pdfsPrevios.ingresos || null,
-                compras: pdfsPrevios.compras || null,
-                egresos: pdfsPrevios.egresos || null
-            }
+            pdfs: { ingresos: pdfsPrevios.ingresos || null, compras: pdfsPrevios.compras || null, egresos: pdfsPrevios.egresos || null }
         };
-        const mhPrev = estadoActual.matriculaHorarios?.pdfs || { siges: null, horarios: {} };
+        const mhPrev = estadoActual.matriculaHorarios || { gradoSeleccionado: HORARIOS_GRADOS_CATALOGO[0].key, pdfs: { siges: null, horarios: {} } };
         estadoActual.matriculaHorarios = {
             gradoSeleccionado: obtenerGradoHorarioSeleccionado(),
-            pdfs: {
-                siges: mhPrev.siges || null,
-                horarios: Object.assign({}, mhPrev.horarios || {})
-            }
+            pdfs: { siges: mhPrev.pdfs?.siges || null, horarios: Object.assign({}, mhPrev.pdfs?.horarios || {}) }
         };
-        const anexosPdfsPrev = estadoActual.anexos?.pdfs || {};
+        const anxPrev = estadoActual.anexos || { pdfs: {}, fisicos: {} };
         estadoActual.anexos = {
-            pdfs: Object.assign({}, anexosPdfsPrev)
+            pdfs: Object.assign({}, anxPrev.pdfs || {}),
+            fisicos: Object.assign({}, anxPrev.fisicos || {})
         };
-        const docentesPrevios = Array.isArray(estadoActual.organizacion?.docentes)
-            ? estadoActual.organizacion.docentes.map(normalizarDocente)
-            : [];
+        const docentesPrevios = Array.isArray(estadoActual.organizacion?.docentes) ? estadoActual.organizacion.docentes.map(normalizarDocente) : [];
         estadoActual.organizacion = { docentes: docentesPrevios };
-        estadoActual.niveles = {
-            matricula: normalizarFilasNiveles(estadoActual.niveles?.matricula)
-        };
+        estadoActual.niveles = { matricula: normalizarFilasNiveles(estadoActual.niveles?.matricula) };
         if (!estadoActual.id) estadoActual.id = `PEA_${anio}_` + (estadoActual.identificacion.codigo || 'CE') + '_' + Date.now();
         return estadoActual;
     }
 
     function pintarDOM(data) {
-        asegurarPestanaYPanelMatriculaHorariosDOM();
         const base = crearEstadoVacio();
         estadoActual = Object.assign(base, data || {});
         estadoActual.actividades = Object.assign(crearActividadesVacias(), (data && data.actividades) || {});
-        estadoActual.niveles = {
-            matricula: normalizarFilasNiveles(data && data.niveles && data.niveles.matricula)
-        };
-        const mh = (data && data.matriculaHorarios) || {};
-        estadoActual.matriculaHorarios = {
-            gradoSeleccionado: HORARIOS_GRADOS_CATALOGO.some(g => g.key === mh.gradoSeleccionado)
-                ? mh.gradoSeleccionado
-                : HORARIOS_GRADOS_CATALOGO[0].key,
-            pdfs: {
-                siges: mh.pdfs?.siges || null,
-                horarios: Object.assign({}, mh.pdfs?.horarios || {})
-            }
-        };
+        estadoActual.niveles = { matricula: normalizarFilasNiveles(data && data.niveles && data.niveles.matricula) };
         paginaAct = 1;
         const id = estadoActual.identificacion;
         const anioCalculado = extraerAnioPEAdeFecha(id.fechaAprobacion);
@@ -21043,7 +20873,6 @@ function reproducirShort(idContenedor, idVideo) {
         setV('pea-obj-general', (m.objGeneral && m.objGeneral.trim()) ? m.objGeneral : OBJ_GENERAL_DEFECTO);
         setV('pea-obj-especificos', (m.objEspecificos && m.objEspecificos.trim()) ? m.objEspecificos : OBJ_ESPECIFICOS_DEFECTO);
         setV('pea-metas', normalizarMetas(m.metas, anioActual));
-
         window.pea2027SyncAnio(anioEditadoManualmente);
 
         const firmas = id.firmas || {};
@@ -21058,11 +20887,19 @@ function reproducirShort(idContenedor, idVideo) {
         setV('pea-planta-resumen', estadoActual.presupuesto.plantaResumen || '');
         window.pea2027CalcBalance();
         renderizarEstadoPDFsPresupuesto();
+
+        const mh = estadoActual.matriculaHorarios || {};
+        estadoActual.matriculaHorarios = {
+            gradoSeleccionado: HORARIOS_GRADOS_CATALOGO.some(g => g.key === mh.gradoSeleccionado) ? mh.gradoSeleccionado : HORARIOS_GRADOS_CATALOGO[0].key,
+            pdfs: { siges: mh.pdfs?.siges || null, horarios: Object.assign({}, mh.pdfs?.horarios || {}) }
+        };
         renderizarEstadoPDFsMatriculaHorarios();
 
-        const a = Object.assign({ pdfs: {} }, estadoActual.anexos || {});
-        a.pdfs = Object.assign({}, a.pdfs || {});
-        estadoActual.anexos = a;
+        const anx = estadoActual.anexos || {};
+        estadoActual.anexos = {
+            pdfs: Object.assign({}, anx.pdfs || {}),
+            fisicos: Object.assign({}, anx.fisicos || {})
+        };
         renderizarEstadoPDFsAnexos();
 
         window.pea2027RenderActividades();
@@ -21120,10 +20957,7 @@ function reproducirShort(idContenedor, idVideo) {
         Object.keys(doc.actividades || {}).forEach((rubro) => {
             const arrAsc = obtenerActividadesAscendentes(doc.actividades, rubro);
             arrAsc.forEach((norm, i) => {
-                rows.push([
-                    doc.identificacion.anio, doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1,
-                    obtenerTextoActividad(norm), norm.responsable, norm.inicio, norm.fin, norm.recursos, norm.costo || 0, norm.fuente
-                ]);
+                rows.push([doc.identificacion.anio, doc.identificacion.codigo, doc.identificacion.institucion, DISTRITO_FIJO, rubro, i + 1, obtenerTextoActividad(norm), norm.responsable, norm.inicio, norm.fin, norm.recursos, norm.costo || 0, norm.fuente]);
             });
         });
         const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -21133,57 +20967,38 @@ function reproducirShort(idContenedor, idVideo) {
 
     function renderIntroduccionHTML(texto, anio) {
         const raw = normalizarIntroduccion(texto, anio);
-        const parrafos = raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-        return parrafos.map((p) => {
-            let safe = esc(p)
-                .replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`)
-                .replace(/“+/g, '“')
-                .replace(/”+/g, '”');
-            safe = safe.replace(
-                /(“Mi nueva escuela”)/g,
-                '<em style="font-style:italic;">$1</em>'
-            );
+        return raw.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map((p) => {
+            let safe = esc(p).replace(/PEA-\d{4}/g, `PEA-${esc(anio)}`).replace(/“+/g, '“').replace(/”+/g, '”');
+            safe = safe.replace(/(“Mi nueva escuela”)/g, '<em style="font-style:italic;">$1</em>');
             return `<p class="intro-p">${safe}</p>`;
         }).join('');
     }
 
     function renderObjetivosEspecificosHTML(texto) {
         const raw = (texto && texto.trim()) ? texto : OBJ_ESPECIFICOS_DEFECTO;
-        const lineas = raw
-            .split(/\r?\n/)
-            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
-            .filter(Boolean);
+        const lineas = raw.split(/\r?\n/).map(l => l.replace(/^\s*[•\-*]\s*/, '').trim()).filter(Boolean);
         return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
 
     function renderMetasHTML(texto, anio) {
         const raw = normalizarMetas(texto, anio);
-        const lineas = raw
-            .split(/\r?\n/)
-            .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
-            .filter(Boolean);
+        const lineas = raw.split(/\r?\n/).map(l => l.replace(/^\s*[•\-*]\s*/, '').trim()).filter(Boolean);
         return `<ul class="apa-list">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
 
-    const COLGROUP_ACTIVIDADES = `<colgroup>
-        <col style="width:38px;"><col><col style="width:116px;"><col style="width:76px;"><col style="width:76px;"><col style="width:114px;"><col style="width:68px;"><col style="width:104px;">
-    </colgroup>`;
+    const COLGROUP_ACTIVIDADES = `<colgroup><col style="width:38px;"><col><col style="width:116px;"><col style="width:76px;"><col style="width:76px;"><col style="width:114px;"><col style="width:68px;"><col style="width:104px;"></colgroup>`;
 
     function renderTablaActividadesHTML(filas, opts, rubro) {
         const cfg = Object.assign({ startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, opts || {});
-        if (!filas || !filas.length) {
-            return `<p class="muted">Sin actividades registradas en este rubro.</p>`;
-        }
+        if (!filas || !filas.length) return `<p class="muted">Sin actividades registradas en este rubro.</p>`;
         let total = 0;
         const rows = filas.map((r, i) => {
             const norm = normalizarFilaActividad(r, i, rubro);
             const costo = parseFloat(norm.costo || 0) || 0;
             total += costo;
-            const actTexto = obtenerTextoActividad(norm) || '—';
-            const numero = cfg.startIndex + i;
             return `<tr>
-                <td class="center-cell">${numero}</td>
-                <td class="act-cell">${esc(actTexto)}</td>
+                <td class="center-cell">${cfg.startIndex + i}</td>
+                <td class="act-cell">${esc(obtenerTextoActividad(norm) || '—')}</td>
                 <td class="center-cell">${esc(norm.responsable || '—')}</td>
                 <td class="center-cell">${esc(norm.inicio || '—')}</td>
                 <td class="center-cell">${esc(norm.fin || '—')}</td>
@@ -21192,60 +21007,30 @@ function reproducirShort(idContenedor, idVideo) {
                 <td class="center-cell">${esc(norm.fuente || '—')}</td>
             </tr>`;
         }).join('');
-
         const totalRow = cfg.mostrarTotalFinal
-            ? `<table class="tbl tbl-landscape tbl-total-final">
-                ${COLGROUP_ACTIVIDADES}
-                <tbody>
-                    <tr>
-                        <td colspan="6" style="text-align:right;font-weight:700;">${esc(cfg.etiquetaTotal)}</td>
-                        <td class="center-cell" style="font-weight:700;">$${total.toFixed(2)}</td>
-                        <td class="center-cell"></td>
-                    </tr>
-                </tbody>
-            </table>`
+            ? `<table class="tbl tbl-landscape tbl-total-final">${COLGROUP_ACTIVIDADES}<tbody><tr><td colspan="6" style="text-align:right;font-weight:700;">${esc(cfg.etiquetaTotal)}</td><td class="center-cell" style="font-weight:700;">$${total.toFixed(2)}</td><td class="center-cell"></td></tr></tbody></table>`
             : '';
-
-        return `<table class="tbl tbl-landscape">
-            ${COLGROUP_ACTIVIDADES}
-            <thead>
-                <tr>
-                    <th class="center-cell">No.</th>
-                    <th class="center-cell">Actividad</th>
-                    <th class="center-cell">Responsable</th>
-                    <th class="center-cell">Inicio</th>
-                    <th class="center-cell">Fin</th>
-                    <th class="center-cell">Recursos</th>
-                    <th class="center-cell">Costo Estimado</th>
-                    <th class="center-cell">Fuente de Financiamiento</th>
-                </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-        </table>${totalRow}`;
+        return `<table class="tbl tbl-landscape">${COLGROUP_ACTIVIDADES}<thead><tr><th class="center-cell">No.</th><th class="center-cell">Actividad</th><th class="center-cell">Responsable</th><th class="center-cell">Inicio</th><th class="center-cell">Fin</th><th class="center-cell">Recursos</th><th class="center-cell">Costo Estimado</th><th class="center-cell">Fuente de Financiamiento</th></tr></thead><tbody>${rows}</tbody></table>${totalRow}`;
     }
 
     function renderNivelesMatriculaImpresionHTML(doc, anio) {
         const filas = normalizarFilasNiveles(doc?.niveles?.matricula);
         const id = doc?.identificacion || {};
         const chk = (vBool) => vBool ? '✓' : '';
-
         const grupos = [];
         filas.forEach((f) => {
             const prev = grupos[grupos.length - 1];
             if (prev && prev.nivel === f.nivel) prev.items.push(f);
             else grupos.push({ nivel: f.nivel, items: [f] });
         });
-
-        let totalM = 0;
-        let totalF = 0;
+        let totalM = 0, totalF = 0;
         const rowsHtml = [];
         grupos.forEach((grp) => {
             const span = grp.items.length;
             grp.items.forEach((f, pos) => {
                 const m = Math.max(0, parseInt(f.masculino, 10) || 0);
                 const fem = Math.max(0, parseInt(f.femenino, 10) || 0);
-                totalM += m;
-                totalF += fem;
+                totalM += m; totalF += fem;
                 const nivelCell = pos === 0 ? `<td class="center-cell" rowspan="${span}" style="font-weight:700;">${esc(f.nivel)}</td>` : '';
                 rowsHtml.push(`
                     <tr style="page-break-inside:avoid;break-inside:avoid;">
@@ -21261,32 +21046,30 @@ function reproducirShort(idContenedor, idVideo) {
                 `);
             });
         });
-
         return `
-            <div style="page-break-inside:avoid;break-inside:avoid;">
-                <h2 class="sec-h2">Niveles y población estudiantil que serán atendidos por turno</h2>
-                <table style="width:100%;border-collapse:collapse;font-size:9.8pt;margin-bottom:8px;">
+            <div style="margin-bottom:14pt;page-break-inside:avoid;break-inside:avoid;">
+                <table style="width:100%;border-collapse:collapse;font-size:9.3pt;margin-bottom:6px;">
                     <tr>
-                        <td style="border:none;padding:2px 8px 2px 0;"><strong>Nombre de la institución:</strong> ${esc(id.institucion || '________________')}</td>
-                        <td style="border:none;padding:2px 8px;"><strong>Código:</strong> ${esc(id.codigo || '________')}</td>
-                        <td style="border:none;padding:2px 0 2px 8px;text-align:right;"><strong>Año lectivo:</strong> ${esc(anio)}</td>
+                        <td style="border:none;padding:2px 6px 2px 0;"><strong>Nombre de la institución:</strong> ${esc(id.institucion || '________________')}</td>
+                        <td style="border:none;padding:2px 6px;"><strong>Código:</strong> ${esc(id.codigo || '________')}</td>
+                        <td style="border:none;padding:2px 0 2px 6px;text-align:right;"><strong>Año lectivo:</strong> ${esc(anio)}</td>
                     </tr>
                 </table>
-                <table class="tbl tbl-landscape" style="table-layout:fixed;margin-bottom:10px;font-size:9pt;">
+                <table class="tbl" style="table-layout:fixed;margin-bottom:8px;">
                     <thead>
                         <tr>
-                            <th rowspan="2" class="center-cell" style="width:22%;">Nivel</th>
-                            <th rowspan="2" class="center-cell" style="width:18%;">Grado</th>
+                            <th rowspan="2" class="center-cell" style="width:18%;">Nivel</th>
+                            <th rowspan="2" class="center-cell" style="width:16%;">Grado</th>
                             <th colspan="3" class="center-cell">Turno de atención</th>
                             <th colspan="2" class="center-cell">Matrícula</th>
                             <th rowspan="2" class="center-cell" style="width:10%;">Total</th>
                         </tr>
                         <tr>
-                            <th class="center-cell" style="width:8%;">Mañana</th>
-                            <th class="center-cell" style="width:8%;">Tarde</th>
-                            <th class="center-cell" style="width:10%;">Noche/FS</th>
-                            <th class="center-cell" style="width:12%;">Masculino</th>
-                            <th class="center-cell" style="width:12%;">Femenino</th>
+                            <th class="center-cell" style="width:9%;">Mañana</th>
+                            <th class="center-cell" style="width:9%;">Tarde</th>
+                            <th class="center-cell" style="width:11%;">Noche/FS</th>
+                            <th class="center-cell" style="width:9%;">Masculino</th>
+                            <th class="center-cell" style="width:9%;">Femenino</th>
                         </tr>
                     </thead>
                     <tbody>${rowsHtml.join('')}</tbody>
@@ -21299,15 +21082,15 @@ function reproducirShort(idContenedor, idVideo) {
                         </tr>
                     </tfoot>
                 </table>
-                <table style="width:100%;border-collapse:collapse;margin-top:20px;page-break-inside:avoid;break-inside:avoid;">
+                <table style="width:100%;border-collapse:collapse;margin-top:14px;page-break-inside:avoid;break-inside:avoid;">
                     <tr>
-                        <td style="width:22%;border:none;vertical-align:bottom;font-size:9.2pt;font-weight:700;">FS: Fin de semana</td>
+                        <td style="width:20%;border:none;vertical-align:bottom;font-size:9pt;font-weight:700;">FS: Fin de semana</td>
                         <td style="width:52%;border:none;vertical-align:bottom;text-align:center;">
-                            <div style="border-bottom:1px solid #111827;width:290px;margin:0 auto 4px;text-align:left;font-size:9.5pt;">F.</div>
-                            <div style="font-style:italic;font-weight:700;font-size:10pt;">${esc(id.director || '')}</div>
-                            <div style="font-size:8.8pt;color:#374151;">Nombre director /a</div>
+                            <div style="border-bottom:1px solid #111827;width:260px;margin:0 auto 3px;text-align:left;font-size:9pt;">F.</div>
+                            <div style="font-style:italic;font-weight:700;font-size:9.5pt;">${esc(id.director || '')}</div>
+                            <div style="font-size:8.6pt;color:#374151;">Nombre director /a</div>
                         </td>
-                        <td style="width:26%;border:none;vertical-align:bottom;text-align:center;font-size:9.5pt;font-weight:700;padding-bottom:16px;">Sello</td>
+                        <td style="width:28%;border:none;vertical-align:bottom;text-align:center;font-size:9.2pt;font-weight:700;padding-bottom:14px;">Sello</td>
                     </tr>
                 </table>
             </div>
@@ -21316,171 +21099,69 @@ function reproducirShort(idContenedor, idVideo) {
 
     function renderNivelesProgramasEstudioHTML(anio) {
         const y = esc(anio || calcularAnioSiguientePorDefecto());
-        const renderTablaCarga = (headers, filas, opts) => {
-            const cfg = Object.assign({ compact: false }, opts || {});
-            const padTh = cfg.compact ? '3px 5pt' : '3.5pt 6pt';
-            const padTd = cfg.compact ? '2.4pt 5pt' : '2.8pt 6pt';
-            const fontSize = cfg.compact ? '8.4pt' : '8.9pt';
-            return `
-            <table class="tbl" style="table-layout:fixed;margin:4pt 0 8pt;page-break-inside:avoid;break-inside:avoid;font-size:${fontSize};line-height:1.22;">
-                <thead>
-                    <tr>
-                        ${headers.map((h, i) => `
-                            <th style="padding:${padTh};text-align:${i === 0 ? 'left' : 'center'};">${esc(h)}</th>
-                        `).join('')}
-                    </tr>
-                </thead>
-                <tbody>
-                    ${filas.map((fila) => {
-                        const esTotal = fila[0] === 'Total' || /^Sub total /i.test(fila[0]) || /^Total de horas /i.test(fila[0]);
-                        return `
-                            <tr class="${esTotal ? 'tbl-total-final' : ''}" style="${esTotal ? 'font-weight:700;' : ''}">
-                                ${fila.map((celda, i) => `
-                                    <td style="padding:${padTd};text-align:${i === 0 ? 'left' : 'center'};">${esc(celda)}</td>
-                                `).join('')}
-                            </tr>
-                        `;
-                    }).join('')}
-                </tbody>
+        const renderTablaCarga = (headers, filas) => `
+            <table class="tbl" style="table-layout:fixed;margin:4pt 0 8pt;page-break-inside:avoid;break-inside:avoid;font-size:8.4pt;line-height:1.22;">
+                <thead><tr>${headers.map((h, i) => `<th style="padding:3px 5pt;text-align:${i === 0 ? 'left' : 'center'};">${esc(h)}</th>`).join('')}</tr></thead>
+                <tbody>${filas.map((fila) => {
+                    const esTotal = fila[0] === 'Total' || /^Sub total /i.test(fila[0]) || /^Total de horas /i.test(fila[0]);
+                    return `<tr class="${esTotal ? 'tbl-total-final' : ''}" style="${esTotal ? 'font-weight:700;' : ''}">${fila.map((celda, i) => `<td style="padding:2.4pt 5pt;text-align:${i === 0 ? 'left' : 'center'};">${esc(celda)}</td>`).join('')}</tr>`;
+                }).join('')}</tbody>
             </table>
         `;
-        };
-
-        const primerCiclo = renderTablaCarga(
-            ['Asignaturas', '2° Grado', '3er Grado'],
-            [
-                ['Comunicación', '7', '6'],
-                ['Números y Formas', '6', '6'],
-                ['Ciencia y Tecnología', '4', '4'],
-                ['Ciudadanía y valores', '3', '4'],
-                ['Artes', '2', '2'],
-                ['Desarrollo corporal', '3', '3'],
-                ['Total', '25', '25']
-            ],
-            { compact: true }
-        );
-
-        const segundoCiclo = renderTablaCarga(
-            ['Asignaturas', '4° Grado', '5° Grado', '6° Grado'],
-            [
-                ['Comunicación y literatura', '5', '5', '5'],
-                ['Aritmética y finanzas', '5', '5', '5'],
-                ['Ciencia y Tecnología', '5', '5', '5'],
-                ['Ciudadanía y valores', '4', '4', '4'],
-                ['Artes', '3', '3', '3'],
-                ['Desarrollo corporal', '3', '3', '3'],
-                ['Total', '25', '25', '25']
-            ],
-            { compact: true }
-        );
-
-        const tercerCiclo = renderTablaCarga(
-            ['Asignaturas', '7° Grado', '8° Grado', '9° Grado'],
-            [
-                ['Lenguaje y literatura', '5', '5', '5'],
-                ['Inglés', '3', '3', '3'],
-                ['Matemática y Datos', '5', '5', '5'],
-                ['Ciencia y Tecnología', '5', '5', '5'],
-                ['Ciudadanía y valores', '5', '5', '5'],
-                ['Educación física y deportes', '2', '2', '2'],
-                ['Total', '25', '25', '25']
-            ],
-            { compact: true }
-        );
-
-        const mediaGeneral = renderTablaCarga(
-            ['Asignaturas', '1er año', '2do año'],
-            [
-                ['Lenguaje y literatura', '5', '5'],
-                ['Matemática', '6', '6'],
-                ['Ciencia salud y Medio ambiente', '6', '6'],
-                ['Estudios sociales y cívica (Incluye Moral y cívica, con una hora clase a la semana)', '5', '5'],
-                ['Idioma extranjero', '3', '3'],
-                ['Orientación para la vida', '3', '3'],
-                ['Curso de habilidad laboral', '6', '6'],
-                ['Seminario', '3', '3'],
-                ['Total', '40', '40']
-            ],
-            { compact: true }
-        );
-
-        const mediaTecnico12 = renderTablaCarga(
-            ['Asignaturas', '1er año', '2do año'],
-            [
-                ['Lenguaje y literatura', '5', '5'],
-                ['Matemática', '6', '6'],
-                ['Ciencias naturales', '6', '6'],
-                ['Estudios sociales y cívica', '5', '5'],
-                ['Idioma extranjero', '5', '5'],
-                ['Informática educativa', '2', '2'],
-                ['Sub total hora clase por semana', '29', '29'],
-                ['Competencias específicas del área técnica', '18', '18'],
-                ['Total de horas clase por semana', '47', '47']
-            ],
-            { compact: true }
-        );
-
-        const mediaTecnico3 = renderTablaCarga(
-            ['Asignaturas', 'HC/Sem'],
-            [
-                ['Competencias específicas del área técnica', '30'],
-                ['Total de horas clase por semana', '30']
-            ],
-            { compact: true }
-        );
+        const primerCiclo = renderTablaCarga(['Asignaturas', '2° Grado', '3er Grado'], [['Comunicación', '7', '6'], ['Números y Formas', '6', '6'], ['Ciencia y Tecnología', '4', '4'], ['Ciudadanía y valores', '3', '4'], ['Artes', '2', '2'], ['Desarrollo corporal', '3', '3'], ['Total', '25', '25']]);
+        const segundoCiclo = renderTablaCarga(['Asignaturas', '4° Grado', '5° Grado', '6° Grado'], [['Comunicación y literatura', '5', '5', '5'], ['Aritmética y finanzas', '5', '5', '5'], ['Ciencia y Tecnología', '5', '5', '5'], ['Ciudadanía y valores', '4', '4', '4'], ['Artes', '3', '3', '3'], ['Desarrollo corporal', '3', '3', '3'], ['Total', '25', '25', '25']]);
+        const tercerCiclo = renderTablaCarga(['Asignaturas', '7° Grado', '8° Grado', '9° Grado'], [['Lenguaje y literatura', '5', '5', '5'], ['Inglés', '3', '3', '3'], ['Matemática y Datos', '5', '5', '5'], ['Ciencia y Tecnología', '5', '5', '5'], ['Ciudadanía y valores', '5', '5', '5'], ['Educación física y deportes', '2', '2', '2'], ['Total', '25', '25', '25']]);
+        const mediaGeneral = renderTablaCarga(['Asignaturas', '1er año', '2do año'], [['Lenguaje y literatura', '5', '5'], ['Matemática', '6', '6'], ['Ciencia salud y Medio ambiente', '6', '6'], ['Estudios sociales y cívica', '5', '5'], ['Idioma extranjero', '3', '3'], ['Orientación para la vida', '3', '3'], ['Curso de habilidad laboral', '6', '6'], ['Seminario', '3', '3'], ['Total', '40', '40']]);
+        const mediaTecnico12 = renderTablaCarga(['Asignaturas', '1er año', '2do año'], [['Lenguaje y literatura', '5', '5'], ['Matemática', '6', '6'], ['Ciencias naturales', '6', '6'], ['Estudios sociales y cívica', '5', '5'], ['Idioma extranjero', '5', '5'], ['Informática educativa', '2', '2'], ['Sub total hora clase por semana', '29', '29'], ['Competencias específicas del área técnica', '18', '18'], ['Total de horas clase por semana', '47', '47']]);
+        const mediaTecnico3 = renderTablaCarga(['Asignaturas', 'HC/Sem'], [['Competencias específicas del área técnica', '30'], ['Total de horas clase por semana', '30']]);
 
         return `
             <div style="page-break-inside:avoid;break-inside:avoid;">
                 <h2 class="apa-h1" style="margin-bottom:7pt;padding-bottom:3.5pt;">Niveles y programas de estudio</h2>
                 <ol type="a" class="apa-list" style="padding-left:0.32in;text-align:left;font-size:10pt;line-height:1.28;margin:0;">
-                    <li style="margin-bottom:8pt;">
-                        <strong>Docente de Apoyo a la Inclusión (DAI)</strong>
-                        <ul class="apa-list" style="margin:3pt 0 5pt;padding-left:0.28in;text-align:left;font-size:9.3pt;line-height:1.26;">
-                            <li style="margin-bottom:2.5pt;">Soporte valioso para la elaboración de la caracterización de los estudiantes en el centro educativo.</li>
-                            <li style="margin-bottom:2.5pt;">Las funciones del docente responden a una decisión colegiada entre la DDE y la institución, a fin de garantizar el desarrollo con calidad de las funciones propias. (Si existe en la Institución debe presentar plan de trabajo)</li>
-                        </ul>
-                    </li>
-                    <li style="margin-bottom:0;">
-                        <strong>Carga académica ${y}</strong>
+                    <li style="margin-bottom:8pt;"><strong>Docente de Apoyo a la Inclusión (DAI)</strong></li>
+                    <li style="margin-bottom:0;"><strong>Carga académica ${y}</strong>
                         <ul class="apa-list" style="margin:4pt 0 0;padding-left:0.28in;text-align:left;list-style:disc;font-size:9.3pt;line-height:1.24;">
-                            <li style="margin-bottom:10pt;page-break-inside:avoid;break-inside:avoid;">
-                                <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Primer Ciclo</strong> — Horas semanales por grado</p>
-                                ${primerCiclo}
-                            </li>
-                            <li style="margin-bottom:10pt;page-break-inside:avoid;break-inside:avoid;">
-                                <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Segundo Ciclo</strong> — Horas semanales por grado</p>
-                                ${segundoCiclo}
-                            </li>
-                            <li style="margin-bottom:0;page-break-inside:avoid;break-inside:avoid;">
-                                <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Tercer Ciclo</strong> — Horas semanales por grado</p>
-                                ${tercerCiclo}
-                            </li>
+                            <li><p class="apa-p" style="text-indent:0;margin:0 0 3pt;"><strong>Primer Ciclo</strong></p>${primerCiclo}</li>
+                            <li><p class="apa-p" style="text-indent:0;margin:0 0 3pt;"><strong>Segundo Ciclo</strong></p>${segundoCiclo}</li>
+                            <li><p class="apa-p" style="text-indent:0;margin:0 0 3pt;"><strong>Tercer Ciclo</strong></p>${tercerCiclo}</li>
                         </ul>
                     </li>
                 </ol>
             </div>
-
             <div style="page-break-before:always;break-before:page;page-break-inside:avoid;break-inside:avoid;">
                 <ul class="apa-list" style="margin:0;padding-left:0.28in;text-align:left;list-style:disc;font-size:9.3pt;line-height:1.24;">
-                    <li style="margin-bottom:13pt;page-break-inside:avoid;break-inside:avoid;">
-                        <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año general</p>
-                        ${mediaGeneral}
-                    </li>
-                    <li style="margin-bottom:13pt;page-break-inside:avoid;break-inside:avoid;">
-                        <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Educación media</strong> — Horas semanales por grado · Primero y segundo año de Bachillerato Técnico</p>
-                        ${mediaTecnico12}
-                    </li>
-                    <li style="margin-bottom:0;page-break-inside:avoid;break-inside:avoid;">
-                        <p class="apa-p" style="text-indent:0;margin:0 0 3pt;font-size:9.3pt;line-height:1.25;"><strong>Educación media</strong> — Horas semanales por grado · Tercer año de Bachillerato Técnico</p>
-                        ${mediaTecnico3}
-                    </li>
+                    <li><p class="apa-p" style="text-indent:0;margin:0 0 3pt;"><strong>Educación media — General</strong></p>${mediaGeneral}</li>
+                    <li><p class="apa-p" style="text-indent:0;margin:0 0 3pt;"><strong>Educación media — Bachillerato Técnico</strong></p>${mediaTecnico12}</li>
+                    <li><p class="apa-p" style="text-indent:0;margin:0 0 3pt;"><strong>Educación media — 3er año Técnico</strong></p>${mediaTecnico3}</li>
                 </ul>
             </div>
         `;
     }
 
-    function construirItemsTOC(doc, paginasMap) {
-        const anexosPdfs = doc.anexos?.pdfs || {};
+    function obtenerAnexosActivos(doc) {
+        const pdfs = doc?.anexos?.pdfs || {};
+        const fisicos = doc?.anexos?.fisicos || {};
+        return ANEXOS_DOCS_CATALOGO
+            .map((cfg) => ({
+                key: cfg.key,
+                id: `sec-anexo-${cfg.key}`,
+                titulo: cfg.label,
+                meta: pdfs[cfg.key] || null,
+                fisico: Boolean(fisicos[cfg.key])
+            }))
+            .filter(item => Boolean(item.meta) || item.fisico);
+    }
+
+    function obtenerHorariosActivos(doc) {
+        const horarios = doc?.matriculaHorarios?.pdfs?.horarios || {};
+        return HORARIOS_GRADOS_CATALOGO
+            .map((cfg) => ({ key: cfg.key, titulo: `Horario de Clase — ${cfg.label}`, meta: horarios[cfg.key] || null }))
+            .filter(item => Boolean(item.meta));
+    }
+
+    function construirItemsTOC(doc) {
+        const anexosActivos = obtenerAnexosActivos(doc);
         const items = [
             { id: 'sec-intro', titulo: 'Introducción', nivel: 0 },
             { id: 'sec-objetivos', titulo: 'Objetivos', nivel: 0 },
@@ -21493,17 +21174,14 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-anexo-ingresos', titulo: 'Presupuesto – Ingresos', nivel: 0 },
             { id: 'sec-anexo-egresos', titulo: 'Presupuesto - Egresos', nivel: 0 },
             { id: 'sec-anexo-compras', titulo: 'Plan de Compras', nivel: 0 },
-            { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Pagos de Salarios | por persona)', nivel: 0 },
-            { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
+            { id: 'sec-plan-inversion', titulo: 'Plan de inversión (Salarios)', nivel: 0 },
+            { id: 'sec-organizacion', titulo: 'Organización y Planta Docente', nivel: 0 },
             { id: 'sec-niveles-programas', titulo: 'Niveles y Programas de Estudio', nivel: 0 },
-            { id: 'sec-niveles-matricula', titulo: 'Niveles y población estudiantil que serán atendidos por turno', nivel: 0 },
-            { id: 'sec-matricula-horarios', titulo: 'Matricula y Horarios de Clase', nivel: 0 },
-            { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 }
+            { id: 'sec-niveles-matricula', titulo: 'Niveles y población estudiantil', nivel: 0 },
+            { id: 'sec-matricula-horarios', titulo: 'Matricula y Horarios de Clase', nivel: 0 }
         ];
-        ANEXOS_DOCS_CATALOGO.forEach((d) => {
-            if (anexosPdfs[d.key]) {
-                items.push({ id: `sec-anexo-pdf-${d.key}`, titulo: d.label, nivel: 1 });
-            }
+        anexosActivos.forEach((anx) => {
+            items.push({ id: anx.id, titulo: anx.titulo, nivel: 0 });
         });
         return items;
     }
@@ -21512,19 +21190,16 @@ function reproducirShort(idContenedor, idVideo) {
         const lenInst = (id.institucion || '').length;
         const lenDir = (id.direccion || '').length;
         const lineasExtraMeta = (lenInst > 42 ? 1 : 0) + (lenDir > 48 ? 1 : 0);
-
         const basePadRow = cantidadFirmas <= 3 ? 16 : cantidadFirmas <= 5 ? 11 : cantidadFirmas <= 7 ? 8 : 6;
-        const deltaPorFila = cantidadFirmas > 0 && typeof ajustePxExtra === 'number'
-            ? Math.max(-4, Math.min(12, Math.round(ajustePxExtra / (cantidadFirmas * 2))))
-            : 0;
-
+        const deltaPorFila = cantidadFirmas > 0 && typeof ajustePxExtra === 'number' ? Math.max(-4, Math.min(12, Math.round(ajustePxExtra / (cantidadFirmas * 2)))) : 0;
         const padRow = Math.max(3, basePadRow - lineasExtraMeta * 2 + deltaPorFila);
-        const padFirmaTop = padRow + 4;
-        const sigMarginTop = Math.max(12, 22 - lineasExtraMeta * 4);
-        const lateralPadTop = Math.max(14, 34 - lineasExtraMeta * 6 + Math.max(0, deltaPorFila * 2));
-        const lateralGap = cantidadFirmas <= 4 ? 18 : 12;
-
-        return { padRow, padFirmaTop, sigMarginTop, lateralPadTop, lateralGap };
+        return {
+            padRow,
+            padFirmaTop: padRow + 4,
+            sigMarginTop: Math.max(12, 22 - lineasExtraMeta * 4),
+            lateralPadTop: Math.max(14, 34 - lineasExtraMeta * 6 + Math.max(0, deltaPorFila * 2)),
+            lateralGap: cantidadFirmas <= 4 ? 18 : 12
+        };
     }
 
     function pea2027ConstruirDocumentoHTML(paginasMap, totalPaginas, ajustePxExtra, esWord, anexosRenderizados) {
@@ -21533,104 +21208,63 @@ function reproducirShort(idContenedor, idVideo) {
         const anio = esc(id.anio || obtenerAnioPEA());
         const firmas = id.firmas || {};
         const linea = (n) => '_'.repeat(n);
-
-        const fechaAprob = id.fechaAprobacion
-            ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })
-            : linea(22);
-
+        const fechaAprob = id.fechaAprobacion ? new Date(id.fechaAprobacion + 'T00:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' }) : linea(22);
         const paginasPortada = totalPaginas ? String(totalPaginas) : (id.paginas ? esc(id.paginas) : linea(10));
 
-        const miembrosCompletados = CARGOS_FIRMA
-            .map((c) => ({ cargo: c.cargo, nombre: (firmas[c.key] || '').trim() }))
-            .filter((item) => item.nombre.length > 0);
-
+        const miembrosCompletados = CARGOS_FIRMA.map((c) => ({ cargo: c.cargo, nombre: (firmas[c.key] || '').trim() })).filter((item) => item.nombre.length > 0);
         const layoutFirmas = calcularEspaciadoDinamicoFirmas(id, miembrosCompletados.length, ajustePxExtra || 0);
-
         const filasFirmas = miembrosCompletados.length
             ? miembrosCompletados.map((item, idx) => {
                 const borderTop = idx === 0 ? 'none' : '1px dashed #e5e7eb';
                 const padTop = idx === 0 ? layoutFirmas.padRow + 4 : layoutFirmas.padRow;
-                return `
-                    <tr style="page-break-inside:avoid;break-inside:avoid;">
-                        <td style="border:none;border-top:${borderTop};padding:${padTop}px 6px ${layoutFirmas.padRow}px 0;vertical-align:middle;">
-                            <div style="font-size:8.3pt;line-height:1.18;margin-bottom:1px;color:#111827;font-weight:600;">${esc(item.nombre)}</div>
-                            <div style="font-size:8.4pt;font-weight:700;color:#111827;line-height:1.15;">${esc(item.cargo)}</div>
-                        </td>
-                        <td style="border:none;border-top:${borderTop};padding:${layoutFirmas.padFirmaTop}px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.4pt;">
-                            F: <span style="display:inline-block;width:118px;border-bottom:1px solid #111827;">&nbsp;</span>
-                        </td>
-                    </tr>
-                `;
+                return `<tr style="page-break-inside:avoid;break-inside:avoid;"><td style="border:none;border-top:${borderTop};padding:${padTop}px 6px ${layoutFirmas.padRow}px 0;vertical-align:middle;"><div style="font-size:8.3pt;line-height:1.18;margin-bottom:1px;color:#111827;font-weight:600;">${esc(item.nombre)}</div><div style="font-size:8.4pt;font-weight:700;color:#111827;line-height:1.15;">${esc(item.cargo)}</div></td><td style="border:none;border-top:${borderTop};padding:${layoutFirmas.padFirmaTop}px 0 4px 6px;vertical-align:bottom;text-align:right;white-space:nowrap;width:145px;font-size:8.4pt;">F: <span style="display:inline-block;width:118px;border-bottom:1px solid #111827;">&nbsp;</span></td></tr>`;
             }).join('')
             : `<tr><td style="border:none;padding:34px 8px;text-align:center;color:#6b7280;font-size:9pt;">Sin miembros registrados para autorización.</td></tr>`;
 
-        const tocItems = construirItemsTOC(doc, paginasMap);
+        const tocItems = construirItemsTOC(doc);
         const tocRows = tocItems.map((it) => {
             const pNum = paginasMap && paginasMap[it.id] ? paginasMap[it.id] : '—';
             const padLeft = it.nivel ? '22px' : '0px';
             const weight = it.nivel ? '400' : '600';
-            return `<tr class="toc-row">
-                <td class="toc-title" style="padding-left:${padLeft};font-weight:${weight};">${esc(it.titulo)}</td>
-                <td class="toc-dots"></td>
-                <td class="toc-page" data-toc-id="${esc(it.id)}">${esc(pNum)}</td>
-            </tr>`;
+            return `<tr class="toc-row"><td class="toc-title" style="padding-left:${padLeft};font-weight:${weight};">${esc(it.titulo)}</td><td class="toc-dots"></td><td class="toc-page" data-toc-id="${esc(it.id)}">${esc(pNum)}</td></tr>`;
         }).join('');
 
         const actFin = obtenerActividadesAscendentes(doc.actividades, 'FINANCIERA');
         const actAdm = obtenerActividadesAscendentes(doc.actividades, 'ADMINISTRATIVA');
-
         let totalPed = 0;
         const actPedBloques = MESES_PEDAGOGICOS.map((mes) => {
             const filas = obtenerActividadesAscendentes(doc.actividades, mes);
-            filas.forEach((norm) => {
-                totalPed += parseFloat(norm.costo || 0) || 0;
-            });
+            filas.forEach((norm) => { totalPed += parseFloat(norm.costo || 0) || 0; });
             return `<h3 class="sub-h">${esc(mes)}</h3>${renderTablaActividadesHTML(filas, { startIndex: 1, mostrarTotalFinal: false }, mes)}`;
         }).join('');
+        const totalPedFinal = `<table class="tbl tbl-landscape tbl-total-final">${COLGROUP_ACTIVIDADES}<tbody><tr><td colspan="6" style="text-align:right;font-weight:700;">Total actividades pedagógicas</td><td class="center-cell" style="font-weight:700;">$${totalPed.toFixed(2)}</td><td class="center-cell"></td></tr></tbody></table>`;
 
-        const totalPedFinal = `<table class="tbl tbl-landscape tbl-total-final">
-            ${COLGROUP_ACTIVIDADES}
-            <tbody>
-                <tr>
-                    <td colspan="6" style="text-align:right;font-weight:700;">Total actividades pedagógicas</td>
-                    <td class="center-cell" style="font-weight:700;">$${totalPed.toFixed(2)}</td>
-                    <td class="center-cell"></td>
-                </tr>
-            </tbody>
-        </table>`;
+        const anxRender = anexosRenderizados || {};
+        const sigesImgs = anxRender.siges || [];
+        const horariosActivos = obtenerHorariosActivos(doc);
+        const anexosActivos = obtenerAnexosActivos(doc);
 
-        const anexosPdfRender = anexosRenderizados?.anexosPdfs || {};
-        const anexosAdjuntos = ANEXOS_DOCS_CATALOGO.filter(d => (anexosPdfRender[d.key] || []).length > 0);
-        const anexosPdfPaginasHTML = anexosAdjuntos.map((d) => {
-            const imgs = anexosPdfRender[d.key] || [];
-            const bodyImgs = imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="${esc(d.label)} pág. ${idx + 1}" class="anexo-img"></div>`).join('');
-            return `<section id="sec-anexo-pdf-${d.key}" class="page-break page-content"><h2 class="sec-h2">${esc(d.label)}</h2>${bodyImgs}</section>`;
+        const mhBloques = [];
+        if (sigesImgs.length) {
+            mhBloques.push(`<div class="anexo-page-box"><h3 class="sub-h">Matrícula SIGES</h3>${sigesImgs.map((im, idx) => `<img src="${im.dataUrl}" alt="Matrícula SIGES pág. ${idx + 1}" class="anexo-img">`).join('')}</div>`);
+        }
+        horariosActivos.forEach((h) => {
+            const imgs = (anxRender.horarios && anxRender.horarios[h.key]) || [];
+            if (imgs.length) {
+                mhBloques.push(`<div class="anexo-page-box"><h3 class="sub-h">${esc(h.titulo)}</h3>${imgs.map((im, idx) => `<img src="${im.dataUrl}" alt="${esc(h.titulo)} pág. ${idx + 1}" class="anexo-img">`).join('')}</div>`);
+            }
+        });
+
+        const anexosSeccionesHTML = anexosActivos.map((anx) => {
+            const imgs = (anxRender.anexos && anxRender.anexos[anx.key]) || [];
+            const contenido = imgs.length
+                ? imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="${esc(anx.titulo)} pág. ${idx + 1}" class="anexo-img"></div>`).join('')
+                : `<div style="margin-top:42pt;padding:24pt;border:1.5px dashed #64748b;border-radius:8px;text-align:center;"><p style="font-size:12pt;font-weight:700;margin:0 0 6pt;">Documento incluido en físico</p><p class="muted" style="margin:0;">Este anexo se encuentra archivado en el expediente físico del centro educativo.</p></div>`;
+            return `<section id="${esc(anx.id)}" class="page-break page-content"><h2 class="apa-h1">${esc(anx.titulo)}</h2>${contenido}</section>`;
         }).join('');
 
         const wordSectionOpen = esWord ? `<div class="WordSectionLandscape">` : '';
         const wordSectionClose = esWord ? `</div>` : '';
-
-        const mhRender = anexosRenderizados?.matriculaHorarios || { siges: [], horarios: {} };
-        const sigesImgs = mhRender.siges || [];
-        const bloquesMatriculaHorariosHTML = (function () {
-            const partes = [];
-            const sigesBody = sigesImgs.length
-                ? sigesImgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="Matrícula SIGES pág. ${idx + 1}" class="anexo-img"></div>`).join('')
-                : `<p class="muted">Adjunta el PDF de Matrícula SIGES en la pestaña 6. Matricula y Horarios para incluirlo aquí.</p>`;
-            partes.push(`<section id="sec-matricula-horarios" class="page-landscape"><h2 class="sec-h2">Matricula y Horarios de Clase — Matrícula SIGES</h2>${sigesBody}</section>`);
-
-            HORARIOS_GRADOS_CATALOGO.forEach((g) => {
-                const imgs = mhRender.horarios?.[g.key] || [];
-                if (!imgs.length) return;
-                const bodyImgs = imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="Horario ${esc(g.label)} pág. ${idx + 1}" class="anexo-img"></div>`).join('');
-                partes.push(`<section id="sec-horario-${g.key}" class="page-landscape"><h2 class="sec-h2">Horario de Clase — ${esc(g.label)}</h2>${bodyImgs}</section>`);
-            });
-            return partes.join('');
-        })();
-
-        const seccionAnexosHTML = anexosAdjuntos.length
-            ? `<section id="sec-anexos" class="page-break page-content"><h2 class="sec-h2">Anexos</h2><p class="muted">Documentos adjuntos a continuación en formato vertical.</p></section>${anexosPdfPaginasHTML}`
-            : `<section id="sec-anexos" class="page-break page-content"><h2 class="sec-h2">Anexos</h2><p class="muted">Adjunta los documentos PDF en la pestaña 7. Anexos y Constancia para incluirlos aquí.</p></section>`;
 
         return `<!DOCTYPE html>
 <html lang="es">
@@ -21682,57 +21316,34 @@ function reproducirShort(idContenedor, idVideo) {
   .intro-p { font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5; margin: 6pt 0 6pt 0; padding: 4pt 0; text-indent: 0.5in; text-align: justify; color: #111827; page-break-inside: avoid; break-inside: avoid; }
   .sec-h2 { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #0A2540; border-bottom: 1.5px solid #0A2540; padding-bottom: 3pt; margin: 18pt 0 8pt; page-break-after: avoid; break-after: avoid; }
   .sub-h { font-family: Arial, sans-serif; font-size: 12pt; font-weight: 700; text-align: left; color: #1e293b; margin: 12pt 0 6pt; page-break-after: avoid; break-after: avoid; }
-  .sec-block { page-break-inside: avoid; break-inside: avoid; }
-  .p-text { white-space: pre-wrap; line-height: 1.5; font-size: 12pt; margin: 0 0 12pt; }
   .muted { color: #64748b; font-style: italic; font-size: 11pt; }
   .tbl { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-bottom: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tbl thead { display: table-header-group; }
   .tbl th, .tbl td { border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: middle; }
-  .tbl th {
-    background: #dce3ec;
-    color: #0A2540;
-    font-weight: 700;
-    border-color: #94a3b8;
-    box-shadow: inset 0 -1px 0 #94a3b8;
-    word-break: normal;
-    overflow-wrap: normal;
-    hyphens: none;
-  }
-  .tbl td {
-    background: #ffffff;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-  }
-  .tbl-total-final td {
-    background: #eef2f6;
-  }
+  .tbl th { background: #dce3ec; color: #0A2540; font-weight: 700; border-color: #94a3b8; }
+  .tbl td { background: #ffffff; }
+  .tbl-total-final td { background: #eef2f6; }
   .tbl-landscape { table-layout: fixed; }
   .tbl-landscape th, .tbl-landscape td { text-align: center; }
   .tbl-landscape td.act-cell { text-align: left; }
   .tbl-total-final { margin-top: -12px; page-break-inside: avoid; break-inside: avoid; }
   .tbl td.center-cell, .tbl th.center-cell { text-align: center; }
-  .tbl td.num, .tbl th.num { text-align: right; }
-  .page-landscape .sec-h2, .page-content .sec-h2 { margin-top: 0 !important; margin-bottom: 6pt !important; page-break-after: avoid !important; break-after: avoid !important; }
+  .page-landscape .sec-h2, .page-content .sec-h2 { margin-top: 0 !important; margin-bottom: 6pt !important; }
   .anexo-page-box { display:block; text-align:center; width:100%; page-break-inside:avoid; break-inside:avoid; }
   .anexo-page-box + .anexo-page-box { page-break-before:always; break-before:page; }
-  .page-landscape .anexo-img { display:block; margin:0 auto; width:auto; height:auto; max-width:9.8in; max-height:6.15in; object-fit:contain; border:none !important;box-shadow:none !important;outline:none !important; }
-  .page-content .anexo-img { display:block; margin:0 auto; width:auto; height:auto; max-width:7.0in; max-height:7.9in; object-fit:contain; border:none !important;box-shadow:none !important;outline:none !important; }
+  .page-landscape .anexo-img { display:block; margin:0 auto; width:auto; height:auto; max-width:9.8in; max-height:6.15in; object-fit:contain; }
+  .page-content .anexo-img { display:block; margin:0 auto; width:auto; height:auto; max-width:7.0in; max-height:7.9in; object-fit:contain; }
 </style>
 </head>
 <body>
   <section id="sec-portada" class="page-portada">
     <table class="hdr">
       <tr>
-        <td rowspan="2" class="logo-cell">
-          <img src="${esc(LOGO_MINEDUCYT_SRC)}" width="210" height="64" referrerpolicy="no-referrer" alt="Gobierno de El Salvador - Ministerio de Educación, Ciencia y Tecnología" class="logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
-          <span style="display:none;font-weight:700;font-size:8pt;line-height:1.2;">GOBIERNO DE EL SALVADOR<br>MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA</span>
-        </td>
+        <td rowspan="2" class="logo-cell"><img src="${esc(LOGO_MINEDUCYT_SRC)}" width="210" height="64" referrerpolicy="no-referrer" alt="MINEDUCYT" class="logo-img"></td>
         <td rowspan="2" style="width:33%;" class="title">PLAN ESCOLAR<br>ANUAL<br>${anio}</td>
         <td style="width:35%;font-size:9pt;">Fecha de aprobación: ${esc(fechaAprob)}</td>
       </tr>
-      <tr>
-        <td style="font-size:9pt;">Páginas: ${paginasPortada}</td>
-      </tr>
+      <tr><td style="font-size:9pt;">Páginas: ${paginasPortada}</td></tr>
     </table>
     <div class="meta">
       <div style="font-size:10.2pt;">Institución Educativa:</div>
@@ -21743,31 +21354,17 @@ function reproducirShort(idContenedor, idVideo) {
       <div class="row">Distrito: ${esc(DISTRITO_FIJO)} &nbsp;&nbsp;&nbsp;&nbsp; Municipio: ${id.municipio ? esc(id.municipio) : linea(22)}</div>
     </div>
     <table class="sig" style="margin-top:${layoutFirmas.sigMarginTop}px;">
-      <thead>
-        <tr>
-          <th style="width:21%;">Presentó</th>
-          <th style="width:58%;">Miembros de la modalidad que autorizan.</th>
-          <th style="width:21%;">VoBo</th>
-        </tr>
-      </thead>
+      <thead><tr><th style="width:21%;">Presentó</th><th style="width:58%;">Miembros de la modalidad que autorizan.</th><th style="width:21%;">VoBo</th></tr></thead>
       <tbody>
         <tr>
           <td class="center" style="font-size:8.6pt;line-height:1.38;padding:${layoutFirmas.lateralPadTop}px 8px 14px 8px;">
             <div style="margin-bottom:${layoutFirmas.lateralGap}px;">F. <span class="firma-linea"></span></div>
-            <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>
-            Director/a<br>Centro Escolar<br>
-            <div style="margin-top:${layoutFirmas.lateralGap}px;">Teléfono:<br><strong>${id.telefono ? esc(id.telefono) : '____-____'}</strong></div>
-            <div style="margin-top:${layoutFirmas.lateralGap + 10}px;">Sello</div>
+            <strong>${id.director ? esc(id.director) : linea(18)}</strong><br>Director/a<br>Centro Escolar
           </td>
-          <td style="padding:10px 8px;">
-            <table class="sig-inner">${filasFirmas}</table>
-          </td>
+          <td style="padding:10px 8px;"><table class="sig-inner">${filasFirmas}</table></td>
           <td class="center" style="font-size:8.6pt;line-height:1.38;padding:${layoutFirmas.lateralPadTop}px 8px 14px 8px;">
             <div style="margin-bottom:${layoutFirmas.lateralGap}px;">F. <span class="firma-linea"></span></div>
-            <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>
-            Monitor Educativo<br>
-            <div style="margin-top:${layoutFirmas.lateralGap}px;">Teléfono:<br><strong>72489381</strong></div>
-            <div style="margin-top:${layoutFirmas.lateralGap + 10}px;">Sello</div>
+            <strong>${esc(id.monitor || 'Lic. José Danilo Artiga Pérez')}</strong><br>Monitor Educativo
           </td>
         </tr>
       </tbody>
@@ -21777,7 +21374,7 @@ function reproducirShort(idContenedor, idVideo) {
   <section id="sec-toc" class="page-toc">
     <h1 class="toc-h1">Tabla de contenido</h1>
     <table class="toc-table">${tocRows}</table>
-    <p class="toc-note">Numeración calculada según el contenido registrado. Si abres el archivo en Word, puedes actualizar campos si realizas ediciones manuales.</p>
+    <p class="toc-note">Numeración calculada según el contenido registrado.</p>
   </section>
 
   <section id="sec-intro" class="page-break page-content intro-section">
@@ -21787,14 +21384,8 @@ function reproducirShort(idContenedor, idVideo) {
 
   <section id="sec-objetivos" class="page-break page-content">
     <h2 class="apa-h1">Objetivos</h2>
-    <div id="sec-obj-general" class="sec-block">
-      <h3 class="apa-h2">General</h3>
-      <p class="apa-p">${esc(doc.marco?.objGeneral || OBJ_GENERAL_DEFECTO)}</p>
-    </div>
-    <div id="sec-obj-especificos" class="sec-block">
-      <h3 class="apa-h2">Específicos</h3>
-      ${renderObjetivosEspecificosHTML(doc.marco?.objEspecificos)}
-    </div>
+    <div id="sec-obj-general"><h3 class="apa-h2">General</h3><p class="apa-p">${esc(doc.marco?.objGeneral || OBJ_GENERAL_DEFECTO)}</p></div>
+    <div id="sec-obj-especificos"><h3 class="apa-h2">Específicos</h3>${renderObjetivosEspecificosHTML(doc.marco?.objEspecificos)}</div>
   </section>
 
   <section id="sec-metas" class="page-break page-content">
@@ -21803,25 +21394,13 @@ function reproducirShort(idContenedor, idVideo) {
   </section>
 
   ${wordSectionOpen}
-  <section id="sec-act-fin" class="page-landscape">
-    <h2 class="sec-h2">Actividades Financieras</h2>
-    ${renderTablaActividadesHTML(actFin, { startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, 'FINANCIERA')}
-  </section>
-
-  <section id="sec-act-adm" class="page-break page-landscape">
-    <h2 class="sec-h2">Actividades Administrativas</h2>
-    ${renderTablaActividadesHTML(actAdm, { startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, 'ADMINISTRATIVA')}
-  </section>
-
-  <section id="sec-act-ped" class="page-break page-landscape">
-    <h2 class="sec-h2">Actividades Pedagógicas</h2>
-    ${actPedBloques}
-    ${totalPedFinal}
-  </section>
+  <section id="sec-act-fin" class="page-landscape"><h2 class="sec-h2">Actividades Financieras</h2>${renderTablaActividadesHTML(actFin, { startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, 'FINANCIERA')}</section>
+  <section id="sec-act-adm" class="page-break page-landscape"><h2 class="sec-h2">Actividades Administrativas</h2>${renderTablaActividadesHTML(actAdm, { startIndex: 1, mostrarTotalFinal: true, etiquetaTotal: 'Total rubro' }, 'ADMINISTRATIVA')}</section>
+  <section id="sec-act-ped" class="page-break page-landscape"><h2 class="sec-h2">Actividades Pedagógicas</h2>${actPedBloques}${totalPedFinal}</section>
   ${wordSectionClose}
 
   ${(function () {
-      const anx = anexosRenderizados || {};
+      const anx = anxRender || {};
       return [
           { key: 'ingresos', id: 'sec-anexo-ingresos', titulo: 'Presupuesto de Ingresos', orient: 'landscape' },
           { key: 'compras',  id: 'sec-anexo-compras',  titulo: 'Plan de Compras',         orient: 'portrait' },
@@ -21836,95 +21415,48 @@ function reproducirShort(idContenedor, idVideo) {
       }).join('');
   })()}
 
-  <section id="sec-plan-inversion" class="page-break page-content">
-    <h2 class="apa-h1">Plan de inversión (Pagos de Salarios | por persona)</h2>
-  </section>
+  <section id="sec-plan-inversion" class="page-break page-content"><h2 class="apa-h1">Plan de inversión (Pagos de Salarios | por persona)</h2></section>
 
   ${wordSectionOpen}
   <section id="sec-organizacion" class="page-landscape">
     <h2 class="sec-h2">Organización</h2>
-    <div style="font-size:10.5pt;font-weight:700;margin:4px 0 6px;">Planta Docente</div>
-    <table style="width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:8px;">
-      <tr>
-        <td style="border:none;padding:2px 6px 2px 0;"><strong>Nombre del Centro Escolar:</strong> ${esc(id.institucion || '________________')}</td>
-        <td style="border:none;padding:2px 6px;"><strong>Código:</strong> ${esc(id.codigo || '________')}</td>
-        <td style="border:none;padding:2px 0 2px 6px;text-align:right;"><strong>Año lectivo:</strong> ${anio}</td>
-      </tr>
-    </table>
     <table class="tbl tbl-landscape" style="table-layout:auto;margin-bottom:14px;">
       <thead>
         <tr>
-          <th rowspan="2" style="width:36px;">N.</th>
-          <th rowspan="2" style="min-width:170px;">Nombre del docente</th>
-          <th rowspan="2" style="width:88px;">N° NIP</th>
-          <th rowspan="2" style="min-width:135px;">Cargo que desempeña</th>
-          <th colspan="2">Turno</th>
-          <th colspan="3">Atendido con</th>
-          <th colspan="3">Nombrado en</th>
+          <th rowspan="2">N.</th><th rowspan="2">Nombre del docente</th><th rowspan="2">N° NIP</th><th rowspan="2">Cargo que desempeña</th>
+          <th colspan="2">Turno</th><th colspan="3">Atendido con</th><th colspan="3">Nombrado en</th>
         </tr>
-        <tr>
-          <th style="width:58px;">Mañana</th>
-          <th style="width:58px;">Tarde</th>
-          <th style="width:62px;">Sueldo base</th>
-          <th style="width:62px;">Sobre sueldo</th>
-          <th style="width:50px;">Otro</th>
-          <th style="width:64px;">Propiedad</th>
-          <th style="width:56px;">Interino</th>
-          <th style="width:50px;">Otro</th>
-        </tr>
+        <tr><th>Mañana</th><th>Tarde</th><th>Sueldo base</th><th>Sobre sueldo</th><th>Otro</th><th>Propiedad</th><th>Interino</th><th>Otro</th></tr>
       </thead>
       <tbody>
         ${(function () {
             const listaDoc = (doc.organizacion?.docentes || []).map(normalizarDocente);
-            if (!listaDoc.length) {
-                return `<tr><td colspan="12" style="text-align:center;color:#64748b;padding:12px;">Sin docentes registrados en la Planta Docente.</td></tr>`;
-            }
+            if (!listaDoc.length) return `<tr><td colspan="12" style="text-align:center;color:#64748b;padding:12px;">Sin docentes registrados en la Planta Docente.</td></tr>`;
             const chk = (vBool) => vBool ? '✓' : '';
-            return listaDoc.map((d, i) => `
-                <tr style="page-break-inside:avoid;break-inside:avoid;">
-                    <td class="center-cell">${i + 1}</td>
-                    <td class="act-cell">${esc(formatearNombrePropio(d.nombre || ''))}</td>
-                    <td class="center-cell">${esc(sanitizarNIP(d.nip || ''))}</td>
-                    <td class="act-cell">${esc(formatearOracionInicial(d.cargo || ''))}</td>
-                    <td class="center-cell">${chk(d.turnoManana)}</td>
-                    <td class="center-cell">${chk(d.turnoTarde)}</td>
-                    <td class="center-cell">${chk(d.sueldoBase)}</td>
-                    <td class="center-cell">${chk(d.sobreSueldo)}</td>
-                    <td class="center-cell">${chk(d.atendidoOtro)}</td>
-                    <td class="center-cell">${chk(d.propiedad)}</td>
-                    <td class="center-cell">${chk(d.interino)}</td>
-                    <td class="center-cell">${chk(d.nombradoOtro)}</td>
-                </tr>
-            `).join('');
+            return listaDoc.map((d, i) => `<tr><td>${i + 1}</td><td class="act-cell">${esc(formatearNombrePropio(d.nombre || ''))}</td><td>${esc(sanitizarNIP(d.nip || ''))}</td><td class="act-cell">${esc(formatearOracionInicial(d.cargo || ''))}</td><td>${chk(d.turnoManana)}</td><td>${chk(d.turnoTarde)}</td><td>${chk(d.sueldoBase)}</td><td>${chk(d.sobreSueldo)}</td><td>${chk(d.atendidoOtro)}</td><td>${chk(d.propiedad)}</td><td>${chk(d.interino)}</td><td>${chk(d.nombradoOtro)}</td></tr>`).join('');
         })()}
       </tbody>
     </table>
-    <table style="width:100%;border-collapse:collapse;margin-top:26px;page-break-inside:avoid;break-inside:avoid;">
-      <tr>
-        <td style="width:55%;border:none;vertical-align:bottom;text-align:center;padding-right:40px;">
-          <div style="border-bottom:1px solid #111827;width:300px;margin:0 auto 4px;text-align:left;font-size:9.5pt;">F.</div>
-          <div style="font-style:italic;font-weight:700;font-size:10pt;">${esc(id.director || '')}</div>
-          <div style="font-size:9pt;color:#374151;">Nombre del Director</div>
-        </td>
-        <td style="width:45%;border:none;vertical-align:bottom;text-align:center;font-size:9.5pt;font-weight:700;padding-bottom:18px;">
-          Sello
-        </td>
-      </tr>
-    </table>
   </section>
+  ${wordSectionClose}
 
   <section id="sec-niveles-programas" class="page-break page-content">
     ${renderNivelesProgramasEstudioHTML(anio)}
   </section>
 
+  ${wordSectionOpen}
   <section id="sec-niveles-matricula" class="page-landscape">
+    <h2 class="sec-h2">Niveles y población estudiantil que serán atendidos por turno</h2>
     ${renderNivelesMatriculaImpresionHTML(doc, anio)}
   </section>
 
-  ${bloquesMatriculaHorariosHTML}
+  <section id="sec-matricula-horarios" class="page-break page-landscape">
+    <h2 class="sec-h2">Matricula y Horarios de Clase</h2>
+    ${mhBloques.length ? mhBloques.join('') : '<p class="muted">Adjunta el PDF de Matrícula SIGES o los horarios de clase en la pestaña 6. Matricula y Horarios.</p>'}
+  </section>
   ${wordSectionClose}
 
-  ${seccionAnexosHTML}
+  ${anexosSeccionesHTML}
 </body>
 </html>`;
     }
@@ -21934,38 +21466,31 @@ function reproducirShort(idContenedor, idVideo) {
             const iframe = document.createElement('iframe');
             iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:10.2in;height:11in;border:0;visibility:hidden;';
             document.body.appendChild(iframe);
-
             const doc = iframe.contentDocument || iframe.contentWindow.document;
-            doc.open();
-            doc.write(htmlSinNumeros);
-            doc.close();
+            doc.open(); doc.write(htmlSinNumeros); doc.close();
 
             const medir = () => {
                 requestAnimationFrame(() => {
                     setTimeout(() => {
                         const pxPorIn = 96;
                         const altoUtilPx = (11 - 2) * pxPorIn;
-
                         const portadaEl = doc.getElementById('sec-portada');
                         const portadaHeight = portadaEl ? portadaEl.getBoundingClientRect().height : altoUtilPx;
                         const ajustePxExtra = altoUtilPx - portadaHeight;
-
                         const bodyHeight = doc.body.scrollHeight || altoUtilPx;
                         const totalPaginas = Math.max(3, Math.ceil(bodyHeight / altoUtilPx));
 
                         const mapa = {};
-                        const docData = recolectarDOM();
-                        const items = construirItemsTOC(docData);
+                        const items = construirItemsTOC(recolectarDOM());
                         const secOrden = [
                             'sec-intro', 'sec-objetivos', 'sec-metas',
                             'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
                             'sec-anexo-ingresos', 'sec-anexo-compras', 'sec-anexo-egresos',
                             'sec-plan-inversion', 'sec-organizacion', 'sec-niveles-programas',
-                            'sec-niveles-matricula', 'sec-matricula-horarios',
-                            ...HORARIOS_GRADOS_CATALOGO.map(g => `sec-horario-${g.key}`),
-                            'sec-anexos',
-                            ...ANEXOS_DOCS_CATALOGO.map(d => `sec-anexo-pdf-${d.key}`)
+                            'sec-niveles-matricula', 'sec-matricula-horarios'
                         ];
+                        obtenerAnexosActivos(recolectarDOM()).forEach(a => secOrden.push(a.id));
+
                         const paginaPorSeccion = {};
                         let cursorPag = 3;
                         secOrden.forEach((secId) => {
@@ -21979,20 +21504,12 @@ function reproducirShort(idContenedor, idVideo) {
                         });
 
                         items.forEach((it) => {
-                            if (paginaPorSeccion[it.id]) {
-                                mapa[it.id] = paginaPorSeccion[it.id];
-                                return;
-                            }
+                            if (paginaPorSeccion[it.id]) { mapa[it.id] = paginaPorSeccion[it.id]; return; }
                             const el = doc.getElementById(it.id);
                             if (!el) return;
                             const parentSec = el.closest('section[id]');
                             const baseSec = parentSec ? (paginaPorSeccion[parentSec.id] || 3) : 3;
-                            const altoRef = parentSec?.classList.contains('page-landscape') ? (8.5 - 1.05) * pxPorIn : altoUtilPx;
-                            const topRel = Math.max(0, el.offsetTop - (parentSec ? parentSec.offsetTop : 0));
-                            mapa[it.id] = baseSec + Math.min(
-                                Math.max(0, Math.ceil((parentSec ? (parentSec.scrollHeight || altoRef) : altoRef) / altoRef) - 1),
-                                Math.floor(topRel / altoRef)
-                            );
+                            mapa[it.id] = baseSec;
                         });
 
                         if (iframe.parentNode) document.body.removeChild(iframe);
@@ -22000,29 +21517,7 @@ function reproducirShort(idContenedor, idVideo) {
                     }, 160);
                 });
             };
-
-            const imgs = Array.from(doc.querySelectorAll('img'));
-            const pendientes = imgs.filter(im => !im.complete);
-            if (pendientes.length) {
-                let restantes = pendientes.length;
-                let disparado = false;
-                const onDone = () => {
-                    restantes -= 1;
-                    if (restantes <= 0 && !disparado) {
-                        disparado = true;
-                        medir();
-                    }
-                };
-                pendientes.forEach(im => {
-                    im.addEventListener('load', onDone, { once: true });
-                    im.addEventListener('error', onDone, { once: true });
-                });
-                setTimeout(() => {
-                    if (!disparado) { disparado = true; medir(); }
-                }, 2500);
-            } else {
-                medir();
-            }
+            medir();
         });
     }
 
@@ -22033,75 +21528,47 @@ function reproducirShort(idContenedor, idVideo) {
         const avisosDocentes = analizarInconsistenciasDocentes(docentesActuales);
         if (avisosDocentes.length) {
             const detalle = avisosDocentes.map(a => `- ${a.mensaje}`).join('\n');
-            const continuar = confirm(
-                `Se detectaron avisos de verificación en Planta Docente:\n\n${detalle}\n\n¿Deseas continuar e imprimir en PDF de todas formas?`
-            );
-            if (!continuar) {
-                setStatus('Impresión en PDF cancelada para revisar los avisos de Planta Docente.');
-                return;
-            }
+            if (!confirm(`Se detectaron avisos en Planta Docente:\n\n${detalle}\n\n¿Continuar con la impresión?`)) return;
         }
-
         const w = window.open('', '_blank', 'width=960,height=720');
         if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
 
-        setStatus('Preparando documento y recortando anexos PDF...');
-        const anexosRenderizados = {
-            ingresos: [],
-            compras: [],
-            egresos: [],
-            matriculaHorarios: { siges: [], horarios: {} },
-            anexosPdfs: {}
-        };
+        setStatus('Preparando documento y renderizando PDFs adjuntos...');
+        const anexosRenderizados = { ingresos: [], compras: [], egresos: [], siges: [], horarios: {}, anexos: {} };
         for (const cfg of PDF_SLOTS_PRESUPUESTO) {
             try { anexosRenderizados[cfg.key] = await renderizarPDFSlotAImagenes(cfg.key, cfg.orientacion); } catch (e) {}
         }
-        try {
-            anexosRenderizados.matriculaHorarios.siges = await renderizarPDFSlotAImagenes('siges', 'landscape');
-        } catch (e) {}
-        for (const g of HORARIOS_GRADOS_CATALOGO) {
-            if (!docActual?.matriculaHorarios?.pdfs?.horarios?.[g.key]) continue;
-            try {
-                anexosRenderizados.matriculaHorarios.horarios[g.key] = await renderizarPDFSlotAImagenes(g.key, 'landscape');
-            } catch (e) {}
+        if (docActual?.matriculaHorarios?.pdfs?.siges) {
+            try { anexosRenderizados.siges = await renderizarPDFSlotAImagenes('siges', 'landscape'); } catch (e) {}
         }
-        for (const d of ANEXOS_DOCS_CATALOGO) {
-            if (!docActual?.anexos?.pdfs?.[d.key]) continue;
-            try {
-                anexosRenderizados.anexosPdfs[d.key] = await renderizarPDFSlotAImagenes(`anexo_${d.key}`, 'portrait');
-            } catch (e) {}
+        for (const g of obtenerHorariosActivos(docActual)) {
+            try { anexosRenderizados.horarios[g.key] = await renderizarPDFSlotAImagenes(g.key, 'landscape'); } catch (e) {}
         }
+        for (const a of obtenerAnexosActivos(docActual)) {
+            if (a.meta) {
+                try { anexosRenderizados.anexos[a.key] = await renderizarPDFSlotAImagenes(`anexo_${a.key}`, 'portrait'); } catch (e) {}
+            }
+        }
+
         const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false, anexosRenderizados);
         const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
         const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, false, anexosRenderizados);
         const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
         const htmlFinal = pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, false, anexosRenderizados);
 
-        w.document.open();
-        w.document.write(htmlFinal);
-        w.document.close();
-        w.focus();
-
-        const dispararPrint = () => setTimeout(() => w.print(), 150);
-        const img = w.document.querySelector('.logo-img');
-        if (img && !img.complete) {
-            img.addEventListener('load', dispararPrint, { once: true });
-            img.addEventListener('error', dispararPrint, { once: true });
-            setTimeout(dispararPrint, 2000);
-        } else {
-            dispararPrint();
-        }
+        w.document.open(); w.document.write(htmlFinal); w.document.close(); w.focus();
+        setTimeout(() => w.print(), 200);
     };
 
     window.pea2027ImprimirWord = async function () {
         const doc = recolectarDOM();
-        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, true);
+        const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, true, {});
         const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
-        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, true);
+        const intermedio = pea2027ConstruirDocumentoHTML(mapaBase, totBase, ajustePxExtra, true, {});
         const { mapa, totalPaginas } = await calcularPaginacionEnIframe(intermedio);
-        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, true);
+        const htmlFinal = '\ufeff' + pea2027ConstruirDocumentoHTML(mapa, totalPaginas, ajustePxExtra, true, {});
         descargar(`PEA_${doc.identificacion.anio}_` + (doc.identificacion.codigo || 'borrador') + '.doc', htmlFinal, 'application/msword;charset=utf-8');
-        setStatus('Documento de Word con actividades en horizontal y Tabla de contenido actualizada generado.');
+        setStatus('Documento de Word generado.');
     };
 
     function descargar(nombre, contenido, mime) {
@@ -22119,39 +21586,23 @@ function reproducirShort(idContenedor, idVideo) {
         if (!el) return;
         const actual = el.value || '';
         const formateado = formatearNombrePropio(actual);
-        if (formateado !== actual) {
-            el.value = formateado;
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-        }
+        if (formateado !== actual) { el.value = formateado; el.dispatchEvent(new Event('change', { bubbles: true })); }
     }
 
     function asegurarValidacionNombresFirmasDOM() {
         const idsFirmas = CARGOS_FIRMA.map(c => c.id);
         const idsExtra = ['pea-director', 'pea-monitor'];
-        const todosIds = [...idsFirmas, ...idsExtra];
-
-        todosIds.forEach((idCampo) => {
+        [...idsFirmas, ...idsExtra].forEach((idCampo) => {
             const el = document.getElementById(idCampo);
             if (!el || el.dataset.peaFmtNombre === '1') return;
             el.dataset.peaFmtNombre = '1';
             el.addEventListener('blur', () => aplicarFormatoNombreEnCampo(el));
         });
-
-        const contenedor = document.getElementById('modulo-pea-2027') || document.body;
-        if (contenedor && contenedor.dataset.peaDelegatedFmt !== '1') {
-            contenedor.dataset.peaDelegatedFmt = '1';
-            contenedor.addEventListener('focusout', (e) => {
-                const target = e.target;
-                if (!(target instanceof HTMLInputElement)) return;
-                if (idsFirmas.includes(target.id) || idsExtra.includes(target.id)) {
-                    aplicarFormatoNombreEnCampo(target);
-                }
-            });
-        }
     }
 
     function inicializarModuloPEA() {
-        asegurarPestanaYPanelMatriculaHorariosDOM();
+        montarUIMatriculaHorariosEnDOM();
+        montarUIAnexosEnDOM();
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
         asegurarCampoAnio();
@@ -22163,14 +21614,7 @@ function reproducirShort(idContenedor, idVideo) {
         refrescarSelect();
     }
 
-    document.addEventListener('click', () => {
-        if (menuAbiertoKey) cerrarMenusAct();
-    });
-
-    if (document.getElementById('pea-mes-filtro')) {
-        asegurarOpcionesFiltroActividades();
-        observarSelectorFiltro();
-    }
+    document.addEventListener('click', () => { if (menuAbiertoKey) cerrarMenusAct(); });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', inicializarModuloPEA, { once: true });
