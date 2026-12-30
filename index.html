@@ -18928,7 +18928,26 @@ function reproducirShort(idContenedor, idVideo) {
         { key: 'compras',  label: 'Plan de Compras',         orientacion: 'portrait',  etiqueta: 'Vertical' },
         { key: 'egresos',  label: 'Presupuesto de Egresos',  orientacion: 'landscape', etiqueta: 'Horizontal' }
     ];
-    const pdfMemoryCache = { ingresos: null, compras: null, egresos: null };
+
+    const HORARIOS_GRADOS_CATALOGO = [
+        { key: 'parvularia_4', label: 'Parvularia 4 años' },
+        { key: 'parvularia_5', label: 'Parvularia 5 años' },
+        { key: 'parvularia_6', label: 'Parvularia 6 años' },
+        { key: 'grado_1',      label: '1° Grado' },
+        { key: 'grado_2',      label: '2° Grado' },
+        { key: 'grado_3',      label: '3° Grado' },
+        { key: 'grado_4',      label: '4° Grado' },
+        { key: 'grado_5',      label: '5° Grado' },
+        { key: 'grado_6',      label: '6° Grado' },
+        { key: 'grado_7',      label: '7° Grado' },
+        { key: 'grado_8',      label: '8° Grado' },
+        { key: 'grado_9',      label: '9° Grado' },
+        { key: 'bach_1',       label: '1er año de Bachillerato' },
+        { key: 'bach_2',       label: '2do año de Bachillerato' },
+        { key: 'bach_3',       label: '3er año de Bachillerato' }
+    ];
+
+    const pdfMemoryCache = {};
     let pdfjsLoadPromise = null;
 
     function abrirDBPDF() {
@@ -18948,6 +18967,33 @@ function reproducirShort(idContenedor, idVideo) {
 
     function clavePDFEstado(peaId, slot) {
         return `${peaId || estadoActual.id || 'PEA_BORRADOR'}::${slot}`;
+    }
+
+    function obtenerMetaPDFSlot(slot) {
+        if (slot === 'ingresos' || slot === 'compras' || slot === 'egresos') {
+            return estadoActual?.presupuesto?.pdfs?.[slot] || null;
+        }
+        if (slot === 'siges') {
+            return estadoActual?.matriculaHorarios?.pdfs?.siges || null;
+        }
+        return estadoActual?.matriculaHorarios?.pdfs?.horarios?.[slot] || null;
+    }
+
+    function asignarMetaPDFSlot(slot, meta) {
+        if (slot === 'ingresos' || slot === 'compras' || slot === 'egresos') {
+            estadoActual.presupuesto = estadoActual.presupuesto || {};
+            estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
+            estadoActual.presupuesto.pdfs[slot] = meta;
+            return;
+        }
+        estadoActual.matriculaHorarios = estadoActual.matriculaHorarios || { pdfs: { siges: null, horarios: {} } };
+        estadoActual.matriculaHorarios.pdfs = estadoActual.matriculaHorarios.pdfs || { siges: null, horarios: {} };
+        estadoActual.matriculaHorarios.pdfs.horarios = estadoActual.matriculaHorarios.pdfs.horarios || {};
+        if (slot === 'siges') {
+            estadoActual.matriculaHorarios.pdfs.siges = meta;
+        } else {
+            estadoActual.matriculaHorarios.pdfs.horarios[slot] = meta;
+        }
     }
 
     async function guardarPDFEnIDB(peaId, slot, file) {
@@ -18980,7 +19026,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     async function obtenerPDFBytes(slot) {
         if (pdfMemoryCache[slot]?.bytes) return pdfMemoryCache[slot].bytes;
-        const meta = estadoActual?.presupuesto?.pdfs?.[slot];
+        const meta = obtenerMetaPDFSlot(slot);
         const clave = meta?.storageKey || clavePDFEstado(estadoActual.id, slot);
         try {
             const db = await abrirDBPDF();
@@ -19024,6 +19070,70 @@ function reproducirShort(idContenedor, idVideo) {
             if (verBtn) verBtn.disabled = !meta;
             if (quitarBtn) quitarBtn.disabled = !meta;
         });
+    }
+
+    function obtenerGradoHorarioSeleccionado() {
+        const sel = document.getElementById('pea-horario-grado-select');
+        const val = sel?.value || estadoActual?.matriculaHorarios?.gradoSeleccionado || HORARIOS_GRADOS_CATALOGO[0].key;
+        return HORARIOS_GRADOS_CATALOGO.some(g => g.key === val) ? val : HORARIOS_GRADOS_CATALOGO[0].key;
+    }
+
+    function renderizarEstadoPDFsMatriculaHorarios() {
+        estadoActual.matriculaHorarios = estadoActual.matriculaHorarios || { pdfs: { siges: null, horarios: {} }, gradoSeleccionado: HORARIOS_GRADOS_CATALOGO[0].key };
+        estadoActual.matriculaHorarios.pdfs = estadoActual.matriculaHorarios.pdfs || { siges: null, horarios: {} };
+        estadoActual.matriculaHorarios.pdfs.horarios = estadoActual.matriculaHorarios.pdfs.horarios || {};
+
+        const metaSiges = estadoActual.matriculaHorarios.pdfs.siges || (pdfMemoryCache.siges ? { name: pdfMemoryCache.siges.name, size: pdfMemoryCache.siges.size } : null);
+        const metaSigesEl = document.getElementById('pea-pdf-meta-siges');
+        const verSigesBtn = document.getElementById('pea-pdf-ver-siges');
+        const quitarSigesBtn = document.getElementById('pea-pdf-quitar-siges');
+        if (metaSigesEl) {
+            metaSigesEl.textContent = metaSiges
+                ? `${metaSiges.name} (${formatearTamanoKB(metaSiges.size)} · Horizontal)`
+                : 'Sin archivo PDF adjunto.';
+        }
+        if (verSigesBtn) verSigesBtn.disabled = !metaSiges;
+        if (quitarSigesBtn) quitarSigesBtn.disabled = !metaSiges;
+
+        const sel = document.getElementById('pea-horario-grado-select');
+        const gradoKey = obtenerGradoHorarioSeleccionado();
+        if (sel && sel.value !== gradoKey) sel.value = gradoKey;
+        estadoActual.matriculaHorarios.gradoSeleccionado = gradoKey;
+
+        const gradoCfg = HORARIOS_GRADOS_CATALOGO.find(g => g.key === gradoKey) || HORARIOS_GRADOS_CATALOGO[0];
+        const metaHorario = estadoActual.matriculaHorarios.pdfs.horarios[gradoKey] || (pdfMemoryCache[gradoKey] ? { name: pdfMemoryCache[gradoKey].name, size: pdfMemoryCache[gradoKey].size } : null);
+        const metaHorarioEl = document.getElementById('pea-pdf-meta-horario');
+        const verHorarioBtn = document.getElementById('pea-pdf-ver-horario');
+        const quitarHorarioBtn = document.getElementById('pea-pdf-quitar-horario');
+        const tituloHorarioEl = document.getElementById('pea-horario-card-title');
+
+        if (tituloHorarioEl) tituloHorarioEl.textContent = `2. Horario de Clase — ${gradoCfg.label}`;
+        if (metaHorarioEl) {
+            metaHorarioEl.textContent = metaHorario
+                ? `${metaHorario.name} (${formatearTamanoKB(metaHorario.size)} · Horizontal)`
+                : `Sin PDF adjunto para ${gradoCfg.label}.`;
+        }
+        if (verHorarioBtn) verHorarioBtn.disabled = !metaHorario;
+        if (quitarHorarioBtn) quitarHorarioBtn.disabled = !metaHorario;
+
+        const listaEl = document.getElementById('pea-horarios-adjuntos-lista');
+        if (listaEl) {
+            const adjuntos = HORARIOS_GRADOS_CATALOGO.filter(g => estadoActual.matriculaHorarios.pdfs.horarios[g.key]);
+            if (!adjuntos.length) {
+                listaEl.innerHTML = '<span style="color:#64748b;font-size:0.82rem;">Aún no hay horarios de clase adjuntos.</span>';
+            } else {
+                listaEl.innerHTML = adjuntos.map((g) => {
+                    const m = estadoActual.matriculaHorarios.pdfs.horarios[g.key];
+                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;font-size:0.82rem;">
+                        <div><strong>${esc(g.label)}:</strong> ${esc(m.name)} <span style="color:#64748b;">(${formatearTamanoKB(m.size)})</span></div>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027SeleccionarYVerHorario('${g.key}')">Ver</button>
+                            <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" onclick="window.pea2027QuitarPDFHorarioGrado('${g.key}')">Quitar</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
     }
 
     function abrirVisorModalPDF(titulo, url, nombreArchivo) {
@@ -19080,9 +19190,7 @@ function reproducirShort(idContenedor, idVideo) {
             estadoActual.id = `PEA_${obtenerAnioPEA()}_` + (v('pea-codigo') || 'CE') + '_' + Date.now();
         }
         const meta = await guardarPDFEnIDB(estadoActual.id, slot, file);
-        estadoActual.presupuesto = estadoActual.presupuesto || {};
-        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
-        estadoActual.presupuesto.pdfs[slot] = meta;
+        asignarMetaPDFSlot(slot, meta);
         renderizarEstadoPDFsPresupuesto();
         const cfg = PDF_SLOTS_PRESUPUESTO.find(s => s.key === slot);
         setStatus(`Adjuntado "${cfg?.label || slot}": ${file.name} (${cfg?.etiqueta || ''}).`);
@@ -19090,7 +19198,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     window.pea2027VerPDFPresupuesto = async function (slot) {
         const cfg = PDF_SLOTS_PRESUPUESTO.find(s => s.key === slot);
-        const meta = estadoActual?.presupuesto?.pdfs?.[slot];
+        const meta = obtenerMetaPDFSlot(slot);
         const bytes = await obtenerPDFBytes(slot);
         if (!bytes) {
             alert(`No se encontró el archivo en memoria para "${cfg?.label || slot}". Vuelve a seleccionarlo.`);
@@ -19109,13 +19217,92 @@ function reproducirShort(idContenedor, idVideo) {
             try { URL.revokeObjectURL(pdfMemoryCache[slot].url); } catch (e) {}
         }
         pdfMemoryCache[slot] = null;
-        estadoActual.presupuesto = estadoActual.presupuesto || {};
-        estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
-        estadoActual.presupuesto.pdfs[slot] = null;
+        asignarMetaPDFSlot(slot, null);
         const inputEl = document.getElementById(`pea-pdf-${slot}`);
         if (inputEl) inputEl.value = '';
         renderizarEstadoPDFsPresupuesto();
         setStatus(`PDF de ${slot} eliminado.`);
+    };
+
+    window.pea2027CambiarGradoHorario = function () {
+        const inputEl = document.getElementById('pea-pdf-horario');
+        if (inputEl) inputEl.value = '';
+        renderizarEstadoPDFsMatriculaHorarios();
+    };
+
+    window.pea2027AdjuntarPDFMatriculaHorarios = async function (tipo, inputEl) {
+        const file = inputEl?.files?.[0];
+        if (!file) return;
+        const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+        if (!esPdf) {
+            alert('Solo se permiten archivos en formato PDF.');
+            inputEl.value = '';
+            return;
+        }
+        if (!estadoActual.id) {
+            estadoActual.id = `PEA_${obtenerAnioPEA()}_` + (v('pea-codigo') || 'CE') + '_' + Date.now();
+        }
+        if (tipo === 'siges') {
+            const meta = await guardarPDFEnIDB(estadoActual.id, 'siges', file);
+            asignarMetaPDFSlot('siges', meta);
+            renderizarEstadoPDFsMatriculaHorarios();
+            setStatus(`Adjuntado PDF de Matrícula SIGES: ${file.name} (Horizontal).`);
+            return;
+        }
+        const gradoKey = obtenerGradoHorarioSeleccionado();
+        const gradoCfg = HORARIOS_GRADOS_CATALOGO.find(g => g.key === gradoKey) || HORARIOS_GRADOS_CATALOGO[0];
+        const meta = await guardarPDFEnIDB(estadoActual.id, gradoKey, file);
+        asignarMetaPDFSlot(gradoKey, meta);
+        renderizarEstadoPDFsMatriculaHorarios();
+        setStatus(`Adjuntado Horario de Clase (${gradoCfg.label}): ${file.name} (Horizontal).`);
+    };
+
+    window.pea2027VerPDFMatriculaHorarios = async function (tipo) {
+        const slot = tipo === 'siges' ? 'siges' : obtenerGradoHorarioSeleccionado();
+        const titulo = tipo === 'siges'
+            ? 'Matrícula SIGES'
+            : `Horario de Clase — ${(HORARIOS_GRADOS_CATALOGO.find(g => g.key === slot)?.label || slot)}`;
+        const meta = obtenerMetaPDFSlot(slot);
+        const bytes = await obtenerPDFBytes(slot);
+        if (!bytes) {
+            alert(`No se encontró el archivo en memoria para "${titulo}". Vuelve a seleccionarlo.`);
+            return;
+        }
+        let url = pdfMemoryCache[slot]?.url;
+        if (!url) {
+            url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            pdfMemoryCache[slot] = Object.assign(pdfMemoryCache[slot] || {}, { url });
+        }
+        abrirVisorModalPDF(titulo, url, meta?.name || `${slot}.pdf`);
+    };
+
+    window.pea2027SeleccionarYVerHorario = async function (gradoKey) {
+        const sel = document.getElementById('pea-horario-grado-select');
+        if (sel) sel.value = gradoKey;
+        renderizarEstadoPDFsMatriculaHorarios();
+        await window.pea2027VerPDFMatriculaHorarios('horario');
+    };
+
+    window.pea2027QuitarPDFMatriculaHorarios = async function (tipo) {
+        const slot = tipo === 'siges' ? 'siges' : obtenerGradoHorarioSeleccionado();
+        await window.pea2027QuitarPDFHorarioGrado(slot);
+    };
+
+    window.pea2027QuitarPDFHorarioGrado = async function (slot) {
+        if (pdfMemoryCache[slot]?.url) {
+            try { URL.revokeObjectURL(pdfMemoryCache[slot].url); } catch (e) {}
+        }
+        pdfMemoryCache[slot] = null;
+        asignarMetaPDFSlot(slot, null);
+        if (slot === 'siges') {
+            const inputSiges = document.getElementById('pea-pdf-siges');
+            if (inputSiges) inputSiges.value = '';
+        } else if (slot === obtenerGradoHorarioSeleccionado()) {
+            const inputHorario = document.getElementById('pea-pdf-horario');
+            if (inputHorario) inputHorario.value = '';
+        }
+        renderizarEstadoPDFsMatriculaHorarios();
+        setStatus(`PDF eliminado (${slot}).`);
     };
 
     async function cargarPdfJs() {
@@ -19367,6 +19554,10 @@ function reproducirShort(idContenedor, idVideo) {
             presupuesto: { ingresos: 0, egresos: 0, planesCompra: '', plantaResumen: '', pdfs: { ingresos: null, compras: null, egresos: null } },
             organizacion: { docentes: [] },
             niveles: { matricula: crearNivelesMatriculaVacios() },
+            matriculaHorarios: {
+                gradoSeleccionado: HORARIOS_GRADOS_CATALOGO[0].key,
+                pdfs: { siges: null, horarios: {} }
+            },
             anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
         };
     }
@@ -19541,6 +19732,85 @@ function reproducirShort(idContenedor, idVideo) {
     function forzarDistritoFijo() {
         const el = document.getElementById('pea-distrito');
         if (el) el.value = DISTRITO_FIJO;
+    }
+
+    function asegurarPestanaYPanelMatriculaHorariosDOM() {
+        const tabsWrap = document.querySelector('#modulo-pea-2027 .pea2027-tabs');
+        const bodyEl = document.getElementById('pea2027-body');
+        const toolbarEl = bodyEl?.querySelector('.pea2027-toolbar');
+        if (!tabsWrap || !bodyEl || !toolbarEl) return;
+
+        let tabBtn = tabsWrap.querySelector('[data-pea-tab="matricula-horarios"]');
+        if (!tabBtn) {
+            tabBtn = document.createElement('button');
+            tabBtn.type = 'button';
+            tabBtn.className = 'pea2027-tab';
+            tabBtn.dataset.peaTab = 'matricula-horarios';
+            tabBtn.setAttribute('onclick', "window.pea2027Tab('matricula-horarios')");
+            const tabAnexos = tabsWrap.querySelector('[data-pea-tab="anexos"]');
+            if (tabAnexos) tabsWrap.insertBefore(tabBtn, tabAnexos);
+            else tabsWrap.appendChild(tabBtn);
+        }
+        tabBtn.textContent = '6. Matricula y Horarios';
+
+        const tabAnexosBtn = tabsWrap.querySelector('[data-pea-tab="anexos"]');
+        if (tabAnexosBtn) tabAnexosBtn.textContent = '7. Anexos y Constancia';
+
+        let panel = document.getElementById('pea-panel-matricula-horarios');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.className = 'pea2027-panel';
+            panel.id = 'pea-panel-matricula-horarios';
+            panel.innerHTML = `
+                <div class="pea2027-pdf-box" style="margin-top:0;">
+                    <p class="pea2027-pdf-title">Matrícula SIGES y Horarios de Clase (Anexos PDF en Horizontal)</p>
+                    <p class="pea2027-pdf-sub">
+                        Adjunta el PDF de la <strong>Matrícula de SIGES</strong> y, mediante el selector, adjunta los PDF de <strong>Horarios de Clase</strong> desde <strong>Parvularia 4 años</strong> hasta <strong>3er año de Bachillerato</strong>. Cada PDF se imprimirá en formato horizontal en su propia página numerada.
+                    </p>
+                    <div class="pea2027-pdf-grid">
+                        <div class="pea2027-pdf-card">
+                            <div class="pea2027-pdf-head">
+                                <span class="pea2027-pdf-name">1. Matrícula SIGES</span>
+                                <span class="pea2027-pdf-orient">Horizontal</span>
+                            </div>
+                            <input type="file" id="pea-pdf-siges" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFMatriculaHorarios('siges', this)">
+                            <div class="pea2027-pdf-meta" id="pea-pdf-meta-siges">Sin archivo PDF adjunto.</div>
+                            <div class="pea2027-pdf-actions">
+                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-siges" onclick="window.pea2027VerPDFMatriculaHorarios('siges')" disabled>Ver PDF</button>
+                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-siges" onclick="window.pea2027QuitarPDFMatriculaHorarios('siges')" disabled>Quitar</button>
+                            </div>
+                        </div>
+
+                        <div class="pea2027-pdf-card">
+                            <div class="pea2027-pdf-head">
+                                <span class="pea2027-pdf-name" id="pea-horario-card-title">2. Horario de Clase — Parvularia 4 años</span>
+                                <span class="pea2027-pdf-orient">Horizontal</span>
+                            </div>
+                            <div class="pea2027-field" style="margin:0;">
+                                <label for="pea-horario-grado-select">Seleccionar grado / nivel</label>
+                                <select id="pea-horario-grado-select" onchange="window.pea2027CambiarGradoHorario()">
+                                    ${HORARIOS_GRADOS_CATALOGO.map(g => `<option value="${g.key}">${esc(g.label)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <input type="file" id="pea-pdf-horario" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFMatriculaHorarios('horario', this)">
+                            <div class="pea2027-pdf-meta" id="pea-pdf-meta-horario">Sin PDF adjunto para Parvularia 4 años.</div>
+                            <div class="pea2027-pdf-actions">
+                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-horario" onclick="window.pea2027VerPDFMatriculaHorarios('horario')" disabled>Ver PDF</button>
+                                <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-horario" onclick="window.pea2027QuitarPDFMatriculaHorarios('horario')" disabled>Quitar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;">
+                        <div style="font-size:0.86rem;font-weight:700;color:#0A2540;margin-bottom:8px;">Horarios de clase adjuntos (orden de impresión horizontal)</div>
+                        <div id="pea-horarios-adjuntos-lista" style="display:grid;gap:6px;"></div>
+                    </div>
+                </div>
+            `;
+            const panelAnexos = document.getElementById('pea-panel-anexos');
+            if (panelAnexos) bodyEl.insertBefore(panel, panelAnexos);
+            else bodyEl.insertBefore(panel, toolbarEl);
+        }
     }
 
     function actualizarEncabezadosCostoEstimadoDOM() {
@@ -19765,6 +20035,7 @@ function reproducirShort(idContenedor, idVideo) {
         btn.setAttribute('aria-expanded', String(nextOpen));
         if (pill) pill.textContent = nextOpen ? 'Desplegado' : 'Plegado';
         forzarDistritoFijo();
+        asegurarPestanaYPanelMatriculaHorariosDOM();
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
     };
@@ -20246,6 +20517,7 @@ function reproducirShort(idContenedor, idVideo) {
     };
 
     window.pea2027Tab = function (tab) {
+        asegurarPestanaYPanelMatriculaHorariosDOM();
         document.querySelectorAll('.pea2027-tab').forEach(b => b.classList.toggle('is-active', b.dataset.peaTab === tab));
         document.querySelectorAll('.pea2027-panel').forEach(p => p.classList.toggle('is-active', p.id === 'pea-panel-' + tab));
         asegurarOpcionesFiltroActividades();
@@ -20256,6 +20528,8 @@ function reproducirShort(idContenedor, idVideo) {
             window.pea2027RenderDocentes();
         } else if (tab === 'niveles') {
             window.pea2027RenderNiveles();
+        } else if (tab === 'matricula-horarios') {
+            renderizarEstadoPDFsMatriculaHorarios();
         }
     };
 
@@ -20578,6 +20852,14 @@ function reproducirShort(idContenedor, idVideo) {
                 egresos: pdfsPrevios.egresos || null
             }
         };
+        const mhPrev = estadoActual.matriculaHorarios?.pdfs || { siges: null, horarios: {} };
+        estadoActual.matriculaHorarios = {
+            gradoSeleccionado: obtenerGradoHorarioSeleccionado(),
+            pdfs: {
+                siges: mhPrev.siges || null,
+                horarios: Object.assign({}, mhPrev.horarios || {})
+            }
+        };
         estadoActual.anexos = {
             otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
             fechaNota: v('pea-fecha-nota'), checks
@@ -20594,11 +20876,22 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function pintarDOM(data) {
+        asegurarPestanaYPanelMatriculaHorariosDOM();
         const base = crearEstadoVacio();
         estadoActual = Object.assign(base, data || {});
         estadoActual.actividades = Object.assign(crearActividadesVacias(), (data && data.actividades) || {});
         estadoActual.niveles = {
             matricula: normalizarFilasNiveles(data && data.niveles && data.niveles.matricula)
+        };
+        const mh = (data && data.matriculaHorarios) || {};
+        estadoActual.matriculaHorarios = {
+            gradoSeleccionado: HORARIOS_GRADOS_CATALOGO.some(g => g.key === mh.gradoSeleccionado)
+                ? mh.gradoSeleccionado
+                : HORARIOS_GRADOS_CATALOGO[0].key,
+            pdfs: {
+                siges: mh.pdfs?.siges || null,
+                horarios: Object.assign({}, mh.pdfs?.horarios || {})
+            }
         };
         paginaAct = 1;
         const id = estadoActual.identificacion;
@@ -20632,6 +20925,7 @@ function reproducirShort(idContenedor, idVideo) {
         setV('pea-planta-resumen', estadoActual.presupuesto.plantaResumen || '');
         window.pea2027CalcBalance();
         renderizarEstadoPDFsPresupuesto();
+        renderizarEstadoPDFsMatriculaHorarios();
 
         const a = estadoActual.anexos;
         setV('pea-otros-ingresos', a.otrosIngresos || 'NO'); setV('pea-fuente-ingresos', a.fuenteIngresos);
@@ -21070,6 +21364,7 @@ function reproducirShort(idContenedor, idVideo) {
             { id: 'sec-organizacion', titulo: 'Organización, Planta Docente, Horarios y Matrícula', nivel: 0 },
             { id: 'sec-niveles-programas', titulo: 'Niveles y Programas de Estudio', nivel: 0 },
             { id: 'sec-niveles-matricula', titulo: 'Niveles y población estudiantil que serán atendidos por turno', nivel: 0 },
+            { id: 'sec-matricula-horarios', titulo: 'Matricula y Horarios de Clase', nivel: 0 },
             { id: 'sec-anexos', titulo: 'Anexos', nivel: 0 },
             { id: 'sec-anexo-nota', titulo: 'Nota por no poseer otros ingresos', nivel: 1 }
         ];
@@ -21177,6 +21472,24 @@ function reproducirShort(idContenedor, idVideo) {
 
         const wordSectionOpen = esWord ? `<div class="WordSectionLandscape">` : '';
         const wordSectionClose = esWord ? `</div>` : '';
+
+        const mhRender = anexosRenderizados?.matriculaHorarios || { siges: [], horarios: {} };
+        const sigesImgs = mhRender.siges || [];
+        const bloquesMatriculaHorariosHTML = (function () {
+            const partes = [];
+            const sigesBody = sigesImgs.length
+                ? sigesImgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="Matrícula SIGES pág. ${idx + 1}" class="anexo-img"></div>`).join('')
+                : `<p class="muted">Adjunta el PDF de Matrícula SIGES en la pestaña 6. Matricula y Horarios para incluirlo aquí.</p>`;
+            partes.push(`<section id="sec-matricula-horarios" class="page-landscape"><h2 class="sec-h2">Matricula y Horarios de Clase — Matrícula SIGES</h2>${sigesBody}</section>`);
+
+            HORARIOS_GRADOS_CATALOGO.forEach((g) => {
+                const imgs = mhRender.horarios?.[g.key] || [];
+                if (!imgs.length) return;
+                const bodyImgs = imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="Horario ${esc(g.label)} pág. ${idx + 1}" class="anexo-img"></div>`).join('');
+                partes.push(`<section id="sec-horario-${g.key}" class="page-landscape"><h2 class="sec-h2">Horario de Clase — ${esc(g.label)}</h2>${bodyImgs}</section>`);
+            });
+            return partes.join('');
+        })();
 
         return `<!DOCTYPE html>
 <html lang="es">
@@ -21466,6 +21779,8 @@ function reproducirShort(idContenedor, idVideo) {
   <section id="sec-niveles-matricula" class="page-landscape">
     ${renderNivelesMatriculaImpresionHTML(doc, anio)}
   </section>
+
+  ${bloquesMatriculaHorariosHTML}
   ${wordSectionClose}
 
   <section id="sec-anexos" class="page-break page-content">
@@ -21511,7 +21826,9 @@ function reproducirShort(idContenedor, idVideo) {
                             'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
                             'sec-anexo-ingresos', 'sec-anexo-compras', 'sec-anexo-egresos',
                             'sec-plan-inversion', 'sec-organizacion', 'sec-niveles-programas',
-                            'sec-niveles-matricula', 'sec-anexos'
+                            'sec-niveles-matricula', 'sec-matricula-horarios',
+                            ...HORARIOS_GRADOS_CATALOGO.map(g => `sec-horario-${g.key}`),
+                            'sec-anexos'
                         ];
                         const paginaPorSeccion = {};
                         let cursorPag = 3;
@@ -21593,9 +21910,23 @@ function reproducirShort(idContenedor, idVideo) {
         if (!w) { setStatus('Habilita las ventanas emergentes para imprimir en PDF.'); return; }
 
         setStatus('Preparando documento y recortando anexos PDF...');
-        const anexosRenderizados = { ingresos: [], compras: [], egresos: [] };
+        const anexosRenderizados = {
+            ingresos: [],
+            compras: [],
+            egresos: [],
+            matriculaHorarios: { siges: [], horarios: {} }
+        };
         for (const cfg of PDF_SLOTS_PRESUPUESTO) {
             try { anexosRenderizados[cfg.key] = await renderizarPDFSlotAImagenes(cfg.key, cfg.orientacion); } catch (e) {}
+        }
+        try {
+            anexosRenderizados.matriculaHorarios.siges = await renderizarPDFSlotAImagenes('siges', 'landscape');
+        } catch (e) {}
+        for (const g of HORARIOS_GRADOS_CATALOGO) {
+            if (!docActual?.matriculaHorarios?.pdfs?.horarios?.[g.key]) continue;
+            try {
+                anexosRenderizados.matriculaHorarios.horarios[g.key] = await renderizarPDFSlotAImagenes(g.key, 'landscape');
+            } catch (e) {}
         }
         const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false, anexosRenderizados);
         const { mapa: mapaBase, totalPaginas: totBase, ajustePxExtra } = await calcularPaginacionEnIframe(borrador);
@@ -21677,6 +22008,7 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     function inicializarModuloPEA() {
+        asegurarPestanaYPanelMatriculaHorariosDOM();
         asegurarOpcionesFiltroActividades();
         observarSelectorFiltro();
         asegurarCampoAnio();
