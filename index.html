@@ -19206,15 +19206,20 @@ function reproducirShort(idContenedor, idVideo) {
     }
 
     // Catálogo de filas para la pestaña 5: Niveles y población estudiantil
+    // Sin "Primera Infancia", sin "Educación Inicial" y con Educación Básica desglosada grado por grado (sin ciclos).
     const CATALOGO_NIVELES_MATRICULA = [
-        { nivel: 'Primera Infancia', grado: '0-3 años' },
-        { nivel: 'Educación Inicial', grado: '4 años' },
         { nivel: 'Educación Parvularia', grado: '4 años' },
         { nivel: 'Educación Parvularia', grado: '5 años' },
         { nivel: 'Educación Parvularia', grado: '6 años' },
-        { nivel: 'Educación Básica', grado: '1° ciclo (1°, 2°, 3°)' },
-        { nivel: 'Educación Básica', grado: '2° ciclo (4°, 5°, 6°)' },
-        { nivel: 'Educación Básica', grado: '3° ciclo (7°, 8°, 9°)' },
+        { nivel: 'Educación Básica', grado: '1° Grado' },
+        { nivel: 'Educación Básica', grado: '2° Grado' },
+        { nivel: 'Educación Básica', grado: '3° Grado' },
+        { nivel: 'Educación Básica', grado: '4° Grado' },
+        { nivel: 'Educación Básica', grado: '5° Grado' },
+        { nivel: 'Educación Básica', grado: '6° Grado' },
+        { nivel: 'Educación Básica', grado: '7° Grado' },
+        { nivel: 'Educación Básica', grado: '8° Grado' },
+        { nivel: 'Educación Básica', grado: '9° Grado' },
         { nivel: 'Educación Media', grado: '1° año' },
         { nivel: 'Educación Media', grado: '2° año' },
         { nivel: 'Educación Media', grado: '3° año' },
@@ -19234,13 +19239,47 @@ function reproducirShort(idContenedor, idVideo) {
         }));
     }
 
+    function normalizarGradoClave(grado) {
+        return String(grado || '')
+            .toLowerCase()
+            .replace(/°/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
     function normalizarFilasNiveles(filas) {
         const base = crearNivelesMatriculaVacios();
         if (!Array.isArray(filas) || !filas.length) return base;
-        return base.map((def, idx) => {
-            const src = filas[idx] || filas.find(f => f && f.nivel === def.nivel && f.grado === def.grado) || {};
+
+        const filtradas = filas.filter((f) => {
+            if (!f) return false;
+            const niv = String(f.nivel || '').trim().toLowerCase();
+            return niv !== 'primera infancia' && niv !== 'educación inicial' && niv !== 'educacion inicial';
+        });
+
+        return base.map((def) => {
+            const defGradoNorm = normalizarGradoClave(def.grado);
+            const src = filtradas.find((f) => {
+                if (String(f.nivel || '').trim() !== def.nivel) return false;
+                const srcGradoNorm = normalizarGradoClave(f.grado);
+                if (srcGradoNorm === defGradoNorm) return true;
+                if (def.nivel === 'Educación Básica') {
+                    const numDef = defGradoNorm.match(/^(\d+)/)?.[1];
+                    if (numDef && srcGradoNorm.includes('ciclo')) {
+                        const mapCiclo = {
+                            '1': '1', '2': '1', '3': '1',
+                            '4': '2', '5': '2', '6': '2',
+                            '7': '3', '8': '3', '9': '3'
+                        };
+                        return srcGradoNorm.startsWith(mapCiclo[numDef] + ' ciclo');
+                    }
+                }
+                return false;
+            }) || {};
+
             const m = Math.max(0, parseInt(src.masculino, 10) || 0);
             const f = Math.max(0, parseInt(src.femenino, 10) || 0);
+            const esCicloViejo = normalizarGradoClave(src.grado).includes('ciclo');
             return {
                 id: def.id,
                 nivel: def.nivel,
@@ -19248,8 +19287,8 @@ function reproducirShort(idContenedor, idVideo) {
                 manana: Boolean(src.manana),
                 tarde: Boolean(src.tarde),
                 nocheFs: Boolean(src.nocheFs),
-                masculino: m,
-                femenino: f
+                masculino: esCicloViejo ? 0 : m,
+                femenino: esCicloViejo ? 0 : f
             };
         });
     }
@@ -21132,7 +21171,6 @@ function reproducirShort(idContenedor, idVideo) {
             </tbody>
         </table>`;
 
-        const saldo = ((parseFloat(doc.presupuesto?.ingresos) || 0) - (parseFloat(doc.presupuesto?.egresos) || 0)).toFixed(2);
         const checks = doc.anexos?.checks || [];
         const anexosHtml = checks.length
             ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
