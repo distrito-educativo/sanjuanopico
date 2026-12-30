@@ -18947,6 +18947,17 @@ function reproducirShort(idContenedor, idVideo) {
         { key: 'bach_3',       label: '3er año de Bachillerato' }
     ];
 
+    const ANEXOS_DOCS_CATALOGO = [
+        { key: 'nota_otros_ingresos', label: 'Nota por no poseer otros ingresos' },
+        { key: 'acta_divulgacion',    label: 'Acta de divulgación certificada' },
+        { key: 'contratos',           label: 'Contratos (docente/administrativo)' },
+        { key: 'recibos',             label: 'Recibos de transferencias' },
+        { key: 'croquis',             label: 'Croquis actualizado' },
+        { key: 'proyectos',           label: 'Proyectos complementarios' },
+        { key: 'fondos_circulantes',  label: 'Actas de fondos circulantes' },
+        { key: 'comprasl_infra',      label: 'COMPRASAL / Infraestructura' }
+    ];
+
     const pdfMemoryCache = {};
     let pdfjsLoadPromise = null;
 
@@ -18976,6 +18987,10 @@ function reproducirShort(idContenedor, idVideo) {
         if (slot === 'siges') {
             return estadoActual?.matriculaHorarios?.pdfs?.siges || null;
         }
+        if (slot && String(slot).startsWith('anexo_')) {
+            const k = String(slot).replace(/^anexo_/, '');
+            return estadoActual?.anexos?.pdfs?.[k] || null;
+        }
         return estadoActual?.matriculaHorarios?.pdfs?.horarios?.[slot] || null;
     }
 
@@ -18984,6 +18999,13 @@ function reproducirShort(idContenedor, idVideo) {
             estadoActual.presupuesto = estadoActual.presupuesto || {};
             estadoActual.presupuesto.pdfs = estadoActual.presupuesto.pdfs || { ingresos: null, compras: null, egresos: null };
             estadoActual.presupuesto.pdfs[slot] = meta;
+            return;
+        }
+        if (slot && String(slot).startsWith('anexo_')) {
+            const k = String(slot).replace(/^anexo_/, '');
+            estadoActual.anexos = estadoActual.anexos || { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} };
+            estadoActual.anexos.pdfs = estadoActual.anexos.pdfs || {};
+            estadoActual.anexos.pdfs[k] = meta;
             return;
         }
         estadoActual.matriculaHorarios = estadoActual.matriculaHorarios || { pdfs: { siges: null, horarios: {} } };
@@ -19134,6 +19156,26 @@ function reproducirShort(idContenedor, idVideo) {
                 }).join('');
             }
         }
+    }
+
+    function renderizarEstadoPDFsAnexos() {
+        estadoActual.anexos = estadoActual.anexos || { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} };
+        estadoActual.anexos.pdfs = estadoActual.anexos.pdfs || {};
+
+        ANEXOS_DOCS_CATALOGO.forEach((docCfg) => {
+            const slot = `anexo_${docCfg.key}`;
+            const meta = estadoActual.anexos.pdfs[docCfg.key] || (pdfMemoryCache[slot] ? { name: pdfMemoryCache[slot].name, size: pdfMemoryCache[slot].size } : null);
+            const metaEl = document.getElementById(`pea-pdf-meta-${slot}`);
+            const verBtn = document.getElementById(`pea-pdf-ver-${slot}`);
+            const quitarBtn = document.getElementById(`pea-pdf-quitar-${slot}`);
+            if (metaEl) {
+                metaEl.textContent = meta
+                    ? `${meta.name} (${formatearTamanoKB(meta.size)} · Vertical)`
+                    : 'Sin archivo PDF adjunto.';
+            }
+            if (verBtn) verBtn.disabled = !meta;
+            if (quitarBtn) quitarBtn.disabled = !meta;
+        });
     }
 
     function abrirVisorModalPDF(titulo, url, nombreArchivo) {
@@ -19303,6 +19345,63 @@ function reproducirShort(idContenedor, idVideo) {
         }
         renderizarEstadoPDFsMatriculaHorarios();
         setStatus(`PDF eliminado (${slot}).`);
+    };
+
+    window.pea2027AdjuntarPDFAnexo = async function (docKey, inputEl) {
+        const file = inputEl?.files?.[0];
+        if (!file) return;
+        const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+        if (!esPdf) {
+            alert('Solo se permiten archivos en formato PDF.');
+            inputEl.value = '';
+            return;
+        }
+        if (!estadoActual.id) {
+            estadoActual.id = `PEA_${obtenerAnioPEA()}_` + (v('pea-codigo') || 'CE') + '_' + Date.now();
+        }
+        const slot = `anexo_${docKey}`;
+        const cfg = ANEXOS_DOCS_CATALOGO.find(d => d.key === docKey);
+        const meta = await guardarPDFEnIDB(estadoActual.id, slot, file);
+        asignarMetaPDFSlot(slot, meta);
+
+        // Marcar automáticamente el checkbox correspondiente si existe en el checklist
+        if (cfg && cfg.key !== 'nota_otros_ingresos') {
+            const chk = Array.from(document.querySelectorAll('.pea-anexo-chk')).find(el => el.value === cfg.label);
+            if (chk) chk.checked = true;
+        }
+
+        renderizarEstadoPDFsAnexos();
+        setStatus(`Adjuntado "${cfg?.label || docKey}": ${file.name} (Vertical).`);
+    };
+
+    window.pea2027VerPDFAnexo = async function (docKey) {
+        const slot = `anexo_${docKey}`;
+        const cfg = ANEXOS_DOCS_CATALOGO.find(d => d.key === docKey);
+        const meta = obtenerMetaPDFSlot(slot);
+        const bytes = await obtenerPDFBytes(slot);
+        if (!bytes) {
+            alert(`No se encontró el archivo en memoria para "${cfg?.label || docKey}". Vuelve a seleccionarlo.`);
+            return;
+        }
+        let url = pdfMemoryCache[slot]?.url;
+        if (!url) {
+            url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            pdfMemoryCache[slot] = Object.assign(pdfMemoryCache[slot] || {}, { url });
+        }
+        abrirVisorModalPDF(cfg?.label || docKey, url, meta?.name || `${docKey}.pdf`);
+    };
+
+    window.pea2027QuitarPDFAnexo = async function (docKey) {
+        const slot = `anexo_${docKey}`;
+        if (pdfMemoryCache[slot]?.url) {
+            try { URL.revokeObjectURL(pdfMemoryCache[slot].url); } catch (e) {}
+        }
+        pdfMemoryCache[slot] = null;
+        asignarMetaPDFSlot(slot, null);
+        const inputEl = document.getElementById(`pea-pdf-${slot}`);
+        if (inputEl) inputEl.value = '';
+        renderizarEstadoPDFsAnexos();
+        setStatus(`PDF de anexo eliminado (${docKey}).`);
     };
 
     async function cargarPdfJs() {
@@ -19558,7 +19657,7 @@ function reproducirShort(idContenedor, idVideo) {
                 gradoSeleccionado: HORARIOS_GRADOS_CATALOGO[0].key,
                 pdfs: { siges: null, horarios: {} }
             },
-            anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [] }
+            anexos: { otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} }
         };
     }
 
@@ -19810,6 +19909,39 @@ function reproducirShort(idContenedor, idVideo) {
             const panelAnexos = document.getElementById('pea-panel-anexos');
             if (panelAnexos) bodyEl.insertBefore(panel, panelAnexos);
             else bodyEl.insertBefore(panel, toolbarEl);
+        }
+
+        const panelAnexos = document.getElementById('pea-panel-anexos');
+        if (panelAnexos && !document.getElementById('pea-anexos-pdfs-box')) {
+            const box = document.createElement('div');
+            box.id = 'pea-anexos-pdfs-box';
+            box.className = 'pea2027-pdf-box';
+            box.innerHTML = `
+                <p class="pea2027-pdf-title">Adjuntos PDF de Anexos y Constancia (Impresión Vertical)</p>
+                <p class="pea2027-pdf-sub">
+                    Adjunta el PDF correspondiente a cada documento de anexos y constancia. Todos se imprimirán en formato <strong>Vertical</strong>, cada uno en su propia página numerada.
+                </p>
+                <div class="pea2027-pdf-grid">
+                    ${ANEXOS_DOCS_CATALOGO.map((d) => {
+                        const slot = `anexo_${d.key}`;
+                        return `
+                            <div class="pea2027-pdf-card">
+                                <div class="pea2027-pdf-head">
+                                    <span class="pea2027-pdf-name">${esc(d.label)}</span>
+                                    <span class="pea2027-pdf-orient is-vertical">Vertical</span>
+                                </div>
+                                <input type="file" id="pea-pdf-${slot}" accept="application/pdf,.pdf" onchange="window.pea2027AdjuntarPDFAnexo('${d.key}', this)">
+                                <div class="pea2027-pdf-meta" id="pea-pdf-meta-${slot}">Sin archivo PDF adjunto.</div>
+                                <div class="pea2027-pdf-actions">
+                                    <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-ver-${slot}" onclick="window.pea2027VerPDFAnexo('${d.key}')" disabled>Ver PDF</button>
+                                    <button type="button" class="pea2027-btn pea2027-btn-muted pea2027-btn-sm" id="pea-pdf-quitar-${slot}" onclick="window.pea2027QuitarPDFAnexo('${d.key}')" disabled>Quitar</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            panelAnexos.appendChild(box);
         }
     }
 
@@ -20530,6 +20662,8 @@ function reproducirShort(idContenedor, idVideo) {
             window.pea2027RenderNiveles();
         } else if (tab === 'matricula-horarios') {
             renderizarEstadoPDFsMatriculaHorarios();
+        } else if (tab === 'anexos') {
+            renderizarEstadoPDFsAnexos();
         }
     };
 
@@ -20860,9 +20994,11 @@ function reproducirShort(idContenedor, idVideo) {
                 horarios: Object.assign({}, mhPrev.horarios || {})
             }
         };
+        const anexosPdfsPrev = estadoActual.anexos?.pdfs || {};
         estadoActual.anexos = {
             otrosIngresos: v('pea-otros-ingresos'), fuenteIngresos: v('pea-fuente-ingresos'),
-            fechaNota: v('pea-fecha-nota'), checks
+            fechaNota: v('pea-fecha-nota'), checks,
+            pdfs: Object.assign({}, anexosPdfsPrev)
         };
         const docentesPrevios = Array.isArray(estadoActual.organizacion?.docentes)
             ? estadoActual.organizacion.docentes.map(normalizarDocente)
@@ -20927,10 +21063,13 @@ function reproducirShort(idContenedor, idVideo) {
         renderizarEstadoPDFsPresupuesto();
         renderizarEstadoPDFsMatriculaHorarios();
 
-        const a = estadoActual.anexos;
+        const a = Object.assign({ otrosIngresos: 'NO', fuenteIngresos: '', fechaNota: '27 de diciembre de 2026', checks: [], pdfs: {} }, estadoActual.anexos || {});
+        a.pdfs = Object.assign({}, a.pdfs || {});
+        estadoActual.anexos = a;
         setV('pea-otros-ingresos', a.otrosIngresos || 'NO'); setV('pea-fuente-ingresos', a.fuenteIngresos);
         setV('pea-fecha-nota', a.fechaNota || '27 de diciembre de 2026');
         document.querySelectorAll('.pea-anexo-chk').forEach(c => { c.checked = (a.checks || []).includes(c.value); });
+        renderizarEstadoPDFsAnexos();
 
         window.pea2027RenderActividades();
         window.pea2027RenderDocentes();
@@ -21348,6 +21487,7 @@ function reproducirShort(idContenedor, idVideo) {
 
     function construirItemsTOC(doc, paginasMap) {
         const anexosChecks = doc.anexos?.checks || [];
+        const anexosPdfs = doc.anexos?.pdfs || {};
         const items = [
             { id: 'sec-intro', titulo: 'Introducción', nivel: 0 },
             { id: 'sec-objetivos', titulo: 'Objetivos', nivel: 0 },
@@ -21370,6 +21510,11 @@ function reproducirShort(idContenedor, idVideo) {
         ];
         anexosChecks.forEach((chk, i) => {
             items.push({ id: `sec-anexo-${i}`, titulo: chk, nivel: 1 });
+        });
+        ANEXOS_DOCS_CATALOGO.forEach((d) => {
+            if (anexosPdfs[d.key]) {
+                items.push({ id: `sec-anexo-pdf-${d.key}`, titulo: d.label, nivel: 1 });
+            }
         });
         return items;
     }
@@ -21469,6 +21614,14 @@ function reproducirShort(idContenedor, idVideo) {
         const anexosHtml = checks.length
             ? checks.map((chk, i) => `<div id="sec-anexo-${i}" class="sec-block"><h3 class="sub-h">${esc(chk)}</h3><p class="muted">Documento adjunto en expediente físico / digital del centro educativo.</p></div>`).join('')
             : `<p class="muted">Sin anexos marcados.</p>`;
+
+        const anexosPdfRender = anexosRenderizados?.anexosPdfs || {};
+        const anexosPdfPaginasHTML = ANEXOS_DOCS_CATALOGO.map((d) => {
+            const imgs = anexosPdfRender[d.key] || [];
+            if (!imgs.length) return '';
+            const bodyImgs = imgs.map((im, idx) => `<div class="anexo-page-box"><img src="${im.dataUrl}" alt="${esc(d.label)} pág. ${idx + 1}" class="anexo-img"></div>`).join('');
+            return `<section id="sec-anexo-pdf-${d.key}" class="page-break page-content"><h2 class="sec-h2">${esc(d.label)}</h2>${bodyImgs}</section>`;
+        }).join('');
 
         const wordSectionOpen = esWord ? `<div class="WordSectionLandscape">` : '';
         const wordSectionClose = esWord ? `</div>` : '';
@@ -21791,6 +21944,7 @@ function reproducirShort(idContenedor, idVideo) {
     </div>
     ${anexosHtml}
   </section>
+  ${anexosPdfPaginasHTML}
 </body>
 </html>`;
     }
@@ -21820,7 +21974,8 @@ function reproducirShort(idContenedor, idVideo) {
                         const totalPaginas = Math.max(3, Math.ceil(bodyHeight / altoUtilPx));
 
                         const mapa = {};
-                        const items = construirItemsTOC(recolectarDOM());
+                        const docData = recolectarDOM();
+                        const items = construirItemsTOC(docData);
                         const secOrden = [
                             'sec-intro', 'sec-objetivos', 'sec-metas',
                             'sec-act-fin', 'sec-act-adm', 'sec-act-ped',
@@ -21828,7 +21983,8 @@ function reproducirShort(idContenedor, idVideo) {
                             'sec-plan-inversion', 'sec-organizacion', 'sec-niveles-programas',
                             'sec-niveles-matricula', 'sec-matricula-horarios',
                             ...HORARIOS_GRADOS_CATALOGO.map(g => `sec-horario-${g.key}`),
-                            'sec-anexos'
+                            'sec-anexos',
+                            ...ANEXOS_DOCS_CATALOGO.map(d => `sec-anexo-pdf-${d.key}`)
                         ];
                         const paginaPorSeccion = {};
                         let cursorPag = 3;
@@ -21914,7 +22070,8 @@ function reproducirShort(idContenedor, idVideo) {
             ingresos: [],
             compras: [],
             egresos: [],
-            matriculaHorarios: { siges: [], horarios: {} }
+            matriculaHorarios: { siges: [], horarios: {} },
+            anexosPdfs: {}
         };
         for (const cfg of PDF_SLOTS_PRESUPUESTO) {
             try { anexosRenderizados[cfg.key] = await renderizarPDFSlotAImagenes(cfg.key, cfg.orientacion); } catch (e) {}
@@ -21926,6 +22083,12 @@ function reproducirShort(idContenedor, idVideo) {
             if (!docActual?.matriculaHorarios?.pdfs?.horarios?.[g.key]) continue;
             try {
                 anexosRenderizados.matriculaHorarios.horarios[g.key] = await renderizarPDFSlotAImagenes(g.key, 'landscape');
+            } catch (e) {}
+        }
+        for (const d of ANEXOS_DOCS_CATALOGO) {
+            if (!docActual?.anexos?.pdfs?.[d.key]) continue;
+            try {
+                anexosRenderizados.anexosPdfs[d.key] = await renderizarPDFSlotAImagenes(`anexo_${d.key}`, 'portrait');
             } catch (e) {}
         }
         const borrador = pea2027ConstruirDocumentoHTML(null, null, 0, false, anexosRenderizados);
